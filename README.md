@@ -48,7 +48,7 @@ One constraint many companion apps share is that the things that make a companio
 - **Any face you want.** Pick a bundled or PC avatar (or stream your own `.vrm` from the PC) — poses, touch-orbit, moods and lighting are yours to play with.
 - **Any voice you want.** Her replies use the voice clip you choose on the PC — cloned locally with Chatterbox Turbo or the CPU fallback PocketTTS. No "premium voice slots."
 - **Any mind you want.** Pick the Ollama model and edit the shared prompt/personality from the menu — she's shaped by you, not by a product team's defaults.
-- **Nothing locked, nothing rented.** No feature locked behind a paywall, no tiers, no subscriptions for you to decide how you want to customize your companion — it's yours, just like your web browser where you can add themes, or your desktop where you add your own wallpaper to make it truly yours. Nobody pays for this, so why should you? No accounts, no cloud, no subscription deciding what she's allowed to remember or how she looks. Everything lives on your PC and your phone — and it's free for personal, educational and research use.
+- **Nothing locked, nothing rented.** No feature locked behind a paywall, no tiers, no subscriptions for you to decide how you want to customize your companion — it's yours, just like your web browser where you can add themes, or your desktop where you add your own wallpaper to make it truly yours. Nobody pays for this, so why should you? No accounts, no cloud, no subscription deciding what she's allowed to remember or how she looks. Everything lives on your PC and your phone.
 
 *Lily is a companion you own — not a SaaS product.*
 
