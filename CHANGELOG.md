@@ -54,6 +54,11 @@ brain) has its own changelog in `lily-desktop`.
   other noncommercial use; commercial use requires written permission from the author.
   README gets a license badge + a `## License` section (third-party libraries keep their
   own licenses).
+- **README wording cleanup (post-publish):** removed third-party franchise terms from this
+  standalone repo's README (tagline now "your hand-held window into her world"; footer now
+  starts with "Lily didn't stay on the desktop"); status updated from pre-publish to
+  **Published - v0.2.1** with the Release link. Desktop README keeps its credited
+  fan-inspiration story + Capcom non-affiliation note.
 
 ## 2026-12-27 (late night) - Out-of-box phone voice: PocketTTS automatic fallback, WAV default voice, setup creates the pairing token + installs STT/GPU voice
 

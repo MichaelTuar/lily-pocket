@@ -11,8 +11,8 @@ diary) stays home on your PC. Fully offline. No cloud. No telemetry. No one else
 ![Network](https://img.shields.io/badge/network-HTTPS%20%2B%20token--gated-local--first-brightgreen)
 ![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-orange)
 
-> **The idea, in one line:** the PC is the house and the brain; the phone is Lan's PET —
-> a window into the Net. Same Lily, second face. She doesn't move; you reach her.
+> **The idea, in one line:** the PC is the house and the brain; the phone is your
+> hand-held window into her world — same Lily, second face. She doesn't move; you reach her.
 
 ---
 
@@ -186,7 +186,7 @@ of that same house.
 
 ## Status
 
-🚧 **Active build — pre-publish.** Shipped so far: avatar + lip-sync, text chat,
+✅ **Published — v0.2.1 on GitHub.** Shipped so far: avatar + lip-sync, text chat,
 cloned-voice replies, hold-to-talk mic, mood → face, the menu (moods / poses / voice /
 model / settings), Focus Mode, chat + settings persistence, connection light with
 auto-reconnect, voice pre-warm, poses + touch-orbiting, the **WireGuard tunnel** (home +
@@ -195,7 +195,7 @@ self-signed certificate imported by the user at pairing, cleartext off everywher
 doors verified by the owner on the real phone (yellow = home Wi-Fi + HTTPS, green =
 WireGuard + HTTPS), and the **universal pairing build** (D23 — no token, certificate or
 PC address compiled in; one public APK for every PC), 78/78 security checks green.
-Next: publish.
+Universal APK: <https://github.com/Michael.T/lily-pocket/releases/tag/v0.2.1>.
 
 ## License
 
@@ -208,3 +208,4 @@ are not included.
 
 ---
 
+*Lily didn't stay on the desktop. Now she answers from your pocket.* 💙
