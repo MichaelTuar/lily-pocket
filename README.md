@@ -208,4 +208,3 @@ are not included.
 
 ---
 
-*The NetNavi didn't stay in the desktop. Now she answers from your pocket.* 💙
