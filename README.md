@@ -40,6 +40,18 @@ One brain, two faces, one encrypted door between them.
 | 🙂 **Feel** | Her face reads the emotional tone of your message and shifts mood (happy / relaxed / sad / surprised / angry) |
 | ⚙️ **Show her working** | A spinning gear + "thinking… / finding her voice… / listening…" pill, so slow moments read as *alive*, not frozen |
 
+## Make her yours
+
+One constraint many companion apps share is that the things that make a companion feel like *yours* — her face, her voice, her background, her mind — sit behind a paywall. Lily was built the other way around: you should be allowed to customize her however you want, because she's your companion.
+
+- **Backgrounds that move — a Lily Pocket exclusive.** Use any photo *or GIF* as her backdrop: GIFs animate natively through CSS, so she sits in a living background instead of a flat static image. It's built into the app itself — no paid background packs. (This GIF background feature is only on the Android build.)
+- **Any face you want.** Pick a bundled or PC avatar (or stream your own `.vrm` from the PC) — poses, touch-orbit, moods and lighting are yours to play with.
+- **Any voice you want.** Her replies use the voice clip you choose on the PC — cloned locally with Chatterbox Turbo or the CPU fallback PocketTTS. No "premium voice slots."
+- **Any mind you want.** Pick the Ollama model and edit the shared prompt/personality from the menu — she's shaped by you, not by a product team's defaults.
+- **Nothing locked, nothing rented.** No feature locked behind a paywall, no tiers, no subscriptions for you to decide how you want to customize your companion — it's yours, just like your web browser where you can add themes, or your desktop where you add your own wallpaper to make it truly yours. Nobody pays for this, so why should you? No accounts, no cloud, no subscription deciding what she's allowed to remember or how she looks. Everything lives on your PC and your phone — and it's free for personal, educational and research use.
+
+*Lily is a NetNavi, not a SaaS product.*
+
 ## Architecture
 
 ```

@@ -54,6 +54,10 @@ brain) has its own changelog in `lily-desktop`.
   other noncommercial use; commercial use requires written permission from the author.
   README gets a license badge + a `## License` section (third-party libraries keep their
   own licenses).
+- **README "Make her yours" section (owner request):** added a customization/philosophy
+  block after "What she can do": animated photo/GIF backgrounds called out as a **Lily
+  Pocket exclusive** (built into the app, not a paid pack), any face/voice/model/persona,
+  and the "Nothing locked, nothing rented" no-paywall/no-tiers statement.
 - **Optional tip jar (owner):** added `.github/FUNDING.yml` (`buy_me_a_coffee: michael.t`)
   for the GitHub Sponsor button + one optional **"Support Lily"** line at the bottom of
   README (free stays free; no tiers/rewards).
