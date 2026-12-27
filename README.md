@@ -50,7 +50,7 @@ One constraint many companion apps share is that the things that make a companio
 - **Any mind you want.** Pick the Ollama model and edit the shared prompt/personality from the menu — she's shaped by you, not by a product team's defaults.
 - **Nothing locked, nothing rented.** No feature locked behind a paywall, no tiers, no subscriptions for you to decide how you want to customize your companion — it's yours, just like your web browser where you can add themes, or your desktop where you add your own wallpaper to make it truly yours. Nobody pays for this, so why should you? No accounts, no cloud, no subscription deciding what she's allowed to remember or how she looks. Everything lives on your PC and your phone — and it's free for personal, educational and research use.
 
-*Lily is a NetNavi, not a SaaS product.*
+*Lily is a companion you own — not a SaaS product.*
 
 ## Architecture
 
