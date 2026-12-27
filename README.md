@@ -206,6 +206,12 @@ written permission from the author** (full terms in [`LICENSE`](LICENSE)). Third
 libraries keep their own licenses (see the desktop repo's Credits & notes); GGUF models
 are not included.
 
+**Support Lily (optional):** Lily Pocket and Lily Desktop stay free for personal,
+educational and research use. If they're useful to you and you'd like to help with
+development costs and hardware testing, you can
+[buy me a coffee](https://buymeacoffee.com/michael.t) — completely optional, never
+required. 💙
+
 ---
 
 *Lily didn't stay on the desktop. Now she answers from your pocket.* 💙

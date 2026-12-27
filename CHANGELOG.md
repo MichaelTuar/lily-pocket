@@ -54,6 +54,9 @@ brain) has its own changelog in `lily-desktop`.
   other noncommercial use; commercial use requires written permission from the author.
   README gets a license badge + a `## License` section (third-party libraries keep their
   own licenses).
+- **Optional tip jar (owner):** added `.github/FUNDING.yml` (`buy_me_a_coffee: michael.t`)
+  for the GitHub Sponsor button + one optional **"Support Lily"** line at the bottom of
+  README (free stays free; no tiers/rewards).
 - **README wording cleanup (post-publish):** removed third-party franchise terms from this
   standalone repo's README (tagline now "your hand-held window into her world"; footer now
   starts with "Lily didn't stay on the desktop"); status updated from pre-publish to
