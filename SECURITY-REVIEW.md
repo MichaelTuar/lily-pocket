@@ -1870,7 +1870,103 @@ APK is debug-signed (standard sideload build). Sections above that describe the 
 bundled-certificate / BuildConfig design are historical; D23 and this section supersede
 them.
 
-*Last updated: 2026-12-27 late night (8.16 universal APK + pairing screen - F1 resolved:
+### 8.17 Docked mode — third encrypted door over a USB cable (2026-12-27 afternoon)
+
+**What was requested:** a way to use Lily Pocket with her PC/laptop when there is no
+Wi-Fi, no mobile data and no internet at all — plug the phone into the PC with a USB cable
+and keep talking, with the phone charging. Also asked for the smallest possible UX
+hassle and a security audit of the new surface.
+
+**What changed (decision D24):**
+- **Android (v0.3.0, versionCode 4):** new `data/UsbDock.kt` finds the phone's USB-tether
+  interface (`rndis0`/`usb0`/`eth0`), reads its IPv4 subnet (Samsung = `10.254.42.x`,
+  AOSP often `192.168.42.x` — read dynamically, never hardcoded), and TCP-connect scans
+  ONLY that subnet's 254 host addresses for port 3443 (32-way concurrency, 350 ms timeout).
+  `LilyPairing` gains a memory-only `usbIp` / `usbBaseUrl()` (never persisted; cleared by
+  `setUsbDoor(null)`), included first in `doors()` while active. `LilyApi` gains
+  `ConnectionMode.USB`, `probeUsb(ip)` (pinned TLS + `HostnameVerifier` + token against
+  `/api/health`; only 2xx trusts a candidate), and the single `connect()` helper now has an
+  explicit `usbDoor` flag: for the USB door (URL host = discovered laptop IP) it sets
+  `conn.hostnameVerifier = HostnameVerifier { _, session -> HttpsURLConnection.getDefaultHostnameVerifier().verify(LilyConfig.USB_TLS_NAME, session) }`
+  with `USB_TLS_NAME = "lily-pc"` — hostname verification stays ON (Android's default
+  verifier, certificate DNS SAN `lily-pc`), never trust-all / never checks-off. `health()`
+  order: Docked USB (2500 ms) -> WireGuard tunnel (3000 ms) -> home LAN (4000 ms).
+  `MainActivity` adds the persisted `docked` toggle (LilyStore key `docked`, default off)
+  and a 4-second watcher: when tethering appears, scan + `probeUsb` + open the Docked door;
+  when the tether interface disappears, `setUsbDoor(null)` immediately + re-run health so
+  Lily falls back to WireGuard/LAN/offline (red) — fail closed, no plaintext. If the laptop
+  IP changes while still tethered, the stale door is cleared and rediscovered. UI: blue
+  dot + `· Docked` label; `MenuSheet` has **Docked mode (USB cable)** toggle with plain
+  explanation; when turned on without tethering (or via a blue tappable pill on the main
+  screen) the app deep-links to the phone's USB-tethering settings
+  (`android.settings.TETHER_SETTINGS`, fallbacks `ACTION_WIRELESS_SETTINGS` /
+  `ACTION_SETTINGS`) — no new permission, user flips the switch themselves.
+- **PC:** `scripts/generate-tls-cert.ps1` now adds **`DNS=lily-pc`** to the certificate
+  SANs (alongside the tunnel IP, LAN IP, loopback). New `scripts/docked-network.ps1`
+  finds ONLY the active RNDIS/USB-Ethernet adapter, and if its Windows network profile is
+  not Private, relaunches itself elevated (UAC) and calls `Set-NetConnectionProfile
+  -NetworkCategory Private` on that adapter only. `start-lily-phone.ps1` calls it at
+  launch (no-op / no prompt when no tethered phone). No change to the backend, endpoints
+  (401 wall stays 17), firewall rule (still Private-profile TCP 3443 only) or manifest
+  permissions (still INTERNET + RECORD_AUDIO).
+- **Security suite (78 checks, count unchanged):** the pairing static check now also
+  asserts `LilyConfig.USB_TLS_NAME == "lily-pc"`, that the USB door verifies the cert with
+  `getDefaultHostnameVerifier().verify(LilyConfig.USB_TLS_NAME, ...)`, that no trust-all
+  `HostnameVerifier { _, _ -> true }` exists, that `connect()` models `usbDoor`, that
+  `ConnectionMode.USB` exists and `UsbDock.kt` is present; the existing single-`connect()`
+  / `require(https://)` / no-BuildConfig / no-personal-data checks still pass.
+
+**Audit notes — why this does not hand attackers a new way in:**
+- **Same trust anchors:** the USB door reuses the one imported PC certificate and the
+  pairing token over HTTPS; without the pinned cert + token a host on the USB subnet gets
+  nothing. TLS is still the only transport; `connect()` still rejects non-`https://`.
+- **Discovery is confined:** scanning is limited to the phone's own USB-tether /24 (the
+  phone is the DHCP server/gateway there) and only probes TCP 3443; not persisted, not
+  uploaded, not logged. Candidates are untrusted until pinned TLS + hostname check + token
+  return 2xx.
+- **Hostname verification stays on:** USB URLs use the dynamically discovered laptop IP,
+  so the `HostnameVerifier` explicitly verifies the certificate's DNS SAN `lily-pc` with
+  Android's default verifier — a wrong/other cert still fails the pinned TrustManager and
+  the name check.
+- **Fail closed on unplug:** USB tethering is torn down by Android when the cable is
+  removed; the watcher clears the USB door and health falls back to WireGuard/LAN/offline.
+  Turning the Docked toggle off clears it too. `usbIp` is memory-only.
+- **PC firewall scope unchanged:** only the existing Private-profile TCP 3443 rule is used;
+  the helper switches ONLY the RNDIS adapter's network profile to Private (never Wi-Fi or
+  other adapters), and does so via an explicit UAC elevation. No 3443 rule is opened for
+  Public networks or all interfaces.
+- **Accepted QoL compromise (documented, not hidden):** Android does not expose USB
+  tethering control to normal apps (`startTethering` requires `TETHER_PRIVILEGED`) — the
+  project refuses root/hidden APIs. The tethering switch is therefore always a manual user
+  action; the app only deep-links to the system tethering screen and shows a hint pill.
+  This keeps consent explicit and adds zero permissions (manifest still INTERNET +
+  RECORD_AUDIO only).
+- **Not tested / honest limits:** live-tested on the owner's Samsung phone (Android 16),
+  with phone Wi-Fi + mobile data off and then also with the PC's Wi-Fi off; KEYone
+  (Android 8.1) Docked mode untested; airplane-mode tethering untested; some carrier/OEM
+  ROMs may restrict USB tethering; Windows may classify a freshly plugged RNDIS network as
+  Public again (Start Lily Phone / `docked-network.ps1` re-fixes with UAC); the new cert
+  SAN requires existing installs to regenerate the cert and re-pair once. Certificate
+  rotation/revocation remains manual.
+
+**Verified:** `npm test`: **78 passed, 0 failed, 0 skipped, 78 checks**; `gradle
+:app:assembleDebug`: BUILD SUCCESSFUL → APK **21,070,998 B** (v0.3.0 / versionCode 4),
+124 entries, scanned clean (0 hits for live token, placeholder, username, LAN IP, cert
+DER, LILY_PAIRING_TOKEN; no res/raw). Live owner test: new cert generated with SANs
+`10.66.0.1`, PC LAN IP, `10.254.42.89` (USB-tether IP at generation), `DNS:lily-pc`,
+loopback; paired over LAN (yellow), then Docked mode on Samsung with Wi-Fi + data off →
+**blue · Docked** + chat/voice worked; PC Wi-Fi off as well → still worked; toggling Docked
+with tethering off opens the phone's USB-tethering settings screen. (Earlier transport
+spike: private USB-tether network phone `10.254.42.247/24` ↔ PC `Ethernet 2`
+`10.254.42.89/24`; Windows classified it Public until the adapter profile was set Private;
+phone HTTPS `/api/health` → 401 without token; spike firewall rules cleaned up.)
+
+*Last updated: 2026-12-27 afternoon (8.17 Docked mode - third encrypted door over USB
+cable: UsbDock.kt subnet-only discovery, pinned TLS + default hostname verifier against
+DNS SAN lily-pc, token 2xx validation, blue · Docked light + fallback, manual-tethering
+deep-link compromise documented, docked-network.ps1 RNDIS->Private helper, generate-tls
+SAN lily-pc, 78/78 checks, APK 21,070,998 B v0.3.0 scanned clean, live-tested with all
+radios off; desktop Start/Stop .bat wrappers; earlier 8.16 universal APK + pairing screen - F1 resolved:
 no token/cert/LAN IP compiled in; LilyPairing runtime TLS pinning + PairingScreen + menu
 Pairing row; BuildConfig injection removed; empty trust anchors; APK 20,919,495 B
 scanned clean (0 personal-data hits), installed on daily phone; 78/78 checks; earlier:

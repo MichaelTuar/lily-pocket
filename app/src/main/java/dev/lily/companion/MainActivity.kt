@@ -22,6 +22,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,7 +73,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -90,6 +93,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.lily.companion.data.LilyApi
 import dev.lily.companion.data.LilyPairing
 import dev.lily.companion.data.LilyStore
+import dev.lily.companion.data.UsbDock
 import dev.lily.companion.ui.AvatarBackdrop
 import dev.lily.companion.voice.MicRecorder
 import dev.lily.companion.ui.AvatarPanel
@@ -260,6 +264,25 @@ private fun readAttachment(context: android.content.Context, uri: android.net.Ur
 }
 
 private data class Line(val fromUser: Boolean, val text: String)
+
+/**
+ * Open the phone's USB-tethering settings screen (best effort across OEMs).
+ * Android does not let normal apps switch USB tethering on themselves (that
+ * needs the privileged TETHER_PRIVILEGED permission), so Docked mode deep-links
+ * the user straight to the tethering screen instead of making them hunt for it.
+ * No extra permission is requested; the user still flips the switch themselves.
+ */
+private fun openTetherSettings(context: android.content.Context) {
+    val intents = listOf(
+        Intent("android.settings.TETHER_SETTINGS"),
+        Intent(Settings.ACTION_WIRELESS_SETTINGS),
+        Intent(Settings.ACTION_SETTINGS),
+    )
+    for (i in intents) {
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (runCatching { context.startActivity(i) }.isSuccess) return
+    }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -477,9 +500,13 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
             clipboardBusy = false
         }
     }
-    // The dual-path link state (D13): UNKNOWN=checking, TUNNEL=green (encrypted),
-    // LAN=yellow (home fallback), OFFLINE=red. Polled every 30s; the light never lies.
+    // The link state (D13 + Docked): UNKNOWN=checking, USB=blue (Docked - USB cable,
+    // zero network), TUNNEL=green (WireGuard + TLS), LAN=yellow (home fallback),
+    // OFFLINE=red. Polled every 30s; the light never lies.
     var connection by remember { mutableStateOf(LilyApi.ConnectionMode.UNKNOWN) }
+    // Docked mode (USB cable) toggle - off by default, remembered across launches.
+    var docked by remember { mutableStateOf(LilyStore.loadDocked(context)) }
+    LaunchedEffect(docked) { LilyStore.saveDocked(context, docked) }
 
     // Keep a live read on the bridge to the PC: poll health every 30s so the link light
     // is honest and a network blip recovers on its own, no lifting a finger required.
@@ -490,11 +517,55 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
         }
     }
 
+    // Docked mode (USB): while the toggle is on, watch for the phone's USB-tether
+    // network. When it appears, sweep that subnet for port 3443 and validate the
+    // laptop with the pinned certificate ("lily-pc") + token; only then open the
+    // Docked door. Unplugging the cable / turning tethering off removes the tether
+    // interface -> the door is cleared immediately and we fall back to the normal
+    // encrypted doors (never plaintext). If the laptop IP changes while still
+    // tethered, the stale door is dropped and rediscovered.
+    LaunchedEffect(docked) {
+        if (!docked) {
+            if (LilyPairing.usbIp().isNotEmpty()) {
+                LilyPairing.setUsbDoor(null)
+                connection = LilyApi.health()
+            }
+            return@LaunchedEffect
+        }
+        while (true) {
+            val haveUsb = LilyPairing.usbIp().isNotEmpty()
+            if (!UsbDock.isTetherUp()) {
+                if (haveUsb) {
+                    LilyPairing.setUsbDoor(null)
+                    connection = LilyApi.health()
+                }
+            } else {
+                val usbUp = connection == LilyApi.ConnectionMode.USB
+                if (!haveUsb || (!usbUp && connection != LilyApi.ConnectionMode.UNKNOWN)) {
+                    if (haveUsb) LilyPairing.setUsbDoor(null)
+                    val candidates = UsbDock.findCandidates(LilyConfig.PORT)
+                    var found: String? = null
+                    for (ip in candidates) {
+                        if (LilyApi.probeUsb(ip)) {
+                            found = ip
+                            break
+                        }
+                    }
+                    if (found != null) {
+                        LilyPairing.setUsbDoor(found)
+                        connection = LilyApi.health()
+                    }
+                }
+            }
+            delay(4000)
+        }
+    }
+
     // Pre-warm the PC's voice worker whenever a door comes up - at launch, after a
     // reconnect, after a backend restart, or after failing over to the LAN - so the
     // first spoken reply never pays the ~1-minute cold GPU load. Fire-and-forget.
     LaunchedEffect(connection) {
-        if (connection == LilyApi.ConnectionMode.TUNNEL || connection == LilyApi.ConnectionMode.LAN) {
+        if (connection == LilyApi.ConnectionMode.TUNNEL || connection == LilyApi.ConnectionMode.LAN || connection == LilyApi.ConnectionMode.USB) {
             LilyApi.warm()
         }
     }
@@ -503,7 +574,7 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
     // one-shot load at composition gave up forever after a slow start - the reason
     // the Prompt box looked like it never saved and the style chip went dark.
     LaunchedEffect(connection) {
-        if (connection == LilyApi.ConnectionMode.TUNNEL || connection == LilyApi.ConnectionMode.LAN) {
+        if (connection == LilyApi.ConnectionMode.TUNNEL || connection == LilyApi.ConnectionMode.LAN || connection == LilyApi.ConnectionMode.USB) {
             refreshPersona()
         }
     }
@@ -907,10 +978,12 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
                 .padding(top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Live link light (D13): GREEN = tunnel (encrypted), YELLOW = LAN fallback
-            // (home only, token-gated), RED = unreachable, GREY = checking. No label —
-            // the color is the honest signal; the docs carry the detail.
+            // Live link light (D13 + Docked): BLUE = Docked (USB cable, zero network),
+            // GREEN = tunnel (encrypted), YELLOW = LAN fallback (home only, token-gated),
+            // RED = unreachable, GREY = checking. The color is the honest signal; the
+            // docs carry the detail.
             val dot = when (connection) {
+                LilyApi.ConnectionMode.USB -> Color(0xFF4DA3FF)
                 LilyApi.ConnectionMode.TUNNEL -> Color(0xFF52B788)
                 LilyApi.ConnectionMode.LAN -> Color(0xFFE8B04B)
                 LilyApi.ConnectionMode.OFFLINE -> Color(0xFFDD6B5F)
@@ -924,9 +997,36 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
                 fontSize = 20.sp,
                 fontWeight = FontWeight.SemiBold,
             )
-            if (connection == LilyApi.ConnectionMode.OFFLINE) {
+            if (connection == LilyApi.ConnectionMode.USB) {
+                Spacer(Modifier.width(8.dp))
+                Text(text = "· Docked", color = Color(0xFF4DA3FF), fontSize = 12.sp)
+            } else if (connection == LilyApi.ConnectionMode.OFFLINE) {
                 Spacer(Modifier.width(8.dp))
                 Text(text = "· reconnecting", color = Color(0xFFDD6B5F), fontSize = 12.sp)
+            }
+        }
+
+        // Docked hint: toggle is on but the USB-tether link isn't up yet -> one tap
+        // opens the phone's USB-tethering screen (no extra permission, user flips it).
+        val dockedHint = docked && connection != LilyApi.ConnectionMode.USB
+        if (dockedHint) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 44.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.Black.copy(alpha = 0.62f))
+                    .clickable { openTetherSettings(context) }
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Docked: tap to turn on USB tethering",
+                    color = Color(0xFF4DA3FF),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                )
             }
         }
 
@@ -936,7 +1036,7 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
-                    .padding(top = 44.dp)
+                    .padding(top = if (dockedHint) 82.dp else 44.dp)
                     .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
                     .padding(horizontal = 8.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1065,6 +1165,16 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
                 lines = emptyList()
                 LilyStore.clearLines(context)
                 chatOpen = false
+            },
+            docked = docked,
+            onDocked = { on ->
+                docked = on
+                // Turning Docked on without USB tethering? Jump straight to the
+                // phone's tethering screen instead of making the user find it.
+                if (on && !UsbDock.isTetherUp()) {
+                    menuOpen = false
+                    openTetherSettings(context)
+                }
             },
             onChangePairing = {
                 menuOpen = false

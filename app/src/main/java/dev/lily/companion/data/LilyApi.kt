@@ -11,6 +11,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.security.cert.CertificateException
+import javax.net.ssl.HostnameVerifier
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLException
 
@@ -46,7 +47,7 @@ object LilyApi {
     private const val TAG = "LilyApi"
 
     /** Which door is open right now. Drives the link light; logged for the record. */
-    enum class ConnectionMode { UNKNOWN, TUNNEL, LAN, OFFLINE }
+    enum class ConnectionMode { UNKNOWN, TUNNEL, LAN, USB, OFFLINE }
 
     @Volatile
     var connectionMode = ConnectionMode.UNKNOWN
@@ -66,7 +67,11 @@ object LilyApi {
     /** A door answered: it becomes the active URL, and the mode tells the light. */
     private fun noteSuccess(url: String) {
         activeUrl = url
-        setMode(if (url == LilyConfig.TUNNEL_BASE_URL) ConnectionMode.TUNNEL else ConnectionMode.LAN)
+        setMode(when {
+            url == LilyConfig.TUNNEL_BASE_URL -> ConnectionMode.TUNNEL
+            url == LilyPairing.usbBaseUrl() -> ConnectionMode.USB
+            else -> ConnectionMode.LAN
+        })
     }
 
     /** The active door didn't answer: aim at the other one for next time. */
@@ -82,14 +87,23 @@ object LilyApi {
      * PC certificate. Refuses anything that is not https:// and throws if the
      * app is not paired (no trust anchor -> no connection, fail closed).
      */
-    private fun connect(path: String, baseUrl: String = activeUrl): HttpURLConnection {
+    private fun connect(path: String, baseUrl: String = activeUrl, usbDoor: Boolean = false): HttpURLConnection {
         require(baseUrl.startsWith("https://")) { "Only https:// is allowed" }
         val factory = LilyPairing.sslSocketFactory()
             ?: throw IllegalStateException("Not paired")
         val conn = URL("$baseUrl$path").openConnection() as HttpURLConnection
         if (conn is HttpsURLConnection) {
             conn.sslSocketFactory = factory
-            // Hostname verification is left ON (Android's default verifier).
+            // Hostname verification stays ON (Android's default verifier).
+            // Normal doors verify the certificate's IP SAN for the URL host.
+            // Docked (USB): the URL uses the laptop's discovered USB-tether IP, so
+            // the same default verifier checks the certificate against the stable
+            // DNS name "lily-pc" instead. Never trust-all / never checks-off.
+            if (usbDoor || (LilyPairing.usbBaseUrl() != null && baseUrl == LilyPairing.usbBaseUrl())) {
+                conn.hostnameVerifier = HostnameVerifier { _, session ->
+                    HttpsURLConnection.getDefaultHostnameVerifier().verify(LilyConfig.USB_TLS_NAME, session)
+                }
+            }
         }
         return conn
     }
@@ -119,11 +133,10 @@ object LilyApi {
     }
 
     /**
-     * Which door is open? The WireGuard tunnel is probed first (green light =
-     * preferred, double-encrypted), then the home-LAN door (yellow fallback).
-     * At home with the tunnel on, both doors answer - the tunnel wins, so the
-     * light stays green instead of dropping to yellow.
-     * Sets the active URL + mode; the link light reads [connectionMode].
+     * Which door is open? Order: Docked USB (blue light - cable only, zero network),
+     * then the WireGuard tunnel (green, double-encrypted), then the home-LAN door
+     * (yellow fallback). The best available door wins. Sets the active URL + mode;
+     * the link light reads [connectionMode].
      */
     suspend fun health(): ConnectionMode = withContext(Dispatchers.IO) {
         val doors = LilyPairing.doors()
@@ -131,10 +144,19 @@ object LilyApi {
             setMode(ConnectionMode.OFFLINE)
             return@withContext connectionMode
         }
-        val tunnelFirst = listOf(LilyConfig.TUNNEL_BASE_URL) + doors.filter { it != LilyConfig.TUNNEL_BASE_URL }
+        val usb = LilyPairing.usbBaseUrl()
+        val ordered = ArrayList<String>(3)
+        if (usb != null && doors.contains(usb)) ordered.add(usb)
+        ordered.add(LilyConfig.TUNNEL_BASE_URL)
+        doors.filter { it != LilyConfig.TUNNEL_BASE_URL && it != usb }.forEach { ordered.add(it) }
         var up = false
-        for (url in tunnelFirst) {
-            if (probe(url, if (url == LilyConfig.TUNNEL_BASE_URL) 3000 else 4000)) {
+        for (url in ordered) {
+            val timeout = when {
+                url == usb -> 2500
+                url == LilyConfig.TUNNEL_BASE_URL -> 3000
+                else -> 4000
+            }
+            if (probe(url, timeout)) {
                 noteSuccess(url)
                 up = true
                 break
@@ -142,6 +164,30 @@ object LilyApi {
         }
         if (!up) setMode(ConnectionMode.OFFLINE)
         connectionMode
+    }
+
+    /**
+     * Docked (USB) discovery validation: try one candidate laptop IP with the
+     * pinned certificate, the "lily-pc" hostname check and the pairing token.
+     * Only a 2xx health answer proves this host is the paired PC; an open port
+     * or a 401 is never trusted.
+     */
+    suspend fun probeUsb(ip: String): Boolean = withContext(Dispatchers.IO) {
+        if (!LilyPairing.isValidIpv4(ip)) return@withContext false
+        var conn: HttpURLConnection? = null
+        try {
+            conn = connect("/api/health", "https://${ip.trim()}:${LilyConfig.PORT}", usbDoor = true).apply {
+                requestMethod = "GET"
+                connectTimeout = 2500
+                readTimeout = 4000
+                setRequestProperty("Authorization", "Bearer ${LilyPairing.authToken}")
+            }
+            conn.responseCode in 200..299
+        } catch (e: Exception) {
+            false
+        } finally {
+            conn?.disconnect()
+        }
     }
 
     /** Result of the pairing screen's live connection test. */

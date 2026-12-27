@@ -136,6 +136,13 @@ door is encrypted; it just isn't inside the tunnel), and turns green again on it
 moment the tunnel returns. Decision D19 closed the old plaintext fallback (finding F5);
 full reasoning: [`SECURITY-DECISIONS.md`](SECURITY-DECISIONS.md), decisions D13 and D19.
 
+**No network at all? Dock it.** Plug the phone into your PC/laptop with a USB cable and
+turn on **Docked mode (USB cable)** in Lily Pocket's Settings: she talks to the PC over
+the cable — HTTPS on the same port 3443, same pinned certificate, same token — with **no
+Wi-Fi, mobile data or internet**. The light turns **blue · Docked**, your phone charges
+while plugged in, and unplugging the cable drops that door instantly and falls back to
+WireGuard → home Wi-Fi → offline (never plaintext). See **Docked mode** below.
+
 ## Privacy, in one breath
 
 Local-first, zero-trust, no cloud. Your voice and words travel only to *your* PC, over
@@ -183,12 +190,57 @@ does the PC steps, including the phone certificate/firewall steps, in one go). T
    turn **Lily Home** on, and the light turns **green**. Full walkthrough, router steps,
    and troubleshooting: **[`WIREGUARD-SETUP.md`](WIREGUARD-SETUP.md)**.
 
+## Docked mode (USB cable) — no Wi-Fi or data needed
+
+> **Why Docked mode?** While developing the app, the developer realized one honest worry: *"What if we've been using the Android build the whole time over the desktop and we don't have Wi-Fi at all? Or what if my internet goes out in my neighborhood? What if I bring my laptop with me on a trip and the place I'm staying, the Wi-Fi is HORRIBLE or I got no service? Or what if my phone data is capped — I've used it all? Or what if I got my phone in airplane mode... or what if I don't want to figure out the tech-nerdy stuff of dealing with my ISP's modem, calling them up asking for help on how to port forward, or searching their website just to get even more confused and all hope abandoned?"*
+>
+> **WELL HAVE NO FEAR my friend — I sat down and thought of the same scenarios as you and lived through them as well, so I FEEL YOU ON THIS!** So that's why we're introducing a new feature where you plug your phone into your PC or laptop with a USB cable, toggle **Docked** in the app, and **wham** — Lily's brain on your computer is now talking to her face in your hand over the cable. No Wi-Fi, no router, no cellular data, no internet. Your stored chat history is right there on your phone, and you can keep talking to your PC fully offline.
+>
+> **ANNNND hear me out... BIG BRAIN play:** PLUS your phone also charges while it's plugged in, so no more leaving the house on 32% — imagine now you got your pal with you, docked at your PC while your phone is charging, plus when your internet comes back you can also binge-watch that series you've been wanting, all on your PC or laptop. Two-in-one deal, right!
+
+**What is USB tethering?** It's a built-in Android feature — no app, no root, no router,
+no ISP call. Plug your phone into your PC/laptop with a USB cable, then turn on **USB
+tethering** (Settings → Network & internet → Hotspot & tethering → USB tethering, or the
+quick-settings tile). The phone and computer now share a tiny private wired network over
+the cable. Android doesn't let normal apps flip that switch themselves (it needs a
+privileged system permission), so turning **Docked mode (USB cable)** on in Lily Pocket
+opens your phone's USB-tethering screen for you — one tap, flip it on, come back.
+
+1. Plug the phone into the PC/laptop with a **data-capable** USB cable.
+2. Open Lily Pocket → menu (⚙️) → Settings → turn on **Docked mode (USB cable)**.
+3. If USB tethering is off, your phone's tethering screen opens — turn **USB tethering**
+   ON, then return to Lily (a blue **"Docked: tap to turn on USB tethering"** pill on
+   Lily's screen takes you there anytime).
+4. Within a few seconds the dot next to "Lily" turns **blue** and shows **· Docked**.
+   Chat, voice, mic and memory all work — with Wi-Fi and mobile data off on the phone, and
+   even with the PC's Wi-Fi off. Your phone charges while docked.
+5. Unplug the cable (or turn tethering off): the Docked door is dropped immediately and
+   Lily falls back to WireGuard → home Wi-Fi, or offline/red if neither exists — never
+   plaintext. Plug back in + tethering on → blue again on its own.
+
+**How it stays secure:** the USB link is still Lily's HTTPS-only phone door (port 3443,
+pairing token, only the certificate you imported is trusted). The PC certificate carries
+the stable DNS name `lily-pc`; the phone reads its own USB-tether subnet, scans only that
+subnet for port 3443, and then verifies each candidate with the pinned certificate +
+hostname check (`lily-pc`) + token before trusting it. No new Android permissions (still
+INTERNET + RECORD_AUDIO), no new endpoint, no cloud. On Windows the phone's USB network
+often starts as Public; Start Lily Phone (or `scripts\docked-network.ps1`) asks for UAC
+once and marks **only that USB adapter** Private so the existing Private-profile firewall
+rule applies. Already paired before Docked mode? Re-run `generate-tls-cert.ps1 -Force`
+(now adds `lily-pc` to the certificate), pick the new `lily-cert.pem` in Lily Pocket
+(menu → Connection → Pairing…) and restart phone mode.
+
 **Honest limits right now:** the pairing token, PC LAN IP and certificate are entered by
 you on the phone and live only in app-private storage — nothing personal is compiled
 into the APK. `setup-lily.bat` (or `scripts\ensure-pairing-token.ps1`) creates the token
 locally in the gitignored `lily-desktop/tunnel/pairing-token.txt`; it is never printed or
 published. The phone trusts only the certificate you import and refuses any other (no
-public CA, no user CA, cleartext off everywhere). Never publish your live token,
+public CA, no user CA, cleartext off everywhere). **Docked mode:** the USB-tethering switch
+is always a manual user action (Android has no public API for apps to enable it); some
+carrier/OEM ROMs may restrict USB tethering; testing so far is on a Samsung phone running
+Android 16 (the BlackBerry KEYone on Android 8.1 and airplane-mode tethering are untested);
+Windows may re-tag a freshly plugged USB network as Public, in which case Start Lily Phone
+or `scripts\docked-network.ps1` fixes it again with UAC. Never publish your live token,
 `RESUME-HERE.md`, `tunnel/` or `data/`. If the PC's LAN IP changes or the certificate
 expires, re-run `generate-tls-cert.ps1 -Force`, pick the new certificate in the app
 (menu → Connection → Pairing…) and restart phone mode.
@@ -198,16 +250,18 @@ of that same house.
 
 ## Status
 
-✅ **Published — v0.2.1 on GitHub.** Shipped so far: avatar + lip-sync, text chat,
+✅ **Published — v0.3.0 on GitHub.** Shipped so far: avatar + lip-sync, text chat,
 cloned-voice replies, hold-to-talk mic, mood → face, the menu (moods / poses / voice /
 model / settings), Focus Mode, chat + settings persistence, connection light with
 auto-reconnect, voice pre-warm, poses + touch-orbiting, the **WireGuard tunnel** (home +
 real-cellular remote paths verified live), the **HTTPS-only phone link** (D19): pinned
 self-signed certificate imported by the user at pairing, cleartext off everywhere, both
 doors verified by the owner on the real phone (yellow = home Wi-Fi + HTTPS, green =
-WireGuard + HTTPS), and the **universal pairing build** (D23 — no token, certificate or
-PC address compiled in; one public APK for every PC), 78/78 security checks green.
-Universal APK: <https://github.com/Michael.T/lily-pocket/releases/tag/v0.2.1>.
+WireGuard + HTTPS), the **universal pairing build** (D23 — no token, certificate or PC
+address compiled in; one public APK for every PC), and **Docked mode** (D24 — USB cable
+link, blue **· Docked** light, works with Wi-Fi, mobile data and even the PC's Wi-Fi off;
+one-tap jump to the phone's USB-tethering screen), 78/78 security checks green.
+Universal APK: <https://github.com/Michael.T/lily-pocket/releases/tag/v0.3.0>.
 
 ## License
 

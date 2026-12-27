@@ -466,6 +466,40 @@ residual "the APK embeds the owner's token" is gone. Rotation stays manual: rege
 the certificate (`generate-tls-cert.ps1 -Force`) or rotate the token, then re-pair in
 the app. Proof: SECURITY-REVIEW §8.16.
 
+### D24 — Docked mode: a third encrypted door over a USB cable (with a manual-tethering compromise)
+When there is no Wi-Fi/data/internet at all, the phone can still reach the PC's backend
+over a USB cable: Android **USB tethering** (RNDIS/Ethernet over USB, no root, no extra
+driver on Windows) creates a private wired network between phone (DHCP server/gateway) and
+PC/laptop. The phone detects its USB-tether interface (UsbDock.kt: `rndis*`/`usb*`/`eth*`,
+reads its IPv4 subnet), TCP-scans ONLY that subnet for port 3443, and validates each
+candidate with the SAME pinned HTTPS door (port 3443, pairing token, imported certificate
+via KeyStore/TrustManagerFactory, single `connect()` helper). Because the laptop's USB IP
+changes per session, the PC certificate now carries a stable **DNS SAN `lily-pc`**
+(generate-tls-cert.ps1); the Docked door uses the laptop's discovered IP in the URL and
+Android's default hostname verifier checks the certificate against `lily-pc` (never
+trust-all, never checks-off). `UsbDock`/`usbIp` are memory-only and never persisted; a 2xx
+`/api/health` with the token is required before the door is trusted. Health order:
+Docked USB (blue light) -> WireGuard tunnel (green) -> home LAN (yellow). Unplugging the
+cable or turning tethering off removes the USB interface: the Docked door is cleared and
+the app falls back to the remaining encrypted doors or offline/red — never plaintext.
+No new Android permissions (still INTERNET + RECORD_AUDIO), no new endpoint (401 wall stays
+17), no backend API change.
+PC side: `scripts/docked-network.ps1` finds ONLY the active USB-tether adapter and marks
+that adapter's Windows network profile Private (UAC once; `start-lily-phone.ps1` runs it at
+launch when a tethered adapter is up), so the existing Private-profile TCP 3443 firewall
+rule applies without opening 3443 on any other network.
+**Accepted QoL compromise:** Android has no public API for normal apps to enable USB
+tethering (`startTethering` needs the privileged TETHER_PRIVILEGED permission), and this
+project will not use root or hidden APIs. So the tethering switch stays a manual, explicit
+user action: turning Docked on in the app (or tapping the blue "Docked: tap to turn on USB
+tethering" pill) deep-links to the phone's USB-tethering settings screen
+(`android.settings.TETHER_SETTINGS`, with OEM fallbacks); the user flips USB tethering on
+themselves. We also do not auto-scan anything outside the phone's own USB-tether /24 and
+never send scan results anywhere. Limits: tested on one Samsung phone (Android 16);
+KEYone/Android 8.1 and airplane-mode tethering untested; carrier/OEM tethering restrictions
+may apply; Windows may re-tag a fresh RNDIS network Public (re-run helper or Start Lily
+Phone). Proof: SECURITY-REVIEW §8.17.
+
 ---
 
 ## What "done" looks like for privacy
@@ -475,4 +509,4 @@ the app. Proof: SECURITY-REVIEW §8.16.
 - There is no code path — present or future — that sends your data to a server you don't control.
 - Every decision above is written down, with its why, so it can be reviewed and explained.
 
-*Last updated: 2026-12-27 late night (D23 - universal APK + first-run pairing screen (F1 resolved): no token, certificate or PC LAN IP compiled in; user imports the PC's public cert and enters IP + token once; runtime-pinned TLS with hostname verification on, empty default trust anchors; D21 BuildConfig injection removed - SECURITY-REVIEW §8.16; 78/78 checks, APK 20,919,495 B scanned clean; D22 - model weights (Whisper base.en, cu124 PyTorch, chatterbox packages) and the pairing token are created locally by setup-lily.bat helper scripts, never stored in git; .gitignore quote-pattern fix + assets/whisper + assets/luxtts ignored; starter voice now WAV; phone PocketTTS fallback; SECURITY-REVIEW addendum 2026-12-27 late night; 78/78 checks, APK rebuilt + installed; earlier 2026-12-26 evening: phone parity: greeting/nudges ported via Ritual.kt; new token-gated GET /api/memory/fresh (17 endpoints on 401 wall); bundled Lily.vrm (previous avatar model renamed, owner licence flags cleaned) + default voice lily cozy; starter pack ships via .gitignore negations - SECURITY-REVIEW §8.15; D21 F1 publish-gate strip - token rotated + moved to gitignored tunnel/pairing-token.txt; launcher reads it, APK build injects via BuildConfig, repo ships placeholders only - SECURITY-REVIEW §8.14; personality/clipboard windows now served via app:// instead of blocked file:// - bug fix, offline network lock unchanged, no decision changed; desktop Lighting presets + gender-neutral desktop UI copy - UI/setting only, no decision changed; clipboard prompt-leak fix - clipboard notes gated to relevant turns and moved into the model's system field, D18 note, no decision changed; phone clipboard keyboard-layout fix - UI-only, no decision changed; phone persona persistence fix - D12 cache amendment + D19 dual-door note; D20 amendment - tunnel switch + verification + launcher preflight after the live key-mismatch fix; D19 HTTPS phone link; F5 resolved; D20 self-service WireGuard setup helper; D1/D3/D5/D8/D13/D15 amended; hardening pass D14-D18 and dual-path D13 remain). This log grows with the project.*
+*Last updated: 2026-12-27 afternoon (D24 - Docked mode: third encrypted door over USB tethering (blue light); USB-subnet-only scan + pinned cert + default hostname verifier against DNS SAN lily-pc (cert regenerated) + token 2xx before trust; memory-only usbIp; fail-closed fallback to WireGuard/LAN/offline; docked-network.ps1 marks only the RNDIS adapter Private via UAC; no new permissions/endpoints; accepted QoL compromise = manual tethering switch + deep-link to TetherSettings, no root/privileged API/trust-all; live-tested Samsung Android 16 with phone Wi-Fi/data off and PC Wi-Fi off; KEYone & airplane-mode tethering untested - SECURITY-REVIEW §8.17; desktop v1.1.0, pocket v0.3.0, 78/78 checks; earlier D23 - universal APK + first-run pairing screen (F1 resolved): no token, certificate or PC LAN IP compiled in; user imports the PC's public cert and enters IP + token once; runtime-pinned TLS with hostname verification on, empty default trust anchors; D21 BuildConfig injection removed - SECURITY-REVIEW §8.16; 78/78 checks, APK 20,919,495 B scanned clean; D22 - model weights (Whisper base.en, cu124 PyTorch, chatterbox packages) and the pairing token are created locally by setup-lily.bat helper scripts, never stored in git; .gitignore quote-pattern fix + assets/whisper + assets/luxtts ignored; starter voice now WAV; phone PocketTTS fallback; SECURITY-REVIEW addendum 2026-12-27 late night; 78/78 checks, APK rebuilt + installed; earlier 2026-12-26 evening: phone parity: greeting/nudges ported via Ritual.kt; new token-gated GET /api/memory/fresh (17 endpoints on 401 wall); bundled Lily.vrm (previous avatar model renamed, owner licence flags cleaned) + default voice lily cozy; starter pack ships via .gitignore negations - SECURITY-REVIEW §8.15; D21 F1 publish-gate strip - token rotated + moved to gitignored tunnel/pairing-token.txt; launcher reads it, APK build injects via BuildConfig, repo ships placeholders only - SECURITY-REVIEW §8.14; personality/clipboard windows now served via app:// instead of blocked file:// - bug fix, offline network lock unchanged, no decision changed; desktop Lighting presets + gender-neutral desktop UI copy - UI/setting only, no decision changed; clipboard prompt-leak fix - clipboard notes gated to relevant turns and moved into the model's system field, D18 note, no decision changed; phone clipboard keyboard-layout fix - UI-only, no decision changed; phone persona persistence fix - D12 cache amendment + D19 dual-door note; D20 amendment - tunnel switch + verification + launcher preflight after the live key-mismatch fix; D19 HTTPS phone link; F5 resolved; D20 self-service WireGuard setup helper; D1/D3/D5/D8/D13/D15 amended; hardening pass D14-D18 and dual-path D13 remain). This log grows with the project.*

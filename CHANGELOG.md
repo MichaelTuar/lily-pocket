@@ -3,6 +3,48 @@
 A running record of the Android thin client. Newest at the top. The desktop half (the
 brain) has its own changelog in `lily-desktop`.
 
+## 2026-12-27 (afternoon) - Docked mode (USB cable) v0.3.0: third encrypted door, blue · Docked light, works with no Wi-Fi/data/internet
+
+- **Docked mode (decision D24, SECURITY-REVIEW §8.17):** plug the phone into the PC/laptop
+  with a USB cable, turn on **USB tethering**, toggle **Docked mode (USB cable)** in
+  Settings — Lily talks to the PC over the cable with **no Wi-Fi, mobile data or internet**
+  (works even with the PC's Wi-Fi off); phone charges while docked. `versionCode 4` /
+  `versionName "0.3.0"`.
+- **New `data/UsbDock.kt`:** detects the phone's USB-tether interface (`rndis*`/`usb*`/
+  `eth*`), reads its IPv4 subnet dynamically (Samsung = `10.254.42.x`, others may be
+  `192.168.42.x`), TCP-scans ONLY that subnet for port 3443 (254 hosts, 32-way, 350 ms),
+  returns candidates (untrusted until validated).
+- **Pairing/TLS:** `LilyConfig.USB_TLS_NAME = "lily-pc"`; `LilyPairing` keeps a memory-only
+  `usbIp` + `usbBaseUrl()` (first in `doors()` while active; never persisted);
+  `LilyApi` adds `ConnectionMode.USB`, `probeUsb(ip)` (pinned TLS + `HostnameVerifier` +
+  token against `/api/health`, 2xx required) and a `usbDoor` flag in the single `connect()`
+  helper that verifies the cert against `lily-pc` with Android's **default** hostname
+  verifier (never trust-all / checks-off). Health order: USB (blue) -> tunnel (green) ->
+  LAN (yellow). `LilyPairing`/`LilyApi` still use the imported cert only.
+- **Docked watcher + fail-closed:** 4 s loop while Docked is on — tether up -> discover +
+  probe + open door; tether gone/unplugged -> clear door immediately + health fallback
+  (WireGuard/LAN/offline red), never plaintext; stale door cleared if laptop IP changes.
+  Header shows blue dot + `· Docked` label.
+- **UX (manual tethering compromise):** Android can't enable USB tethering from a normal
+  app (privileged `TETHER_PRIVILEGED`), and we use no root/hidden APIs. Turning **Docked
+  mode (USB cable)** on without tethering opens the phone's USB-tethering settings screen
+  (`android.settings.TETHER_SETTINGS` + OEM fallbacks); a blue tappable pill "Docked: tap
+  to turn on USB tethering" appears while waiting. No new permissions — manifest stays
+  INTERNET + RECORD_AUDIO only.
+- **Docs:** README (Docked mode section with owner's "Why Docked mode?" copy + "What is
+  USB tethering?" + how-to + honest limits; blue door; status v0.3.0), SECURITY-DECISIONS
+  D24 + footer, SECURITY-REVIEW §8.17 + footer, this file, desktop README/INSTALL/
+  CHANGELOG/scripts.
+- **Verified:** `npm test` **78 passed, 0 failed, 0 skipped, 78 checks** (static checks
+  added for USB_TLS_NAME/hostname verifier/no trust-all/ConnectionMode.USB/UsbDock.kt);
+  `gradle :app:assembleDebug` BUILD SUCCESSFUL -> APK **21,070,998 B**; 124 entries scanned
+  clean (0 personal-data hits, no res/raw). Live owner test on Samsung (Android 16):
+  paired yellow over LAN with new cert; Docked mode blue + chat/voice worked with phone
+  Wi-Fi + data off; still worked with PC Wi-Fi off too; toggling Docked with tethering off
+  opens the tethering settings screen. KEYone/Android 8.1 and airplane-mode tethering
+  untested; Windows may re-tag RNDIS Public on replug -> `docked-network.ps1` / Start Lily
+  Phone fixes with UAC.
+
 ## 2026-12-27 (late night, 2) - Universal pairing build (F1 resolved): no token/cert/LAN IP compiled in; first-run pairing screen; public APK safe to ship
 
 - **Removed all PC-bound data from the APK:** `app/build.gradle.kts` no longer reads

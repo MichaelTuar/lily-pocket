@@ -135,6 +135,8 @@ fun LilyMenuSheet(
     lightScale: Float,
     onLightScale: (Float) -> Unit,
     onClearChat: () -> Unit,
+    docked: Boolean,
+    onDocked: (Boolean) -> Unit,
     onChangePairing: () -> Unit,
     speakReplies: Boolean,
     onSpeakReplies: (Boolean) -> Unit,
@@ -505,6 +507,12 @@ fun LilyMenuSheet(
                     SettingToggle("Speak replies aloud", speakReplies, onSpeakReplies)
                     SettingToggle("Match their face to your tone", moodAuto, onMoodAuto)
                     SettingToggle("Attach files to messages", attachEnabled, onAttachEnabled)
+                    SettingToggle("Docked mode (USB cable)", docked, onDocked)
+                    Text(
+                        text = "No Wi-Fi or cellular data needed. Plug your phone into your PC/laptop with a USB cable and turn this on — Lily opens your phone's USB-tethering screen for you (Android doesn't let apps flip it themselves, so that one tap is yours). Flip USB tethering on, come back, and she connects over the cable: blue light · Docked. Your phone charges while docked; unplugging falls back to Wi-Fi/WireGuard on her own.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Text(
                         text = "Turns the \"+\" button beside the message box on or off — docs, PDFs and photos ride to the PC with your message. File contents never touch the logs.",
                         fontSize = 11.sp,

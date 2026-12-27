@@ -41,6 +41,7 @@ object LilyPairing {
 
     @Volatile private var token: String = ""
     @Volatile private var lanIp: String = ""
+    @Volatile private var usbIp: String = "" // Docked (USB) laptop address; memory-only, rediscovered
     @Volatile private var certDer: ByteArray? = null
     @Volatile private var verified: Boolean = false
     @Volatile private var cachedContext: SSLContext? = null
@@ -104,14 +105,28 @@ object LilyPairing {
     }
 
     /**
-     * Candidate base URLs: the home-LAN door when a LAN IP was entered, then the
-     * fixed WireGuard tunnel door. Empty until paired. Pairing verification and
-     * door failover use this order; the 30-second health poll probes the tunnel
-     * first on purpose, so the green tunnel light wins whenever the tunnel answers.
+     * Docked (USB) door: set after the phone discovers the laptop on its USB-tether
+     * subnet (UsbDock + LilyApi.probeUsb verified it with the pinned cert + token).
+     * Memory-only - never persisted, so a reboot always rediscovers. Null/blank clears it.
+     */
+    fun setUsbDoor(ip: String?) {
+        usbIp = if (ip != null && isValidIpv4(ip)) ip.trim() else ""
+    }
+
+    fun usbIp(): String = usbIp
+
+    fun usbBaseUrl(): String? = if (usbIp.isEmpty()) null else "https://$usbIp:${LilyConfig.PORT}"
+
+    /**
+     * Candidate base URLs: the Docked (USB) door when active (first - zero-network
+     * cable link), the home-LAN door when a LAN IP was entered, then the fixed
+     * WireGuard tunnel door. Empty until paired. The 30-second health poll orders
+     * them USB -> tunnel -> LAN so the best available light wins.
      */
     fun doors(): List<String> {
         if (!isConfigured()) return emptyList()
-        val list = ArrayList<String>(2)
+        val list = ArrayList<String>(3)
+        usbBaseUrl()?.let { list.add(it) }
         if (lanIp.isNotEmpty()) list.add("https://$lanIp:${LilyConfig.PORT}")
         list.add(LilyConfig.TUNNEL_BASE_URL)
         return list

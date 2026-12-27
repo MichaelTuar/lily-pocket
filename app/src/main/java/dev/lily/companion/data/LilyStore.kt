@@ -216,6 +216,13 @@ object LilyStore {
         prefs(context).edit().putFloat("lightScale", value).apply()
     }
 
+    /** Docked mode (USB cable): find the PC over USB tethering and prefer that door. */
+    fun loadDocked(context: Context): Boolean = prefs(context).getBoolean("docked", false)
+
+    fun saveDocked(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean("docked", value).apply()
+    }
+
     fun saveSettings(
         context: Context,
         voice: String?,

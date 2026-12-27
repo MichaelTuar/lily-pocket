@@ -26,6 +26,12 @@ object LilyConfig {
     const val TUNNEL_BASE_URL = "https://10.66.0.1:3443"
     const val PORT = 3443
 
+    // Docked (USB) mode: the phone connects to the laptop's USB-tether IP (it
+    // changes per session), but verifies the certificate against this stable
+    // DNS name using Android's default hostname verifier. The PC certificate
+    // carries it as a DNS SAN in addition to the IP SANs.
+    const val USB_TLS_NAME = "lily-pc"
+
     // The persona the phone talks to. lily-g4b is the starter persona built by
     // setup-lily.bat and the manual Quick start; the desktop's own model dropdown
     // can stay on whatever it likes - each client names its own model per request.
