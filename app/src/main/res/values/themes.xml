@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A bare platform shell; Compose paints its own Material3 UI on top. -->
+    <style name="Theme.Lily" parent="@android:style/Theme.Material.NoActionBar" />
+</resources>

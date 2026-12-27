@@ -1,0 +1,21 @@
+# WireGuard private keys never leave the PC - see RESUME-HERE.md
+tunnel/
+
+# Generated per-PC by lily-desktop/scripts/generate-tls-cert.ps1 (public cert only).
+# Each PC/user generates their own; the private key never lives here.
+app/src/main/res/raw/lily_cert.der
+
+# Private project notebook - contains the live pairing token and session history.
+# NEVER publish this file.
+RESUME-HERE.md
+
+# Android build outputs and machine-specific config
+build/
+app/build/
+.gradle/
+.kotlin/
+local.properties
+*.apk
+*.aab
+.idea/
+*.iml

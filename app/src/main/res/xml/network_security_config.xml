@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lily's network-security policy (decision D19 + pairing).
+
+  Cleartext HTTP is BLOCKED everywhere, for every host, with no exceptions.
+
+  Default trust is EMPTY on purpose: no system CA and no user-installed CA is
+  trusted. Every request from LilyApi sets its own SSLContext pinned to the ONE
+  certificate the user imported during pairing (see LilyPairing.kt) and keeps
+  hostname verification on. If the certificate does not match (wrong PC, wrong
+  address, expired, tampered), the connection fails closed - it never falls
+  back to plaintext or to a public CA.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors />
+    </base-config>
+</network-security-config>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+      Milestone 3a: the phone reaches the PC's brain over the home LAN, so it needs
+      the INTERNET gateway permission. Decision D19: cleartext HTTP is blocked
+      everywhere - the app speaks HTTPS only to the local Lily PC and trusts only
+      the bundled Lily certificate. RECORD_AUDIO (hold-to-talk) arrives with
+      Milestone 3c.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!--
+      Milestone 3c: the hold-to-talk mic. Your voice is recorded on the phone, then
+      sent as WAV to the PC's Whisper over the same encrypted door as chat — the phone
+      is only the ear. Nothing is transcribed on-device, and nothing touches the cloud.
+    -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Lily">
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

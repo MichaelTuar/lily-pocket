@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Lily avatar</title>
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #0f1420;
+    /* The panel is clipped by Compose; the gradient keeps the WebView's opaque
+       surface from looking like a rectangle pasted onto the chat. */
+    background: radial-gradient(120% 90% at 50% 0%, #1b2334 0%, #121826 45%, #0b0e16 100%);
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  #msg {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    box-sizing: border-box;
+    color: #9fb0cc;
+    font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    text-align: center;
+    pointer-events: none;
+    transition: opacity 200ms ease;
+  }
+  #msg.gone { opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="msg">Loading avatar…</div>
+<script>
+  // Classic script on purpose: it runs before the module graph, so a failed import or a
+  // syntax error is reported instead of leaving a silent blank panel.
+  (function () {
+    var tell = function (kind, msg) {
+      try { if (window.Android && Android[kind]) Android[kind](String(msg)); } catch (e) {}
+    };
+    window.addEventListener('error', function (e) {
+      tell('log', 'window error: ' + (e.message || e));
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      tell('log', 'unhandled: ' + ((e.reason && e.reason.message) || e.reason));
+    });
+    tell('log', 'page boot ' + location.href);
+    import('./app.js').catch(function (err) {
+      tell('failed', 'module import failed: ' + ((err && err.message) || err));
+    });
+  })();
+</script>
+</body>
+</html>
