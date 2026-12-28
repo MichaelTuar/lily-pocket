@@ -1985,8 +1985,8 @@ spike: private USB-tether network phone `10.254.42.247/24` ↔ PC `Ethernet 2`
 `10.254.42.89/24`; Windows classified it Public until the adapter profile was set Private;
 phone HTTPS `/api/health` → 401 without token; spike firewall rules cleaned up.)
 **Airplane mode confirmed (owner):** airplane mode ON (Wi-Fi + mobile data off) + USB
-tethering ON → **blue · Docked** works. **v0.3.1 on-device verification (Samsung
-R5CT71GPA2E, airplane mode on, backend running):** cold/relaunch with tethering on →
+tethering ON → **blue · Docked** works. **v0.3.1 on-device verification (Samsung test
+phone, airplane mode on, backend running):** cold/relaunch with tethering on →
 **· Docked**; toggling USB tethering off → **· reconnecting** + amber "Docked mode on ·
 USB tethering off — tap to turn it on" hint (no blue Docked claim); tapping the hint
 opened tether settings; turning USB tethering back on → **· Docked** returned

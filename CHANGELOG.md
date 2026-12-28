@@ -42,7 +42,7 @@ brain) has its own changelog in `lily-desktop`.
 - **Version:** `versionCode 5` / `versionName "0.3.1"`. **Verified:** `npm test` **78 passed,
   0 failed, 0 skipped, 78 checks**; `gradle :app:assembleDebug` BUILD SUCCESSFUL -> APK
   **20,935,879 B**, 124 entries, scanned clean (0 personal-data hits, no res/raw); installed
-  `-r` on Samsung R5CT71GPA2E (pairing kept, airplane mode on). Docs synced: README
+  `-r` on the Samsung test phone (pairing kept, airplane mode on). Docs synced: README
   (waiting-hint text, airplane-mode confirmed, status v0.3.1), SECURITY-REVIEW §8.17,
   SECURITY-DECISIONS D24, desktop README/INSTALL/CHANGELOG. Release: v0.3.1
   `LilyPocket-0.3.1.apk`.
