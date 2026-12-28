@@ -73,8 +73,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.os.BatteryManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -89,6 +92,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.lily.companion.data.LilyApi
 import dev.lily.companion.data.LilyPairing
@@ -272,7 +276,7 @@ private data class Line(val fromUser: Boolean, val text: String)
  * the user straight to the tethering screen instead of making them hunt for it.
  * No extra permission is requested; the user still flips the switch themselves.
  */
-private fun openTetherSettings(context: android.content.Context) {
+private fun openTetherSettings(context: Context) {
     val intents = listOf(
         Intent("android.settings.TETHER_SETTINGS"),
         Intent(Settings.ACTION_WIRELESS_SETTINGS),
@@ -282,6 +286,17 @@ private fun openTetherSettings(context: android.content.Context) {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (runCatching { context.startActivity(i) }.isSuccess) return
     }
+}
+
+/**
+ * True when the phone is on external power (USB cable plugged into a PC/charger,
+ * or AC/wireless charging). No permission needed: the sticky battery broadcast is
+ * readable by any app and only used to word the Docked waiting hint correctly
+ * ("plug in the USB cable" vs "turn on USB tethering").
+ */
+private fun isPowerPlugged(context: Context): Boolean {
+    val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+    return (battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -507,10 +522,26 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
     // Docked mode (USB cable) toggle - off by default, remembered across launches.
     var docked by remember { mutableStateOf(LilyStore.loadDocked(context)) }
     LaunchedEffect(docked) { LilyStore.saveDocked(context, docked) }
+    // Docked UI truthfulness (v0.3.1): tetherUp / powerPlugged drive the waiting hint;
+    // resumeTick re-checks the moment the user returns to Lily (e.g. from Settings or a
+    // reopen), so the blue Docked badge can never outlive the cable.
+    var tetherUp by remember { mutableStateOf(UsbDock.isTetherUp()) }
+    var powerPlugged by remember { mutableStateOf(isPowerPlugged(context)) }
+    var resumeTick by remember { mutableStateOf(0) }
+    val dockLifecycle = LocalLifecycleOwner.current
+    DisposableEffect(dockLifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) resumeTick++
+        }
+        dockLifecycle.lifecycle.addObserver(observer)
+        onDispose { dockLifecycle.lifecycle.removeObserver(observer) }
+    }
 
     // Keep a live read on the bridge to the PC: poll health every 30s so the link light
     // is honest and a network blip recovers on its own, no lifting a finger required.
-    LaunchedEffect(Unit) {
+    // Also runs immediately whenever the app resumes or Docked is toggled, so returning
+    // to Lily never shows a stale door.
+    LaunchedEffect(resumeTick, docked) {
         while (true) {
             connection = LilyApi.health()
             delay(30_000)
@@ -521,22 +552,32 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
     // network. When it appears, sweep that subnet for port 3443 and validate the
     // laptop with the pinned certificate ("lily-pc") + token; only then open the
     // Docked door. Unplugging the cable / turning tethering off removes the tether
-    // interface -> the door is cleared immediately and we fall back to the normal
-    // encrypted doors (never plaintext). If the laptop IP changes while still
+    // interface -> the door is cleared immediately, the light drops to "reconnecting"
+    // at once (never a stale blue Docked claim), and the health poll falls back to the
+    // normal encrypted doors (never plaintext). If the laptop IP changes while still
     // tethered, the stale door is dropped and rediscovered.
-    LaunchedEffect(docked) {
+    LaunchedEffect(docked, resumeTick) {
         if (!docked) {
-            if (LilyPairing.usbIp().isNotEmpty()) {
-                LilyPairing.setUsbDoor(null)
+            tetherUp = UsbDock.isTetherUp()
+            powerPlugged = isPowerPlugged(context)
+            if (LilyPairing.usbIp().isNotEmpty() || LilyApi.connectionMode == LilyApi.ConnectionMode.USB) {
+                LilyApi.onUsbDoorCleared()
+                connection = LilyApi.ConnectionMode.OFFLINE
                 connection = LilyApi.health()
             }
             return@LaunchedEffect
         }
         while (true) {
             val haveUsb = LilyPairing.usbIp().isNotEmpty()
-            if (!UsbDock.isTetherUp()) {
-                if (haveUsb) {
-                    LilyPairing.setUsbDoor(null)
+            val tether = UsbDock.isTetherUp()
+            tetherUp = tether
+            powerPlugged = isPowerPlugged(context)
+            if (!tether) {
+                if (haveUsb || connection == LilyApi.ConnectionMode.USB) {
+                    // Unplugged / tethering off: end the Docked claim NOW, then probe
+                    // WireGuard / home Wi-Fi (or stay offline/red) via health().
+                    LilyApi.onUsbDoorCleared()
+                    connection = LilyApi.ConnectionMode.OFFLINE
                     connection = LilyApi.health()
                 }
             } else {
@@ -1006,9 +1047,11 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
             }
         }
 
-        // Docked hint: toggle is on but the USB-tether link isn't up yet -> one tap
-        // opens the phone's USB-tethering screen (no extra permission, user flips it).
-        val dockedHint = docked && connection != LilyApi.ConnectionMode.USB
+        // Docked waiting hint (v0.3.1): the toggle is on but the USB-tether link is
+        // down (cable unplugged or tethering off). This is a waiting/action prompt,
+        // NOT a connection claim - the blue "· Docked" label only appears when the
+        // USB door actually answered. Tapping opens the phone's tethering screen.
+        val dockedHint = docked && !tetherUp && connection != LilyApi.ConnectionMode.USB
         if (dockedHint) {
             Row(
                 modifier = Modifier
@@ -1022,8 +1065,9 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Docked: tap to turn on USB tethering",
-                    color = Color(0xFF4DA3FF),
+                    text = if (powerPlugged) "Docked mode on · USB tethering off — tap to turn it on"
+                           else "Docked mode on · plug in the USB cable to dock",
+                    color = Color(0xFFE8B04B),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                 )

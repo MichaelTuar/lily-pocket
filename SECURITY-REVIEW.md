@@ -1930,7 +1930,16 @@ hassle and a security audit of the new surface.
   the name check.
 - **Fail closed on unplug:** USB tethering is torn down by Android when the cable is
   removed; the watcher clears the USB door and health falls back to WireGuard/LAN/offline.
-  Turning the Docked toggle off clears it too. `usbIp` is memory-only.
+  Turning the Docked toggle off clears it too. `usbIp` is memory-only. **v0.3.1 hardening:**
+  `LilyApi.onUsbDoorCleared()` forgets the USB door at once, repoints `activeUrl` at the
+  remaining doors if needed, and sets `connectionMode = OFFLINE`; the watcher drops the
+  light to "· reconnecting" immediately when `UsbDock.isTetherUp()` goes false and then
+  probes the fallback doors; an `ON_RESUME` `LifecycleEventObserver` (`resumeTick`) restarts
+  the health poll and the watcher so returning from Settings or reopening Lily can never
+  show a stale Docked door. The blue **· Docked** badge is only rendered for a verified
+  `ConnectionMode.USB`; the waiting hint is an amber prompt gated on `!tetherUp` (text uses
+  the sticky battery `EXTRA_PLUGGED` value only — no permission) so it never claims a
+  connection.
 - **PC firewall scope unchanged:** only the existing Private-profile TCP 3443 rule is used;
   the helper switches ONLY the RNDIS adapter's network profile to Private (never Wi-Fi or
   other adapters), and does so via an explicit UAC elevation. No 3443 rule is opened for
@@ -1942,12 +1951,27 @@ hassle and a security audit of the new surface.
   This keeps consent explicit and adds zero permissions (manifest still INTERNET +
   RECORD_AUDIO only).
 - **Not tested / honest limits:** live-tested on the owner's Samsung phone (Android 16),
-  with phone Wi-Fi + mobile data off and then also with the PC's Wi-Fi off; KEYone
-  (Android 8.1) Docked mode untested; airplane-mode tethering untested; some carrier/OEM
-  ROMs may restrict USB tethering; Windows may classify a freshly plugged RNDIS network as
-  Public again (Start Lily Phone / `docked-network.ps1` re-fixes with UAC); the new cert
-  SAN requires existing installs to regenerate the cert and re-pair once. Certificate
-  rotation/revocation remains manual.
+  with phone Wi-Fi + mobile data off, with the PC's Wi-Fi off, and in **airplane mode ON**
+  (Wi-Fi + mobile data off, USB tethering on → blue **· Docked** CONFIRMED by owner and
+  on-device); KEYone (Android 8.1) Docked mode untested; some carrier/OEM ROMs may restrict
+  USB tethering; Windows may classify a freshly plugged RNDIS network as Public again
+  (Start Lily Phone / `docked-network.ps1` re-fixes with UAC); the new cert SAN requires
+  existing installs to regenerate the cert and re-pair once. Certificate rotation/revocation
+  remains manual.
+
+**v0.3.1 UI truthfulness fix (owner bug report, same evening):** owner reported that after
+unplugging the cable (Android turns USB tethering off) or turning tethering off, the top of
+the app still showed a "Docked" claim — including after closing and reopening the app —
+until Docked was toggled off/on. Root cause: the old blue hint pill ("Docked: tap to turn
+on USB tethering") stayed visible whenever the persisted `docked` toggle was on and the
+door wasn't USB, and the connection badge could lag up to one watcher tick plus fallback
+probe time while `health()` ran; the persisted toggle is intentional (auto re-dock).
+Fix: `LilyApi.onUsbDoorCleared()` + watcher immediate `OFFLINE`/fallback, `ON_RESUME`
+refresh (`LifecycleEventObserver` → `resumeTick`), blue `· Docked` only for verified
+`ConnectionMode.USB`, and an amber waiting hint gated on `!tetherUp` with cable-aware
+wording from the sticky battery broadcast (no permission). Security suite pairing check
+extended with these asserts (still 78 checks). No new permissions, endpoints, cert changes
+or backend changes; fail-closed behavior strengthened.
 
 **Verified:** `npm test`: **78 passed, 0 failed, 0 skipped, 78 checks**; `gradle
 :app:assembleDebug`: BUILD SUCCESSFUL → APK **21,070,998 B** (v0.3.0 / versionCode 4),
@@ -1960,8 +1984,17 @@ with tethering off opens the phone's USB-tethering settings screen. (Earlier tra
 spike: private USB-tether network phone `10.254.42.247/24` ↔ PC `Ethernet 2`
 `10.254.42.89/24`; Windows classified it Public until the adapter profile was set Private;
 phone HTTPS `/api/health` → 401 without token; spike firewall rules cleaned up.)
+**Airplane mode confirmed (owner):** airplane mode ON (Wi-Fi + mobile data off) + USB
+tethering ON → **blue · Docked** works. **v0.3.1 on-device verification (Samsung
+R5CT71GPA2E, airplane mode on, backend running):** cold/relaunch with tethering on →
+**· Docked**; toggling USB tethering off → **· reconnecting** + amber "Docked mode on ·
+USB tethering off — tap to turn it on" hint (no blue Docked claim); tapping the hint
+opened tether settings; turning USB tethering back on → **· Docked** returned
+automatically; force-stop + cold relaunch with tethering off → **· reconnecting** +
+waiting hint. APK v0.3.1: **20,935,879 B** (versionCode 5), 124 entries, scanned clean,
+installed `-r` (pairing kept).
 
-*Last updated: 2026-12-27 afternoon (8.17 Docked mode - third encrypted door over USB
+*Last updated: 2026-12-27 evening (8.17 Docked mode — v0.3.1 UI truthfulness fix: onUsbDoorCleared() fail-closed + immediate reconnecting on tether loss, ON_RESUME refresh, blue · Docked only for verified USB door, amber cable-aware waiting hint; airplane-mode USB tethering CONFIRMED working; APK 20,935,879 B v0.3.1 scanned clean, on-device tested; earlier v0.3.0: third encrypted door over USB
 cable: UsbDock.kt subnet-only discovery, pinned TLS + default hostname verifier against
 DNS SAN lily-pc, token 2xx validation, blue · Docked light + fallback, manual-tethering
 deep-link compromise documented, docked-network.ps1 RNDIS->Private helper, generate-tls

@@ -114,6 +114,23 @@ object LilyApi {
         setMode(ConnectionMode.UNKNOWN)
     }
 
+    /**
+     * Docked (USB) door is gone (cable unplugged / USB tethering turned off):
+     * forget the laptop address immediately, stop claiming the USB door, and aim
+     * the next request at the remaining encrypted doors. Fail closed - the light
+     * drops to reconnecting until [health] proves a real door is up again.
+     */
+    fun onUsbDoorCleared() {
+        val hadUsb = LilyPairing.usbIp().isNotEmpty() || connectionMode == ConnectionMode.USB
+        LilyPairing.setUsbDoor(null)
+        if (hadUsb) {
+            if (!LilyPairing.doors().contains(activeUrl)) {
+                activeUrl = LilyPairing.doors().firstOrNull() ?: LilyConfig.TUNNEL_BASE_URL
+            }
+            setMode(ConnectionMode.OFFLINE)
+        }
+    }
+
     /** Probe a door's health quickly; true only if the backend answers 2xx. */
     private fun probe(url: String, connectMs: Int): Boolean {
         var conn: HttpURLConnection? = null

@@ -209,14 +209,17 @@ opens your phone's USB-tethering screen for you — one tap, flip it on, come ba
 1. Plug the phone into the PC/laptop with a **data-capable** USB cable.
 2. Open Lily Pocket → menu (⚙️) → Settings → turn on **Docked mode (USB cable)**.
 3. If USB tethering is off, your phone's tethering screen opens — turn **USB tethering**
-   ON, then return to Lily (a blue **"Docked: tap to turn on USB tethering"** pill on
-   Lily's screen takes you there anytime).
+   ON, then return to Lily (an amber waiting pill on Lily's screen takes you there
+   anytime: **"Docked mode on · USB tethering off — tap to turn it on"** when the cable is
+   plugged in, or **"Docked mode on · plug in the USB cable to dock"** when it's unplugged).
 4. Within a few seconds the dot next to "Lily" turns **blue** and shows **· Docked**.
-   Chat, voice, mic and memory all work — with Wi-Fi and mobile data off on the phone, and
-   even with the PC's Wi-Fi off. Your phone charges while docked.
-5. Unplug the cable (or turn tethering off): the Docked door is dropped immediately and
-   Lily falls back to WireGuard → home Wi-Fi, or offline/red if neither exists — never
-   plaintext. Plug back in + tethering on → blue again on its own.
+   Chat, voice, mic and memory all work — with Wi-Fi and mobile data off on the phone (even
+   **airplane mode** on + USB tethering on), and even with the PC's Wi-Fi off. Your phone
+   charges while docked.
+5. Unplug the cable (or turn tethering off): the blue **· Docked** badge disappears within
+   a few seconds (the light drops to **reconnecting** at once) and Lily falls back to
+   WireGuard → home Wi-Fi, or offline/red if neither exists — never plaintext. Docked mode
+   stays on, so plugging back in + tethering on turns her blue again on her own.
 
 **How it stays secure:** the USB link is still Lily's HTTPS-only phone door (port 3443,
 pairing token, only the certificate you imported is trusted). The PC certificate carries
@@ -238,7 +241,11 @@ published. The phone trusts only the certificate you import and refuses any othe
 public CA, no user CA, cleartext off everywhere). **Docked mode:** the USB-tethering switch
 is always a manual user action (Android has no public API for apps to enable it); some
 carrier/OEM ROMs may restrict USB tethering; testing so far is on a Samsung phone running
-Android 16 (the BlackBerry KEYone on Android 8.1 and airplane-mode tethering are untested);
+Android 16 (airplane-mode USB tethering is **confirmed working** there — airplane mode on +
+USB tethering on → blue **· Docked**; the BlackBerry KEYone on Android 8.1 is still
+untested); the blue **· Docked** badge only shows while the verified USB link is actually
+up — with the toggle still on but tethering off or the cable unplugged, Lily shows the
+amber waiting hint instead;
 Windows may re-tag a freshly plugged USB network as Public, in which case Start Lily Phone
 or `scripts\docked-network.ps1` fixes it again with UAC. Never publish your live token,
 `RESUME-HERE.md`, `tunnel/` or `data/`. If the PC's LAN IP changes or the certificate
@@ -250,7 +257,7 @@ of that same house.
 
 ## Status
 
-✅ **Published — v0.3.0 on GitHub.** Shipped so far: avatar + lip-sync, text chat,
+✅ **Published — v0.3.1 on GitHub.** Shipped so far: avatar + lip-sync, text chat,
 cloned-voice replies, hold-to-talk mic, mood → face, the menu (moods / poses / voice /
 model / settings), Focus Mode, chat + settings persistence, connection light with
 auto-reconnect, voice pre-warm, poses + touch-orbiting, the **WireGuard tunnel** (home +
@@ -259,9 +266,12 @@ self-signed certificate imported by the user at pairing, cleartext off everywher
 doors verified by the owner on the real phone (yellow = home Wi-Fi + HTTPS, green =
 WireGuard + HTTPS), the **universal pairing build** (D23 — no token, certificate or PC
 address compiled in; one public APK for every PC), and **Docked mode** (D24 — USB cable
-link, blue **· Docked** light, works with Wi-Fi, mobile data and even the PC's Wi-Fi off;
-one-tap jump to the phone's USB-tethering screen), 78/78 security checks green.
-Universal APK: <https://github.com/Michael.T/lily-pocket/releases/tag/v0.3.0>.
+link, blue **· Docked** light, works with Wi-Fi, mobile data and even the PC's Wi-Fi off,
+and with the phone in airplane mode; one-tap jump to the phone's USB-tethering screen;
+v0.3.1 makes the Docked light truthful — blue only while the verified USB link is up, the
+badge drops to reconnecting the moment tethering/cable goes away, and an amber waiting hint
+replaces any stale "Docked" claim), 78/78 security checks green.
+Universal APK: <https://github.com/Michael.T/lily-pocket/releases/tag/v0.3.1>.
 
 ## License
 

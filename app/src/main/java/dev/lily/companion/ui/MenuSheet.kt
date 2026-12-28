@@ -509,7 +509,7 @@ fun LilyMenuSheet(
                     SettingToggle("Attach files to messages", attachEnabled, onAttachEnabled)
                     SettingToggle("Docked mode (USB cable)", docked, onDocked)
                     Text(
-                        text = "No Wi-Fi or cellular data needed. Plug your phone into your PC/laptop with a USB cable and turn this on — Lily opens your phone's USB-tethering screen for you (Android doesn't let apps flip it themselves, so that one tap is yours). Flip USB tethering on, come back, and she connects over the cable: blue light · Docked. Your phone charges while docked; unplugging falls back to Wi-Fi/WireGuard on her own.",
+                        text = "No Wi-Fi or cellular data needed. Plug your phone into your PC/laptop with a USB cable and turn this on — Lily opens your phone's USB-tethering screen for you (Android doesn't let apps flip it themselves, so that one tap is yours). Flip USB tethering on, come back, and she connects over the cable: blue light · Docked. Your phone charges while docked; unplugging drops the blue light at once and falls back to Wi-Fi/WireGuard on her own. Docked mode stays on so she re-docks automatically next time you plug in.",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

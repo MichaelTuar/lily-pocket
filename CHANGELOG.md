@@ -3,6 +3,50 @@
 A running record of the Android thin client. Newest at the top. The desktop half (the
 brain) has its own changelog in `lily-desktop`.
 
+## 2026-12-27 (evening) - Docked UI truthfulness v0.3.1 + airplane-mode Docked confirmed
+
+- **Bug found by owner (unplug / tethering off UI):** after unplugging the cable (Android turns
+  USB tethering off) or switching USB tethering off, the top of the app could still show a
+  Docked claim (the old blue hint pill "Docked: tap to turn on USB tethering", plus the
+  persisted Settings toggle) — even after closing and reopening the app; toggling Docked off
+  cleared it. Not a security hole (the USB door itself was already fail-closed), but the
+  light must never lie.
+- **Fix (Docked UI truthfulness):**
+  - `LilyApi.onUsbDoorCleared()` — forgets the memory-only USB door immediately, repoints
+    `activeUrl` at the remaining encrypted doors if it was pointing at USB, and sets
+    `connectionMode = OFFLINE` (fail closed) the moment the cable/tether goes away.
+  - `MainActivity` watcher — clears the USB door the instant `UsbDock.isTetherUp()` goes
+    false, drops the light to `OFFLINE` ("· reconnecting") immediately instead of waiting on
+    slow fallback probes, then runs `health()` so WireGuard / home Wi-Fi (or offline/red)
+    takes over. Toggling Docked off does the same.
+  - Refresh on resume — `LifecycleEventObserver` bumps `resumeTick` on every `ON_RESUME`; the
+    30 s health poll and the 4 s Docked watcher restart immediately, so returning from
+    Settings or reopening Lily never shows a stale door.
+  - Waiting hint is now explicitly a prompt, not a connection claim — amber pill shown only
+    when Docked is ON, the tether is actually off and the USB door isn't up. Text uses the
+    sticky battery broadcast (no new permission): "Docked mode on · USB tethering off — tap
+    to turn it on" when the cable is plugged, "Docked mode on · plug in the USB cable to
+    dock" when unplugged. Tapping still opens the phone's USB-tethering screen. The blue
+    **· Docked** badge only shows when the verified USB door answered.
+  - Settings helper text now says unplugging drops the blue light at once and that Docked
+    mode stays on so she re-docks automatically next time.
+  - No new permissions (manifest still INTERNET + RECORD_AUDIO), no protocol / endpoint /
+    cert changes, backend untouched.
+- **Airplane mode CONFIRMED (previously untested):** owner tested with the phone in airplane
+  mode ON (Wi-Fi off, mobile data off) + USB tethering ON + Docked mode ON -> **blue ·
+  Docked** worked. On-device test with v0.3.1 (airplane mode on): toggling USB tethering off
+  switched to "· reconnecting" + amber "Docked mode on · USB tethering off — tap to turn it
+  on" hint; tapping the hint opened tether settings; turning USB tethering back on returned
+  to **blue · Docked** automatically within seconds; force-stop + cold relaunch with
+  tethering off showed "· reconnecting" + waiting hint (never "Docked").
+- **Version:** `versionCode 5` / `versionName "0.3.1"`. **Verified:** `npm test` **78 passed,
+  0 failed, 0 skipped, 78 checks**; `gradle :app:assembleDebug` BUILD SUCCESSFUL -> APK
+  **20,935,879 B**, 124 entries, scanned clean (0 personal-data hits, no res/raw); installed
+  `-r` on Samsung R5CT71GPA2E (pairing kept, airplane mode on). Docs synced: README
+  (waiting-hint text, airplane-mode confirmed, status v0.3.1), SECURITY-REVIEW §8.17,
+  SECURITY-DECISIONS D24, desktop README/INSTALL/CHANGELOG. Release: v0.3.1
+  `LilyPocket-0.3.1.apk`.
+
 ## 2026-12-27 (afternoon) - Docked mode (USB cable) v0.3.0: third encrypted door, blue · Docked light, works with no Wi-Fi/data/internet
 
 - **Docked mode (decision D24, SECURITY-REVIEW §8.17):** plug the phone into the PC/laptop
