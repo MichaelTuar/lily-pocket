@@ -3,6 +3,15 @@
 A running record of the Android thin client. Newest at the top. The desktop half (the
 brain) has its own changelog in `lily-desktop`.
 
+## 2026-12-27 (night) - BlackBerry KEYone / Android 8.1 support pass v0.3.2: CDC-NCM `ncm0` tether detection + AOSP tether-settings deep link
+
+- **BlackBerry KEYone (Android 8.1, API 27) tested on real hardware** (v0.3.2 APK installed, paired over home Wi-Fi -> yellow light, pairing works, chat screen runs):
+  - **`UsbDock.kt` now recognizes CDC-NCM tether interfaces (`ncm*`)** alongside `rndis*`, `usb*`, `eth*`. Android 8.x devices like the KEYone create **`ncm0`** (phone `192.168.42.129/24`), not `rndis0`; without this the Docked discovery never found the tether on KEYone.
+  - **Tether-settings deep link fallback for Android 8.x:** `android.settings.TETHER_SETTINGS` resolves to no activity on KEYone (API 27), so `openTetherSettings` now tries the AOSP `com.android.settings/.TetherSettings` screen before falling back to `ACTION_WIRELESS_SETTINGS` / `ACTION_SETTINGS`. Verified on KEYone: tapping the amber waiting pill opened "Tethering & Mobile Hotspot" directly (no extra tap).
+  - **Windows-side limit found (not app-fixable):** the KEYone's USB tether is **CDC-NCM**; Windows 10 Home 22H2 on the test PC showed the device as **"CDC NCM" with Code 28 (drivers not installed)** and created no USB network adapter (the inbox `usbncm.inf` only matches `USB\MS_COMP_WINNCM`, while the KEYone exposes generic `USB\Class_02&SubClass_0d&Prot_00`). So the phone now detects `ncm0` and scans `192.168.42.0/24`, but no PC host is reachable until Windows binds a CDC-NCM driver for the KEYone (Windows Update optional/BlackBerry driver or forcing the inbox UsbNcm driver). Docked on KEYone therefore stays **not verified end-to-end**; pairing + yellow LAN + waiting hint/deep link + no-false-Docked behavior all verified. (The Samsung daily phone remains the verified Docked device.)
+  - On KEYone with Wi-Fi on + tethering on (`ncm0`) + Docked on: app scans the USB subnet (no host found), stays yellow over LAN, never claims Docked.
+- **Version:** `versionCode 6` / `versionName "0.3.2"`. **Verified:** `npm test` **78 passed, 0 failed, 0 skipped, 78 checks** (pairing check adds `ncm` prefix + AOSP tether-settings fallback asserts); `gradle :app:assembleDebug` BUILD SUCCESSFUL -> APK **20,935,883 B**, 124 entries, scanned clean; installed `-r` on KEYone (versionCode 6), paired over Wi-Fi, Docked toggle + amber waiting pill + pill deep link tested (left clean: Docked off, tethering off, yellow LAN). Release: v0.3.2 `LilyPocket-0.3.2.apk`. The daily Samsung phone was not connected during this pass (already on v0.3.1; install v0.3.2 when plugged in — no change for Samsung behavior beyond the same app).
+
 ## 2026-12-27 (evening) - Docked UI truthfulness v0.3.1 + airplane-mode Docked confirmed
 
 - **Bug found by owner (unplug / tethering off UI):** after unplugging the cable (Android turns

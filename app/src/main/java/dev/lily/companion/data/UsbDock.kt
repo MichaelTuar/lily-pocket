@@ -36,8 +36,9 @@ object UsbDock {
         for (nif in ifaces) {
             if (!nif.isUp || nif.isLoopback) continue
             val name = nif.name.lowercase()
-            // Android USB-tether interfaces: rndis0 (Samsung/Pixel), usb0/eth0 on some OEMs.
-            if (!(name.startsWith("rndis") || name.startsWith("usb") || name.startsWith("eth"))) continue
+            // Android USB-tether interfaces: rndis0 (Samsung/Pixel), usb0/eth0 on some OEMs,
+            // ncm0 on Android 8.x CDC-NCM devices (e.g. BlackBerry KEYone).
+            if (!(name.startsWith("rndis") || name.startsWith("usb") || name.startsWith("ncm") || name.startsWith("eth"))) continue
             for (ia in nif.interfaceAddresses) {
                 val addr = ia.address
                 if (addr !is Inet4Address || addr.isLoopbackAddress) continue

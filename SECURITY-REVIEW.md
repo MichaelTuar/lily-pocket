@@ -1953,11 +1953,30 @@ hassle and a security audit of the new surface.
 - **Not tested / honest limits:** live-tested on the owner's Samsung phone (Android 16),
   with phone Wi-Fi + mobile data off, with the PC's Wi-Fi off, and in **airplane mode ON**
   (Wi-Fi + mobile data off, USB tethering on → blue **· Docked** CONFIRMED by owner and
-  on-device); KEYone (Android 8.1) Docked mode untested; some carrier/OEM ROMs may restrict
+  on-device); **BlackBerry KEYone (Android 8.1):** app installs/pairs/runs and the wait-hint
+  deep link works (AOSP `com.android.settings/.TetherSettings` fallback), CDC-NCM `ncm0`
+  tether is recognized (`ncm*` prefix added in v0.3.2), but Docked is **not verified
+  end-to-end** on KEYone because Windows 10 on the test PC had no CDC-NCM driver bound
+  (Device Manager "CDC NCM" Code 28 → no USB network adapter; inbox `usbncm.inf` matches
+  only `USB\MS_COMP_WINNCM`, KEYone exposes generic `USB\Class_02&SubClass_0d&Prot_00`);
+  some carrier/OEM ROMs may restrict
   USB tethering; Windows may classify a freshly plugged RNDIS network as Public again
   (Start Lily Phone / `docked-network.ps1` re-fixes with UAC); the new cert SAN requires
   existing installs to regenerate the cert and re-pair once. Certificate rotation/revocation
   remains manual.
+
+**v0.3.2 KEYone / Android 8.1 pass (same night):** `UsbDock.kt` now also recognises CDC-NCM
+tether interfaces (`ncm*`) — Android 8.x devices like the BlackBerry KEYone create `ncm0`
+(phone `192.168.42.129/24`), not `rndis0`. `openTetherSettings` adds an explicit AOSP
+`com.android.settings/.TetherSettings` fallback for Android 8.x where
+`android.settings.TETHER_SETTINGS` resolves to no activity (verified on KEYone: the amber
+waiting pill opens "Tethering & Mobile Hotspot" directly; before, it fell back to Network &
+Internet). PC-side finding: KEYone USB tether is CDC-NCM and Windows 10 Home 22H2 on the
+test PC left the device as "CDC NCM" with Code 28 (no driver bound, no USB network adapter),
+so the phone detects/scans `192.168.42.0/24` but no PC host is reachable until Windows has
+a CDC-NCM driver for the KEYone — not an app or security change. No new permissions,
+endpoints, cert or backend changes. Suite pairing check adds the `ncm` prefix + AOSP
+tether-settings fallback asserts (still 78 checks).
 
 **v0.3.1 UI truthfulness fix (owner bug report, same evening):** owner reported that after
 unplugging the cable (Android turns USB tethering off) or turning tethering off, the top of
@@ -1992,9 +2011,24 @@ USB tethering off — tap to turn it on" hint (no blue Docked claim); tapping th
 opened tether settings; turning USB tethering back on → **· Docked** returned
 automatically; force-stop + cold relaunch with tethering off → **· reconnecting** +
 waiting hint. APK v0.3.1: **20,935,879 B** (versionCode 5), 124 entries, scanned clean,
-installed `-r` (pairing kept).
+installed `-r` (pairing kept). **v0.3.2 KEYone verification (Android 8.1, API 27):**
+APK **20,935,883 B** (versionCode 6), 124 entries,
+scanned clean, installed `-r`; paired over home Wi-Fi (KEYone `10.0.0.78` → PC `10.0.0.224`)
+→ yellow; with USB tethering ON (`ncm0` `192.168.42.129/24`) the app recognized the tether,
+scanned the USB subnet (no PC host because Windows had no CDC-NCM driver), stayed yellow
+over LAN, and never claimed Docked; turning tethering OFF showed the amber "Docked mode on ·
+USB tethering off — tap to turn it on" hint, and tapping it opened Tethering & Mobile
+Hotspot directly via the AOSP fallback. KEYone left paired, Docked off, tethering off,
+Wi-Fi on (yellow LAN).
 
-*Last updated: 2026-12-27 evening (8.17 Docked mode — v0.3.1 UI truthfulness fix: onUsbDoorCleared() fail-closed + immediate reconnecting on tether loss, ON_RESUME refresh, blue · Docked only for verified USB door, amber cable-aware waiting hint; airplane-mode USB tethering CONFIRMED working; APK 20,935,879 B v0.3.1 scanned clean, on-device tested; earlier v0.3.0: third encrypted door over USB
+*Last updated: 2026-12-27 night (8.17 Docked mode — v0.3.2 KEYone / Android 8.1 support
+pass: ncm* CDC-NCM tether detection, AOSP TetherSettings deep-link fallback, KEYone paired
++ verified hint/deep link + no-false-Docked; KEYone Docked blocked by missing Windows 10
+CDC-NCM driver Code 28; APK 20,935,883 B v0.3.2 scanned clean, installed on KEYone; earlier
+v0.3.1 UI truthfulness fix: onUsbDoorCleared() fail-closed + immediate reconnecting on
+tether loss, ON_RESUME refresh, blue · Docked only for verified USB door, amber
+cable-aware waiting hint; airplane-mode USB tethering CONFIRMED working; APK 20,935,879 B
+v0.3.1 scanned clean, on-device tested; earlier v0.3.0: third encrypted door over USB
 cable: UsbDock.kt subnet-only discovery, pinned TLS + default hostname verifier against
 DNS SAN lily-pc, token 2xx validation, blue · Docked light + fallback, manual-tethering
 deep-link compromise documented, docked-network.ps1 RNDIS->Private helper, generate-tls

@@ -242,10 +242,14 @@ public CA, no user CA, cleartext off everywhere). **Docked mode:** the USB-tethe
 is always a manual user action (Android has no public API for apps to enable it); some
 carrier/OEM ROMs may restrict USB tethering; testing so far is on a Samsung phone running
 Android 16 (airplane-mode USB tethering is **confirmed working** there — airplane mode on +
-USB tethering on → blue **· Docked**; the BlackBerry KEYone on Android 8.1 is still
-untested); the blue **· Docked** badge only shows while the verified USB link is actually
-up — with the toggle still on but tethering off or the cable unplugged, Lily shows the
-amber waiting hint instead;
+USB tethering on → blue **· Docked**). The BlackBerry KEYone (Android 8.1) was also tested:
+the app installs, pairs and runs, recognizes the KEYone's CDC-NCM tether interface (`ncm0`),
+and its amber waiting pill opens the tethering screen directly — but Docked over the KEYone
+needs a Windows CDC-NCM driver that the test Windows 10 PC did not have bound (Device
+Manager showed "CDC NCM" Code 28, no USB network adapter), so KEYone Docked is not yet
+verified end-to-end; the blue **· Docked** badge only shows while the verified USB link is
+actually up — with the toggle still on but tethering off or the cable unplugged, Lily shows
+the amber waiting hint instead;
 Windows may re-tag a freshly plugged USB network as Public, in which case Start Lily Phone
 or `scripts\docked-network.ps1` fixes it again with UAC. Never publish your live token,
 `RESUME-HERE.md`, `tunnel/` or `data/`. If the PC's LAN IP changes or the certificate
@@ -257,7 +261,7 @@ of that same house.
 
 ## Status
 
-✅ **Published — v0.3.1 on GitHub.** Shipped so far: avatar + lip-sync, text chat,
+✅ **Published — v0.3.2 on GitHub.** Shipped so far: avatar + lip-sync, text chat,
 cloned-voice replies, hold-to-talk mic, mood → face, the menu (moods / poses / voice /
 model / settings), Focus Mode, chat + settings persistence, connection light with
 auto-reconnect, voice pre-warm, poses + touch-orbiting, the **WireGuard tunnel** (home +
@@ -270,8 +274,10 @@ link, blue **· Docked** light, works with Wi-Fi, mobile data and even the PC's 
 and with the phone in airplane mode; one-tap jump to the phone's USB-tethering screen;
 v0.3.1 makes the Docked light truthful — blue only while the verified USB link is up, the
 badge drops to reconnecting the moment tethering/cable goes away, and an amber waiting hint
-replaces any stale "Docked" claim), 78/78 security checks green.
-Universal APK: <https://github.com/Michael.T/lily-pocket/releases/tag/v0.3.1>.
+replaces any stale "Docked" claim; v0.3.2 adds BlackBerry KEYone / Android 8.1 support —
+CDC-NCM `ncm0` tether detection and a direct AOSP tether-settings jump), 78/78 security
+checks green.
+Universal APK: <https://github.com/Michael.T/lily-pocket/releases/tag/v0.3.2>.
 
 ## License
 

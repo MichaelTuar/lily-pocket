@@ -279,6 +279,10 @@ private data class Line(val fromUser: Boolean, val text: String)
 private fun openTetherSettings(context: Context) {
     val intents = listOf(
         Intent("android.settings.TETHER_SETTINGS"),
+        // Android 8.x (e.g. BlackBerry KEYone): no TETHER_SETTINGS action; try the
+        // AOSP TetherSettings screen directly (if the OEM doesn't export it,
+        // startActivity throws and we fall through to the Network dashboard).
+        Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings"),
         Intent(Settings.ACTION_WIRELESS_SETTINGS),
         Intent(Settings.ACTION_SETTINGS),
     )
