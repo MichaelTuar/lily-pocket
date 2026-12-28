@@ -1877,6 +1877,13 @@ Wi-Fi, no mobile data and no internet at all — plug the phone into the PC with
 and keep talking, with the phone charging. Also asked for the smallest possible UX
 hassle and a security audit of the new surface.
 
+**Version note:** the Docked release is published as **v0.3.0**. The same-day UI
+truthfulness fix (originally built/tested as v0.3.1) and the BlackBerry KEYone / Android
+8.1 pass (originally v0.3.2) were folded into the rebuilt **`LilyPocket-0.3.0.apk`**
+(`versionCode 6`, `versionName "0.3.0"`, 20,935,883 B, sha256 `7ba96273189e3dac…`); the
+interim v0.3.1 / v0.3.2 GitHub releases were pruned to keep Releases tidy. The sections
+below keep the chronological test notes (v0.3.1 / v0.3.2 = internal test builds).
+
 **What changed (decision D24):**
 - **Android (v0.3.0, versionCode 4):** new `data/UsbDock.kt` finds the phone's USB-tether
   interface (`rndis0`/`usb0`/`eth0`), reads its IPv4 subnet (Samsung = `10.254.42.x`,
@@ -1976,9 +1983,9 @@ test PC left the device as "CDC NCM" with Code 28 (no driver bound, no USB netwo
 so the phone detects/scans `192.168.42.0/24` but no PC host is reachable until Windows has
 a CDC-NCM driver for the KEYone — not an app or security change. No new permissions,
 endpoints, cert or backend changes. Suite pairing check adds the `ncm` prefix + AOSP
-tether-settings fallback asserts (still 78 checks). **v0.3.2 stays on `main` (versionCode 6)
-with no GitHub release — the public APK remains v0.3.1** (owner decision: avoid release
-sprawl; the generic fixes ship with the next release).
+tether-settings fallback asserts (still 78 checks). **Shipped folded into the rebuilt
+v0.3.0 APK** (`versionCode 6`, `versionName "0.3.0"`); no separate v0.3.1 / v0.3.2 GitHub
+releases (owner decision: avoid release sprawl).
 
 **v0.3.1 UI truthfulness fix (owner bug report, same evening):** owner reported that after
 unplugging the cable (Android turns USB tethering off) or turning tethering off, the top of
@@ -2023,12 +2030,15 @@ USB tethering off — tap to turn it on" hint, and tapping it opened Tethering &
 Hotspot directly via the AOSP fallback. KEYone left paired, Docked off, tethering off,
 Wi-Fi on (yellow LAN).
 
-*Last updated: 2026-12-27 night (8.17 Docked mode — v0.3.2 KEYone / Android 8.1 support
-pass on `main` (versionCode 6, NO GitHub release — public APK stays v0.3.1): ncm* CDC-NCM
-tether detection, AOSP TetherSettings deep-link fallback, KEYone paired + verified
-hint/deep link + no-false-Docked; KEYone Docked blocked by missing Windows 10 CDC-NCM
-driver Code 28; APK 20,935,883 B v0.3.2 scanned clean, installed on KEYone; earlier
-v0.3.1 UI truthfulness fix: onUsbDoorCleared() fail-closed + immediate reconnecting on
+*Last updated: 2026-12-27 night (8.17 Docked mode — single rebuilt release **v0.3.0**
+(versionCode 6, versionName 0.3.0, `LilyPocket-0.3.0.apk` 20,935,883 B sha256
+`7ba96273189e3dac…`), folding the truthfulness fix (internal v0.3.1) and the KEYone /
+Android 8.1 pass (internal v0.3.2) into one release; interim v0.3.1/v0.3.2 releases
+pruned): ncm* CDC-NCM tether detection, AOSP TetherSettings deep-link fallback, KEYone
+paired + verified hint/deep link + no-false-Docked; KEYone Docked blocked by missing
+Windows 10 CDC-NCM driver Code 28; APK 20,935,883 B v0.3.0 scanned clean, installed on
+KEYone; earlier
+UI truthfulness fix: onUsbDoorCleared() fail-closed + immediate reconnecting on
 tether loss, ON_RESUME refresh, blue · Docked only for verified USB door, amber
 cable-aware waiting hint; airplane-mode USB tethering CONFIRMED working; APK 20,935,879 B
 v0.3.1 scanned clean, on-device tested; earlier v0.3.0: third encrypted door over USB
