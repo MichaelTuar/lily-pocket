@@ -269,7 +269,7 @@ of that same house.
 
 ## Status
 
-✅ **Published — v0.3.0 on GitHub.** Shipped so far: avatar + lip-sync, text chat,
+✅ **Published — v0.4.0 on GitHub.** Shipped in v0.3.0: avatar + lip-sync, text chat,
 cloned-voice replies, hold-to-talk mic, mood → face, the menu (moods / poses / voice /
 model / settings), Focus Mode, chat + settings persistence, connection light with
 auto-reconnect, voice pre-warm, poses + touch-orbiting, the **WireGuard tunnel** (home +
@@ -286,8 +286,8 @@ stale "Docked" claim; BlackBerry KEYone / Android 8.x support — CDC-NCM `ncm0`
 detection + direct AOSP tether-settings jump, with Docked on KEYone still needing a
 Windows CDC-NCM driver), 78/78 security checks green.
 
-**Local final build (2027-01-01):** Game Night now 100% offline inside the APK (ten games + 4,112 Opus clips, 40 MB pack), portrait-locked phone layouts, 2D table view, compact Petal Drop, Petal Fleet steering joystick, compact Mini Golf touch controls, optional Checkers captures, avatar paused during Game Night for lower memory, and the USB-tether PC-network safety helper on the desktop side. Debug APK **build 30** is 60.05 MB and installed on the phone; all ten games were opened on-device (including Mini Golf after Tee off, Petal Fleet phone layout + joystick, Petal Drop big two-row controls with Hold in the top row, Cheat's challenge window, the mobile actions toggle, and per-character Prompt/add-on sheets; Assistant mobile VRM framing fixed for sitting poses; pairing screen can open Game Night offline before pairing). Security suite: **97/97** (desktop repo).
-Universal APK: [releases/tag/v0.3.0](../../releases/tag/v0.3.0) (v0.3.0 release asset predates the offline Game Night pack).
+**v0.4.0 (2027-01-01) — final build:** Game Night now 100% offline inside the APK (ten games + 4,112 Opus clips, 40 MB pack), portrait-locked phone layouts, 2D table view, compact Petal Drop, Petal Fleet steering joystick, compact Mini Golf touch controls, optional Checkers captures, avatar paused during Game Night for lower memory, and the USB-tether PC-network safety helper on the desktop side. APK **v0.4.0 (build 30)** is 60.05 MB and installed on the phone; all ten games were opened on-device (including Mini Golf after Tee off, Petal Fleet phone layout + joystick, Petal Drop big two-row controls with Hold in the top row, Cheat's challenge window, the mobile actions toggle, and per-character Prompt/add-on sheets; Assistant mobile VRM framing fixed for sitting poses; pairing screen can open Game Night offline before pairing). Security suite: **97/97** (desktop repo).
+Universal APK: [releases/tag/v0.4.0](../../releases/tag/v0.4.0).
 
 ## License
 
