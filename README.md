@@ -39,6 +39,8 @@ One brain, two faces, one encrypted door between them.
 | 🎙️ **Speak** | Hold the mic, talk, release — your voice goes to the PC's Whisper, and the transcript drops into the box |
 | 🙂 **Feel** | Her face reads the emotional tone of your message and shifts mood (happy / relaxed / sad / surprised / angry) |
 | ⚙️ **Show her working** | A spinning gear + "thinking… / finding her voice… / listening…" pill, so slow moments read as *alive*, not frozen |
+| 🎮 **Play offline (Game Night)** | Ten Lily's Game Night games bundled in the APK with Opus voice clips - opens immediately, no PC or internet needed, works in airplane mode |
+| 📱 **Touch-first** | Portrait-locked phone layouts, 2D table view for Bouquet, compact Petal Drop board, Petal Fleet steering joystick, Mini Golf drag-to-putt |
 
 ## Make her yours
 
@@ -233,6 +235,8 @@ rule applies. Already paired before Docked mode? Re-run `generate-tls-cert.ps1 -
 (now adds `lily-pc` to the certificate), pick the new `lily-cert.pem` in Lily Pocket
 (menu → Connection → Pairing…) and restart phone mode.
 
+**Game Night on phone is fully offline:** the controller icon in the header opens all ten Lily's Game Night games from a 40 MB local pack inside the APK (games + 4,112 Opus voice clips + Bouquet backgrounds). It opens immediately with no PC, tether, Wi-Fi, internet or token, and works in airplane mode. Phone-only touches: portrait lock, 2D table view for Bouquet, compact Petal Drop layout, a spring-return horizontal steering joystick + action buttons for Petal Fleet, compact Mini Golf HUD with drag-to-putt / tap controls, and the 3D avatar paused while you play. The PC app itself only reads its own USB-tether subnet in Docked mode; it never changes PC networking — the desktop helper keeps the tether adapter at a high interface metric (9000) so Wi-Fi/Ethernet never loses the PC's internet.
+
 **Honest limits right now:** the pairing token, PC LAN IP and certificate are entered by
 you on the phone and live only in app-private storage — nothing personal is compiled
 into the APK. `setup-lily.bat` (or `scripts\ensure-pairing-token.ps1`) creates the token
@@ -251,7 +255,11 @@ bound (Device Manager showed "CDC NCM" Code 28, no USB network adapter); the blu
 actually up — with the toggle still on but tethering off or the cable unplugged, Lily shows
 the amber waiting hint instead;
 Windows may re-tag a freshly plugged USB network as Public, in which case Start Lily Phone
-or `scripts\docked-network.ps1` fixes it again with UAC. Never publish your live token,
+or `scripts\docked-network.ps1` fixes it again with UAC. Windows can also hand the tether
+adapter a low interface metric that takes over the PC's default route/DNS; the same helper
+does not let that happen (pins it to metric 9000 and cleans up leftover tether routes/DNS).
+If a PC ever ends up without internet after tethering, run `Fix PC Network.bat` in the
+desktop project folder. Never publish your live token,
 `RESUME-HERE.md`, `tunnel/` or `data/`. If the PC's LAN IP changes or the certificate
 expires, re-run `generate-tls-cert.ps1 -Force`, pick the new certificate in the app
 (menu → Connection → Pairing…) and restart phone mode.
@@ -277,7 +285,9 @@ reconnecting the moment tethering/cable goes away, and an amber waiting hint rep
 stale "Docked" claim; BlackBerry KEYone / Android 8.x support — CDC-NCM `ncm0` tether
 detection + direct AOSP tether-settings jump, with Docked on KEYone still needing a
 Windows CDC-NCM driver), 78/78 security checks green.
-Universal APK: <https://github.com/Michael.T/lily-pocket/releases/tag/v0.3.0>.
+
+**Local final build (2027-01-01):** Game Night now 100% offline inside the APK (ten games + 4,112 Opus clips, 40 MB pack), portrait-locked phone layouts, 2D table view, compact Petal Drop, Petal Fleet steering joystick, compact Mini Golf touch controls, optional Checkers captures, avatar paused during Game Night for lower memory, and the USB-tether PC-network safety helper on the desktop side. Debug APK **build 30** is 60.05 MB and installed on the phone; all ten games were opened on-device (including Mini Golf after Tee off, Petal Fleet phone layout + joystick, Petal Drop big two-row controls with Hold in the top row, Cheat's challenge window, the mobile actions toggle, and per-character Prompt/add-on sheets; Assistant mobile VRM framing fixed for sitting poses; pairing screen can open Game Night offline before pairing). Security suite: **97/97** (desktop repo).
+Universal APK: [releases/tag/v0.3.0](../../releases/tag/v0.3.0) (v0.3.0 release asset predates the offline Game Night pack).
 
 ## License
 
@@ -291,7 +301,7 @@ are not included.
 **Support Lily (optional):** Lily Pocket and Lily Desktop stay free for personal,
 educational and research use. If they're useful to you and you'd like to help with
 development costs and hardware testing, you can
-[buy me a coffee](https://buymeacoffee.com/michael.t) — completely optional, never
+the optional support link is being updated (tip-jar handle rename) — completely optional, never
 required. 💙
 
 ---

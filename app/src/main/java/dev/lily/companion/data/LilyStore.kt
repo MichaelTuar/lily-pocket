@@ -20,9 +20,24 @@ object LilyStore {
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** Saved lines as (fromUser, text) pairs, oldest first. */
-    fun loadLines(context: Context): List<Pair<Boolean, String>> = runCatching {
-        val raw = prefs(context).getString("lines", null)
+    private fun linesKey(character: String) = "lines:" + character
+
+    /** The friend the phone is talking to (null = follow whoever is active on the PC). */
+    fun loadCharacter(context: Context): String? = runCatching { prefs(context).getString("character", null) }.getOrNull()
+    fun saveCharacter(context: Context, id: String) = runCatching {
+        prefs(context).edit().putString("character", id).apply()
+    }
+
+    /** Last roster of friends seen from the PC (JSON), so the picker still lists them while reconnecting. */
+    fun loadCast(context: Context): String? = runCatching { prefs(context).getString("cast", null) }.getOrNull()
+    fun saveCast(context: Context, json: String) = runCatching {
+        prefs(context).edit().putString("cast", json).apply()
+    }
+
+    /** Saved lines for [character] as (fromUser, text) pairs, oldest first. */
+    fun loadLines(context: Context, character: String = "lily"): List<Pair<Boolean, String>> = runCatching {
+        val raw = prefs(context).getString(linesKey(character), null)
+            ?: if (character == "lily") prefs(context).getString("lines", null) else null
         if (raw == null) {
             emptyList()
         } else {
@@ -34,16 +49,16 @@ object LilyStore {
         }
     }.getOrDefault(emptyList())
 
-    fun saveLines(context: Context, lines: List<Pair<Boolean, String>>) = runCatching {
+    fun saveLines(context: Context, lines: List<Pair<Boolean, String>>, character: String = "lily") = runCatching {
         val arr = JSONArray()
         lines.takeLast(MAX_LINES).forEach { (fromUser, text) ->
             arr.put(JSONObject().put("u", fromUser).put("t", text))
         }
-        prefs(context).edit().putString("lines", arr.toString()).apply()
+        prefs(context).edit().putString(linesKey(character), arr.toString()).apply()
     }
 
-    fun clearLines(context: Context) = runCatching {
-        prefs(context).edit().remove("lines").apply()
+    fun clearLines(context: Context, character: String = "lily") = runCatching {
+        prefs(context).edit().remove(linesKey(character)).apply()
     }
 
     /** Timestamp of the last chat exchange (greeting reunion gap; desktop parity). */
@@ -114,54 +129,105 @@ object LilyStore {
      * the link is still coming up. The PC's data/persona.json stays the single
      * source of truth; a successful load refreshes this cache.
      */
-    fun loadPersonaPrompt(context: Context): String =
-        prefs(context).getString("personaPrompt", "") ?: ""
+    // Persona / add-on cache is PER FRIEND (same as the PC's per-character persona file):
+    // each character gets their own blank-backed sheet + style, so switching friends on the
+    // phone never carries the previous friend's custom prompt over. Legacy un-suffixed keys
+    // are read as Lily's cache so existing installs keep her add-on.
+    private fun pKey(base: String, character: String) = base + ":" + character
 
-    fun savePersonaPrompt(context: Context, value: String) {
-        prefs(context).edit().putString("personaPrompt", value).apply()
+    private fun hasPersonaKey(context: Context, base: String, character: String): Boolean {
+        val p = prefs(context)
+        return p.contains(pKey(base, character)) || (character == "lily" && p.contains(base))
     }
 
-    fun loadPersonaTemp(context: Context): Float = prefs(context).getFloat("personaTemp", 0.78f)
-
-    fun savePersonaTemp(context: Context, value: Float) {
-        prefs(context).edit().putFloat("personaTemp", value).apply()
+    private fun personaString(context: Context, base: String, fallback: String, character: String): String {
+        val p = prefs(context)
+        if (p.contains(pKey(base, character))) return p.getString(pKey(base, character), fallback) ?: fallback
+        if (character == "lily") return p.getString(base, fallback) ?: fallback
+        return fallback
     }
 
-    fun loadPersonaCtx(context: Context): Int = prefs(context).getInt("personaCtx", 4096)
+    fun loadPersonaPrompt(context: Context, character: String = "lily"): String =
+        personaString(context, "personaPrompt", "", character)
 
-    fun savePersonaCtx(context: Context, value: Int) {
-        prefs(context).edit().putInt("personaCtx", value).apply()
+    fun savePersonaPrompt(context: Context, value: String, character: String = "lily") {
+        prefs(context).edit().putString(pKey("personaPrompt", character), value).apply()
+    }
+
+    fun loadPersonaTemp(context: Context, character: String = "lily"): Float {
+        val p = prefs(context)
+        if (p.contains(pKey("personaTemp", character))) return p.getFloat(pKey("personaTemp", character), 0.78f)
+        if (character == "lily") return p.getFloat("personaTemp", 0.78f)
+        return 0.78f
+    }
+
+    fun savePersonaTemp(context: Context, value: Float, character: String = "lily") {
+        prefs(context).edit().putFloat(pKey("personaTemp", character), value).apply()
+    }
+
+    fun loadPersonaCtx(context: Context, character: String = "lily"): Int {
+        val p = prefs(context)
+        if (p.contains(pKey("personaCtx", character))) return p.getInt(pKey("personaCtx", character), 4096)
+        if (character == "lily") return p.getInt("personaCtx", 4096)
+        return 4096
+    }
+
+    fun savePersonaCtx(context: Context, value: Int, character: String = "lily") {
+        prefs(context).edit().putInt(pKey("personaCtx", character), value).apply()
     }
 
     /** Lit style chip: preset name | "v0" | "v1" | "" (custom mix). null = never chosen. */
-    fun loadActiveChip(context: Context): String? =
-        if (prefs(context).contains("personaChip")) prefs(context).getString("personaChip", "") else null
-
-    fun saveActiveChip(context: Context, value: String) {
-        prefs(context).edit().putString("personaChip", value).apply()
+    fun loadActiveChip(context: Context, character: String = "lily"): String? {
+        val p = prefs(context)
+        if (p.contains(pKey("personaChip", character))) return p.getString(pKey("personaChip", character), "")
+        if (character == "lily" && p.contains("personaChip")) return p.getString("personaChip", "")
+        return null
     }
 
-    /** The prompt last known to be on the PC (last loaded or saved). Lets the phone
-     *  tell an unsaved draft apart from the shared copy, so a refresh never eats typing. */
-    fun loadSyncedPrompt(context: Context): String =
-        prefs(context).getString("personaSyncedPrompt", "") ?: ""
-
-    fun saveSyncedPrompt(context: Context, value: String) {
-        prefs(context).edit().putString("personaSyncedPrompt", value).apply()
+    fun saveActiveChip(context: Context, value: String, character: String = "lily") {
+        prefs(context).edit().putString(pKey("personaChip", character), value).apply()
     }
 
-    /** True once the phone has loaded/saved the persona with the PC at least once. */
-    fun loadPersonaSynced(context: Context): Boolean = prefs(context).getBoolean("personaSynced", false)
-
-    fun savePersonaSynced(context: Context, value: Boolean) {
-        prefs(context).edit().putBoolean("personaSynced", value).apply()
+    /** Desktop parity: per-character "let character use *actions* on their own" toggle. */
+    fun loadFreeActions(context: Context, character: String = "lily"): Boolean {
+        val p = prefs(context)
+        return p.getBoolean(pKey("freeActions", character), false)
     }
 
-    /** True when a style change (preset/vibe/slider/memory span) has not reached the PC yet. */
-    fun loadStylePending(context: Context): Boolean = prefs(context).getBoolean("personaStylePending", false)
+    fun saveFreeActions(context: Context, value: Boolean, character: String = "lily") {
+        prefs(context).edit().putBoolean(pKey("freeActions", character), value).apply()
+    }
 
-    fun saveStylePending(context: Context, value: Boolean) {
-        prefs(context).edit().putBoolean("personaStylePending", value).apply()
+    /** The prompt last known to be on the PC (last loaded or saved) for [character]. */
+    fun loadSyncedPrompt(context: Context, character: String = "lily"): String =
+        personaString(context, "personaSyncedPrompt", "", character)
+
+    fun saveSyncedPrompt(context: Context, value: String, character: String = "lily") {
+        prefs(context).edit().putString(pKey("personaSyncedPrompt", character), value).apply()
+    }
+
+    /** True once the phone has loaded/saved the persona with the PC at least once for [character]. */
+    fun loadPersonaSynced(context: Context, character: String = "lily"): Boolean {
+        val p = prefs(context)
+        if (p.contains(pKey("personaSynced", character))) return p.getBoolean(pKey("personaSynced", character), false)
+        if (character == "lily") return p.getBoolean("personaSynced", false)
+        return false
+    }
+
+    fun savePersonaSynced(context: Context, value: Boolean, character: String = "lily") {
+        prefs(context).edit().putBoolean(pKey("personaSynced", character), value).apply()
+    }
+
+    /** True when a style change has not reached the PC yet for [character]. */
+    fun loadStylePending(context: Context, character: String = "lily"): Boolean {
+        val p = prefs(context)
+        if (p.contains(pKey("personaStylePending", character))) return p.getBoolean(pKey("personaStylePending", character), false)
+        if (character == "lily") return p.getBoolean("personaStylePending", false)
+        return false
+    }
+
+    fun saveStylePending(context: Context, value: Boolean, character: String = "lily") {
+        prefs(context).edit().putBoolean(pKey("personaStylePending", character), value).apply()
     }
 
     /** User vibe slots (0/1): the saved combo - imagination value (-1f = empty) + memory span. */

@@ -98,6 +98,9 @@ object LilyPairing {
 
     val authToken: String get() = token
 
+    /** The pinned PC certificate (DER) - used to validate the Game Night WebView's TLS. */
+    fun certDerOrNull(): ByteArray? = certDer?.copyOf()
+
     /** Current values for the pairing screen (prefill on re-pairing). */
     fun snapshot(context: Context): Snapshot {
         val info = certDer?.let { parseCertificate(it, alreadyDer = true).first }

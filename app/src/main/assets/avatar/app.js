@@ -1273,6 +1273,8 @@ let lightScale = 0.85; // scene-light multiplier; the settings slider owns it
 
 // Manual framing: pan is relative to the visible height, zoom scales it.
 const BASE_EXTENT = 1.00;
+let avatarExtentMul = 1;   // Assistant (chibi proportions) is framed further back so it matches the cast's size
+let avatarCenterY = null;  // bbox centre for the special framing
 let baseHeadY = 1.45;
 let viewPanX = 0;
 let viewPanY = 0;
@@ -1687,6 +1689,19 @@ function onLoaded(gltf) {
     // poseRig null and she behaves exactly as before poses existed.
     try { setupPoses(vrm); } catch (e) { poseRig = null; log('pose rig failed: ' + e.message); }
 
+    // Assistant is a chibi (head bone at ~1.0m, head top ~1.53m): the phone's head-bone framing
+    // makes that giant head fill the whole screen. Frame it by its bounding-box centre and pull
+    // the camera back so it sits at the same screen proportion as the rest of the cast.
+    try {
+      const metaEarly = String((vrm.meta && (vrm.meta.title || vrm.meta.name)) || '');
+      if (/assistant/i.test(metaEarly)) {
+        const box = new THREE.Box3().setFromObject(vrm.scene);
+        const cen = box.getCenter(new THREE.Vector3());
+        avatarExtentMul = 1.85;
+        avatarCenterY = cen.y;
+        log('assistant framing: extentMul=' + avatarExtentMul + ' centerY=' + cen.y.toFixed(2) + ' top=' + box.max.y.toFixed(2));
+      }
+    } catch (e) { log('assistant framing: ' + e.message); }
     frameCamera();
     vrm.update(0);
     renderer.render(scene, camera);
@@ -1733,12 +1748,15 @@ function pickName(names, candidates) {
   return null;
 }
 
-/** Writes the current mood's expression weight (if this VRM has that expression). */
+/** Writes mood expression weights: the current mood at moodWeight, every other mood at 0
+ *  (so moods don't stack up as you click through them - the face actually switches). */
 function applyMood() {
   if (!vrm || !vrm.expressionManager) return;
-  const name = moodNames[currentMood];
-  if (!name) return;
-  vrm.expressionManager.setValue(name, moodWeight);
+  for (const key of MOODS) {
+    const name = moodNames[key];
+    if (!name) continue;
+    vrm.expressionManager.setValue(name, key === currentMood ? moodWeight : 0);
+  }
 }
 
 /**
@@ -1818,7 +1836,7 @@ function frameCamera() {
 
 /** Applies the manual pan/zoom on top of the bone-derived default framing. */
 function placeCamera() {
-  const extent = BASE_EXTENT / viewZoom;
+  const extent = (BASE_EXTENT * avatarExtentMul) / viewZoom;
   const dx = viewPanX * extent;
   const dy = viewPanY * extent;
 
@@ -1848,7 +1866,8 @@ function placeCamera() {
   // Legs are allowed to fall out of frame; a cropped crown is not. The absolute
   // (lounge) camera cross-fades in as its pose weight rises.
   const tx = (-dx) * (1 - absW) + absX * absW;
-  const ty = (baseHeadY - 0.18 + dy + poseY) * (1 - absW) + absY * absW;
+  const baseTargetY = avatarCenterY != null ? (avatarCenterY + dy + poseY * 0.35) : (baseHeadY - 0.18 + dy + poseY);
+  const ty = baseTargetY * (1 - absW) + absY * absW;
   const baseDist = (extent / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2))) * poseDist;
   const dist = baseDist * (1 - absW) + absDist * absW;
 

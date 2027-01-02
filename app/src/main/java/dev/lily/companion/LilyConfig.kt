@@ -32,10 +32,12 @@ object LilyConfig {
     // carries it as a DNS SAN in addition to the IP SANs.
     const val USB_TLS_NAME = "lily-pc"
 
-    // The persona the phone talks to. lily-g4b is the starter persona built by
+    // The persona the phone talks to. lily-qwen35 is the starter persona built by
     // setup-lily.bat and the manual Quick start; the desktop's own model dropdown
     // can stay on whatever it likes - each client names its own model per request.
-    const val MODEL = "lily-g4b:latest"
+    // (The currently installed pocket APK still sends lily-g4b:latest, which stays
+    // installed on the PC as the rollback model until the next APK rebuild.)
+    const val MODEL = "lily-qwen35:latest"
 
     // Milestone 3b: how the PC speaks her replies. Chatterbox = GPU, the rich voice
     // you generated in VoiceBox. It competes with Ollama for VRAM on a 6 GB card, and

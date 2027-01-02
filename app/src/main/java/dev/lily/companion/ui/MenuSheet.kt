@@ -96,6 +96,8 @@ fun LilyMenuSheet(
     onFpsCap: (Int) -> Unit,
     personaPrompt: String,
     onPersonaPrompt: (String) -> Unit,
+    roleplayActions: Boolean,
+    onRoleplayActions: (Boolean) -> Unit,
     personaTemp: Float,
     onPersonaTemp: (Float) -> Unit,
     onPersonaTempFinished: () -> Unit,
@@ -425,6 +427,12 @@ fun LilyMenuSheet(
                     }
                     Text(
                         text = "Load example opens a picker of ready-made personalities to try (plus Surprise me for a random one). Picking one fills the box as a draft - edit it freely, then tap Save to make it yours on the PC.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    SettingToggle("Let character use *actions* on their own", roleplayActions, onRoleplayActions)
+                    Text(
+                        text = "Off by default: your character only uses *actions* (like *high fives you back*) when you start them. On: they may add small *action* beats like *stretches out on the couch* whenever it fits.",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

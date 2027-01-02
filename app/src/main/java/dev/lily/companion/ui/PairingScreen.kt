@@ -46,7 +46,7 @@ import java.io.ByteArrayOutputStream
  * pinned for every HTTPS request (see LilyPairing.kt). Nothing here is logged.
  */
 @Composable
-fun PairingScreen(onPaired: () -> Unit) {
+fun PairingScreen(onPaired: () -> Unit, onOpenOfflineGames: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val initial = remember { LilyPairing.snapshot(context) }
@@ -220,7 +220,12 @@ fun PairingScreen(onPaired: () -> Unit) {
             Text(if (busy) "Checking your PC…" else "Connect")
         }
 
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(2.dp))
+        TextButton(onClick = onOpenOfflineGames, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+            Text("Play Lily's Game Night offline (no PC needed)")
+        }
+
+        Spacer(Modifier.height(2.dp))
         Text(
             text = "The app trusts only the certificate you choose here and refuses any other - even one signed by a public authority. Everything on the wire is HTTPS on port 3443; nothing is sent to the cloud.",
             fontSize = 11.sp,

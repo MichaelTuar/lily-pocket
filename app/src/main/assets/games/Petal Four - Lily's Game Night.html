@@ -1,0 +1,2383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Petal Four — A Lily's Game Night Table Game</title>
+<style>
+  :root {
+    --bg: #0b1018;
+    --cream: #fff9ee;
+    --gold: #f0c56a;
+    --ink: #241c14;
+    --you: #f2c14e;
+    --lily: #e3587e; --lily-soft: #ffe2ec; --lily-deep: #7c1f3e;
+    --oren: #e6902e; --oren-soft: #fff0d3; --oren-deep: #7a440b;
+    --ren: #1fa08d; --ren-soft: #d9f5ef; --ren-deep: #0c564b;
+    --iris: #5b7fe0; --iris-soft: #e3eaff; --iris-deep: #243c94;
+    --violet: #8b5cd6; --noah: #48a067;
+    --cell: clamp(46px, min(8.4vh, 11vw), 76px);
+    --gap: clamp(5px, 0.9vh, 8px);
+  }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--cream);
+    background:
+      radial-gradient(900px 600px at 15% 0%, rgba(240, 170, 90, 0.18), transparent 60%),
+      radial-gradient(700px 500px at 88% 12%, rgba(120, 140, 240, 0.14), transparent 60%),
+      linear-gradient(180deg, #0a111c 0%, #101827 55%, #0a1018 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* subtle rain-on-the-window streaks behind everything */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: 0.35; z-index: 1;
+    background-image: repeating-linear-gradient(104deg, transparent 0 26px, rgba(190, 215, 255, 0.045) 26px 27px, transparent 27px 58px);
+    background-size: 100% 220%;
+    animation: rain 14s linear infinite;
+    opacity: 0.22;
+  }
+  @keyframes rain { from { background-position: 0 0; } to { background-position: 0 220%; } }
+  @media (prefers-reduced-motion: reduce) { body::before { animation: none; } #speech.pop { animation: none; } }
+  button { font: inherit; color: inherit; }
+  .hidden { display: none !important; }
+  svg.flower-svg { display: block; }
+
+  /* ---------- room background ---------- */
+  #bg-layer { position: fixed; inset: 0; z-index: 0; background-color: #0b1018; background-position: center; background-size: cover; background-repeat: no-repeat; transition: background-image 0.35s ease, opacity 0.35s ease; }
+  #bg-layer::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 44%, rgba(8, 13, 22, 0.22) 0%, rgba(5, 9, 15, 0.62) 68%, rgba(3, 6, 11, 0.86) 100%); }
+
+  #app { position: relative; z-index: 2; max-width: 1260px; margin: 0 auto; padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; min-height: 100vh; }
+
+  /* ---------- header ---------- */
+  #topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-badge { width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe7f0, #e3587e); display: grid; place-items: center; color: #fff; box-shadow: 0 4px 14px rgba(227, 88, 126, 0.4); flex: 0 0 auto; }
+  .brand h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 25px; letter-spacing: 0.5px; color: #ffe9c9; line-height: 1.05; }
+  .brand p { margin: 1px 0 0; font-size: 11px; color: rgba(255, 249, 238, 0.62); letter-spacing: 0.3px; }
+  .top-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .ghost-btn {
+    background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.16); color: #f7efe2;
+    padding: 6px 11px; border-radius: 9px; cursor: pointer; font-size: 12px; transition: background 0.15s, border-color 0.15s;
+  }
+  .ghost-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.3); }
+  .ghost-btn:disabled { opacity: 0.4; cursor: default; }
+  .ghost-btn[aria-pressed="true"] { border-color: rgba(255, 120, 120, 0.55); color: #ffd4d4; }
+  .primary-btn {
+    background: linear-gradient(135deg, #f6c453, #e99a3a); color: #2b1d0c; border: none; font-weight: 800;
+    padding: 11px 22px; border-radius: 12px; cursor: pointer; font-size: 15px; box-shadow: 0 6px 18px rgba(240, 170, 70, 0.35);
+    transition: transform 0.12s, filter 0.15s;
+  }
+  .primary-btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+  .primary-btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+
+  /* ---------- speech bubble ---------- */
+  #speech {
+    align-self: center; max-width: 700px; display: flex; align-items: center; gap: 8px;
+    background: rgba(12, 18, 28, 0.82); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px;
+    padding: 5px 14px 5px 7px; min-height: 40px; backdrop-filter: blur(4px);
+  }
+  #speech.pop { animation: speechPop 0.25s ease-out; }
+  @keyframes speechPop { from { transform: scale(0.96); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
+  #speech-avatar { width: 28px; height: 28px; border-radius: 50%; background: #1a2433; display: grid; place-items: center; flex: 0 0 auto; border: 1px solid rgba(255, 255, 255, 0.18); }
+  #speech-name { font-size: 11px; color: #f6c453; margin-right: 6px; font-weight: 700; }
+  #speech-text { font-size: 13.5px; color: #fff4e2; }
+
+  /* ---------- play area ---------- */
+  #table-wrap { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-height: 0; }
+  #game-layout { width: 100%; display: grid; grid-template-columns: 236px auto 236px; align-items: center; justify-content: center; gap: 18px; }
+  #board-stage { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0; }
+
+  #turn-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
+  #turn-pill { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px 4px 5px; border-radius: 999px; background: rgba(10, 16, 27, 0.84); border: 1.5px solid rgba(255, 255, 255, 0.16); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32); font-size: 14.5px; min-height: 38px; transition: border-color 0.2s, box-shadow 0.2s; }
+  #turn-avatar { width: 28px; height: 28px; border-radius: 50%; background: #1a2433; display: grid; place-items: center; flex: 0 0 auto; border: 1px solid rgba(255, 255, 255, 0.16); }
+  #turn-indicator { font-weight: 700; color: #ffe9c9; letter-spacing: 0.2px; white-space: nowrap; }
+  #turn-meta { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 700; background: rgba(8, 13, 22, 0.62); border: 1px solid rgba(255, 255, 255, 0.16); white-space: nowrap; }
+  .pill.hot { border-color: rgba(246, 196, 83, 0.65); background: rgba(246, 196, 83, 0.14); color: #ffe3a3; }
+  #hint-line { font-size: 11.5px; color: rgba(255, 249, 238, 0.66); min-height: 16px; text-align: center; line-height: 1.3; transition: color 0.15s; }
+  #hint-line.warn { color: #ffcf8a; font-weight: 700; }
+
+  /* ---------- board ---------- */
+  #board-frame {
+    position: relative; padding: 12px; border-radius: 30px;
+    background: linear-gradient(160deg, #7c5631 0%, #4b311a 48%, #2b1b0e 100%);
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55), inset 0 2px 0 rgba(255, 230, 190, 0.24), inset 0 -3px 6px rgba(0, 0, 0, 0.5);
+  }
+  #board-frame::before {
+    content: ""; position: absolute; inset: 0; border-radius: 30px; pointer-events: none;
+    background: repeating-linear-gradient(92deg, rgba(255, 220, 170, 0.05) 0 2px, transparent 2px 9px);
+    mix-blend-mode: overlay;
+  }
+  #board-velvet {
+    position: relative; border-radius: 20px; padding: 9px 11px 11px;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(130, 160, 255, 0.22), transparent 60%),
+      radial-gradient(circle at 50% 45%, #27407f 0%, #1b2c62 55%, #111c44 100%);
+    box-shadow: inset 0 8px 22px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(255, 220, 160, 0.12);
+  }
+  .drop-row { display: grid; grid-template-columns: repeat(7, var(--cell)); gap: var(--gap); margin-bottom: 6px; }
+  .drop-btn {
+    height: clamp(28px, 3.8vh, 34px); border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06); color: #ffe3a3; cursor: pointer; padding: 0;
+    display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 700;
+    transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.12s;
+  }
+  .drop-btn .arrow { font-size: 12px; line-height: 1; display: inline-block; transition: transform 0.15s; }
+  .drop-btn .col-num { opacity: 0.55; font-size: 10px; }
+  .drop-btn:hover, .drop-btn.hot { background: rgba(246, 196, 83, 0.2); border-color: rgba(246, 196, 83, 0.72); box-shadow: 0 0 12px rgba(246, 196, 83, 0.25); }
+  .drop-btn:hover .arrow, .drop-btn.hot .arrow { transform: translateY(2px); }
+  .drop-btn:focus-visible { outline: 2px solid #ffe08a; outline-offset: 2px; }
+  .drop-btn.full { opacity: 0.32; cursor: not-allowed; box-shadow: none; }
+  .drop-btn.full:hover { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.16); }
+  .drop-btn.full:hover .arrow { transform: none; }
+
+  .board-grid { position: relative; display: grid; grid-template-columns: repeat(7, var(--cell)); grid-template-rows: repeat(6, var(--cell)); gap: var(--gap); --glow: rgba(246, 196, 83, 0.62); }
+  .cell {
+    position: relative; width: var(--cell); height: var(--cell); border-radius: 50%;
+    background: radial-gradient(circle at 50% 40%, #070c1c 0%, #0c1531 55%, #182757 100%);
+    box-shadow: inset 0 6px 10px rgba(0, 0, 0, 0.78), inset 0 -2px 3px rgba(140, 170, 255, 0.2), 0 1px 0 rgba(255, 255, 255, 0.08);
+    transition: box-shadow 0.14s, background 0.14s;
+  }
+  .cell.col-hot {
+    background: radial-gradient(circle at 50% 40%, #0d1736 0%, #152450 55%, #223672 100%);
+    box-shadow: inset 0 6px 10px rgba(0, 0, 0, 0.78), inset 0 -2px 3px rgba(140, 170, 255, 0.2), 0 0 0 2px var(--glow), 0 0 16px var(--glow);
+  }
+  .cell.win-cell {
+    background: radial-gradient(circle at 50% 40%, #33448a 0%, #263a78 60%, #1a2a5c 100%);
+    box-shadow: inset 0 5px 8px rgba(0, 0, 0, 0.6), 0 0 0 2px #ffe9a8, 0 0 18px rgba(255, 225, 130, 0.6);
+  }
+  .cell.col-shake { animation: colShake 0.32s; }
+  @keyframes colShake { 20% { transform: translateX(-4px); } 45% { transform: translateX(4px); } 70% { transform: translateX(-2px); } 100% { transform: none; } }
+  .cell.dropping { z-index: 6; }
+
+  /* ---------- discs ---------- */
+  .disc {
+    position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle at 34% 28%, var(--c-hi, #ffeaa6) 0%, var(--c, #f2c14e) 44%, var(--c-lo, #b26f14) 100%);
+    box-shadow: inset 0 -4px 7px rgba(0, 0, 0, 0.35), inset 0 3px 4px rgba(255, 255, 255, 0.42), inset 0 0 0 3px rgba(255, 255, 255, 0.14), 0 4px 8px rgba(0, 0, 0, 0.48);
+    transition: filter 0.3s;
+  }
+  .disc .flower-svg { width: 54%; height: 54%; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3)); pointer-events: none; }
+  .disc::after { content: ""; position: absolute; inset: 19%; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22), inset 0 2px 5px rgba(0, 0, 0, 0.18); pointer-events: none; }
+  .disc.ghost {
+    opacity: 0.46; pointer-events: none;
+    background: radial-gradient(circle at 34% 28%, var(--c-hi), var(--c) 70%);
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+    animation: ghostPulse 1.15s ease-in-out infinite;
+  }
+  .disc.ghost::after { display: none; }
+  @keyframes ghostPulse { 50% { opacity: 0.7; } }
+  .disc.falling { animation: discFall var(--dur, 320ms) cubic-bezier(0.36, 0.05, 0.46, 1.06) both; will-change: transform; }
+  @keyframes discFall { 0% { transform: translateY(var(--fall, -200px)); } 76% { transform: translateY(0); } 88% { transform: translateY(-5px); } 100% { transform: translateY(0); } }
+  .disc.win { z-index: 4; animation: winPulse 0.75s ease-in-out infinite alternate; }
+  @keyframes winPulse {
+    from { box-shadow: inset 0 -4px 7px rgba(0, 0, 0, 0.35), inset 0 3px 4px rgba(255, 255, 255, 0.42), 0 0 0 3px #fff1b8, 0 0 12px 2px rgba(255, 225, 130, 0.7); }
+    to { box-shadow: inset 0 -4px 7px rgba(0, 0, 0, 0.35), inset 0 3px 4px rgba(255, 255, 255, 0.42), 0 0 0 4px #fffbe8, 0 0 26px 9px rgba(255, 225, 130, 1); }
+  }
+  body.game-over.has-winner .disc:not(.win):not(.ghost) { filter: saturate(0.7) brightness(0.8); }
+
+  #board-actions { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 2px; flex-wrap: wrap; }
+  .action-btn { background: rgba(246, 196, 83, 0.18); border: 1px solid rgba(246, 196, 83, 0.55); color: #ffe9c2; padding: 6px 13px; border-radius: 9px; cursor: pointer; font-size: 12.5px; font-weight: 700; transition: background 0.15s; }
+  .action-btn:hover:not(:disabled) { background: rgba(246, 196, 83, 0.3); }
+  .action-btn:disabled { opacity: 0.38; cursor: default; }
+
+  /* ---------- player panels ---------- */
+  .player-panel {
+    width: 236px; background: rgba(10, 16, 27, 0.78); border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 18px; padding: 13px 14px; display: flex; flex-direction: column; gap: 9px;
+    backdrop-filter: blur(6px); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    --pc: #f6c453; --pcs: rgba(246, 196, 83, 0.32); --pc-soft: #ffe6b0;
+  }
+  #panel-you { --pc: #f6c453; --pcs: rgba(246, 196, 83, 0.32); --pc-soft: #ffe6b0; }
+  .player-panel.active { border-color: var(--pc); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.05), 0 0 26px var(--pcs), 0 12px 28px rgba(0, 0, 0, 0.4); }
+  .pp-head { display: flex; align-items: center; gap: 10px; }
+  .pp-disc { position: relative; width: 48px; height: 48px; flex: 0 0 auto; }
+  .pp-name { font-family: Georgia, "Times New Roman", serif; font-size: 20px; color: #ffe9c9; line-height: 1.1; }
+  .pp-tag { font-size: 10.5px; color: rgba(255, 249, 238, 0.62); letter-spacing: 0.2px; margin-top: 2px; }
+  .pp-desc { margin: 0; font-size: 12px; line-height: 1.5; color: rgba(255, 249, 238, 0.8); min-height: 54px; }
+  .pp-stats { display: flex; gap: 6px; flex-wrap: wrap; min-height: 24px; align-items: center; }
+  .pp-state { font-size: 11.5px; font-weight: 700; color: var(--pc-soft); padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08); min-height: 26px; line-height: 1.35; }
+
+  /* ---------- overlays & modals ---------- */
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(4, 8, 14, 0.72); backdrop-filter: blur(5px); overflow-y: auto; }
+  #start-screen { background: rgba(5, 10, 18, 0.32); backdrop-filter: blur(2px); }
+  .start-card, .mini-card { width: min(680px, 100%); background: linear-gradient(165deg, #141d2c, #0d1521 70%); border: 1px solid rgba(246, 196, 83, 0.28); border-radius: 22px; padding: 24px 26px; box-shadow: 0 26px 60px rgba(0, 0, 0, 0.55); margin: auto; }
+  #start-screen .start-card { max-height: 93vh; overflow-y: auto; background: linear-gradient(165deg, rgba(21, 30, 46, 0.96), rgba(13, 21, 33, 0.97) 70%); }
+  .start-card::-webkit-scrollbar { width: 7px; }
+  .start-card::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 4px; }
+  .start-title { display: flex; align-items: center; gap: 12px; }
+  .start-title .flower-svg { color: #f6c453; flex: 0 0 auto; }
+  .start-title h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 34px; color: #ffe9c9; letter-spacing: 0.5px; }
+  .start-title p { margin: 2px 0 0; font-size: 12px; color: rgba(255, 249, 238, 0.62); }
+  .start-lede { font-size: 13.5px; line-height: 1.55; color: rgba(255, 249, 238, 0.86); margin: 12px 0 16px; }
+  .start-lede strong { color: #ffe0a8; }
+  .pick-label { font-size: 11.5px; letter-spacing: 0.8px; text-transform: uppercase; color: rgba(255, 249, 238, 0.6); margin-bottom: 8px; display: flex; justify-content: space-between; gap: 8px; }
+  .pick-label span:last-child { color: #f6c453; text-transform: none; letter-spacing: 0; font-size: 11.5px; }
+  .cast-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .cast-btn { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); cursor: pointer; text-align: left; transition: all 0.15s; min-width: 0; }
+  .cast-btn:hover { background: rgba(255, 255, 255, 0.09); }
+  .cast-btn.on { border-color: rgba(246, 196, 83, 0.65); background: rgba(246, 196, 83, 0.12); }
+  .cast-btn .avatar { width: 34px; height: 34px; border-radius: 50%; background: #1a2433; display: grid; place-items: center; border: 2px solid rgba(255, 255, 255, 0.15); flex: 0 0 auto; }
+  .cast-btn .cmeta { min-width: 0; flex: 1 1 auto; }
+  .cast-btn .cname { font-weight: 700; font-size: 13px; color: #fff6e9; line-height: 1.15; }
+  .cast-btn .cdesc { font-size: 10.5px; color: rgba(255, 249, 238, 0.62); line-height: 1.25; margin-top: 1px; }
+  .cast-btn .tick { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.3); display: grid; place-items: center; font-size: 11px; color: #1d1408; flex: 0 0 auto; }
+  .cast-btn.on .tick { background: #f6c453; border-color: #f6c453; }
+  .cast-btn.on .tick::after { content: "✓"; font-weight: 900; }
+
+  .opt-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .opt-btn { text-align: left; padding: 8px 11px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); cursor: pointer; color: #fff7ea; transition: all 0.15s; }
+  .opt-btn:hover { background: rgba(255, 255, 255, 0.09); }
+  .opt-btn.active { border-color: rgba(246, 196, 83, 0.65); background: rgba(246, 196, 83, 0.12); box-shadow: 0 0 0 2px rgba(246, 196, 83, 0.18); }
+  .opt-btn b { display: block; font-size: 12.5px; color: #fff6e9; margin-bottom: 2px; }
+  .opt-btn small { display: block; font-size: 10.5px; color: rgba(255, 249, 238, 0.65); line-height: 1.3; }
+
+  .bg-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  .bg-btn { position: relative; padding: 0; height: 70px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.14); background: #0e1622; cursor: pointer; overflow: hidden; color: #fff7ea; transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s; }
+  .bg-btn:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.35); }
+  .bg-btn.active { border-color: #f6c453; box-shadow: 0 0 0 2px rgba(246, 196, 83, 0.28), 0 8px 18px rgba(0, 0, 0, 0.4); }
+  .bg-thumb { position: absolute; inset: 0; background-size: cover; background-position: center; filter: brightness(0.78); }
+  .bg-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 7px 5px; font-size: 10.5px; font-weight: 700; text-align: left; background: linear-gradient(transparent, rgba(4, 8, 14, 0.9)); }
+  .bg-tick { position: absolute; top: 5px; right: 5px; width: 17px; height: 17px; border-radius: 50%; background: #f6c453; color: #2b1d0c; font-size: 11px; font-weight: 900; display: none; place-items: center; }
+  .bg-btn.active .bg-tick { display: grid; }
+  .bg-btn.active .bg-tick::after { content: "✓"; }
+
+  .records-box { margin: 0 0 14px; padding: 9px 11px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); }
+  .records-title { font-size: 11px; letter-spacing: 0.8px; text-transform: uppercase; color: rgba(255, 249, 238, 0.6); margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; }
+  .records-sub { text-transform: none; letter-spacing: 0; font-size: 10.5px; color: rgba(255, 249, 238, 0.45); }
+  .records-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .record-row { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); font-size: 11.5px; color: #fff4e2; }
+  .record-row.hot { border-color: rgba(246, 196, 83, 0.6); background: rgba(246, 196, 83, 0.12); }
+  .record-avatar { width: 24px; height: 24px; border-radius: 50%; background: #182233; display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, 0.15); }
+  .record-name { font-weight: 700; }
+  .record-stats { color: #ffe3a3; font-size: 10.5px; }
+  .records-empty { font-size: 11.5px; color: rgba(255, 249, 238, 0.55); }
+
+  .start-footer { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; position: sticky; bottom: -24px; margin-bottom: -24px; padding: 14px 0 18px; background: linear-gradient(180deg, rgba(15, 23, 36, 0), rgba(14, 22, 34, 0.97) 34%); z-index: 2; }
+
+  .mini-card { width: min(500px, 100%); text-align: center; }
+  .mini-card h3 { margin: 0 0 14px; font-family: Georgia, serif; font-size: 21px; color: #ffe9c9; }
+  .win-card { width: min(500px, 100%); }
+  .win-flower { display: flex; justify-content: center; align-items: center; gap: 6px; margin-bottom: 8px; min-height: 70px; }
+  .win-flower .flower-svg { filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45)); }
+  .win-card h2 { margin: 0 0 8px; font-family: Georgia, "Times New Roman", serif; font-size: 30px; color: #ffe9c9; }
+  #result-line { font-size: 14.5px; color: rgba(255, 249, 238, 0.9); margin: 0 0 8px; line-height: 1.5; }
+  #result-sub { font-size: 12px; color: #ffe3a3; margin: 0 0 6px; line-height: 1.45; }
+  .rematch-note { font-size: 11px; color: rgba(255, 249, 238, 0.55); margin: 0 0 16px; line-height: 1.4; }
+  .win-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+  .help-card { width: min(620px, 100%); text-align: left; max-height: 86vh; overflow-y: auto; }
+  .help-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .help-head h3 { margin: 0; }
+  .help-card ul { -webkit-user-select: text; user-select: text; margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.58; color: rgba(255, 249, 238, 0.86); }
+  .help-card li { margin-bottom: 6px; }
+  .help-card strong { color: #ffe0a8; }
+  .help-card kbd { background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 5px; padding: 0 5px; font-size: 11.5px; font-family: inherit; color: #fff6e9; }
+
+  @media (max-height: 780px) {
+    #app { padding-top: 6px; gap: 6px; }
+    .brand p { display: none; }
+    .brand-badge { width: 36px; height: 36px; }
+    .brand h1 { font-size: 22px; }
+    .pp-desc { font-size: 11.5px; line-height: 1.4; min-height: 48px; }
+  }
+  @media (max-width: 1000px) {
+    #game-layout { grid-template-columns: 1fr; justify-items: center; gap: 8px; }
+    #panel-rival { order: 0; } #board-stage { order: 1; } #panel-you { order: 2; }
+    .player-panel { width: min(100%, 590px); flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 8px 12px; }
+    .pp-desc { display: none; }
+    .pp-disc { width: 36px; height: 36px; }
+    .pp-name { font-size: 17px; }
+    .pp-state { border-top: none; padding-top: 0; margin-left: auto; }
+    .pp-stats { min-height: 0; }
+  }
+  @media (max-width: 760px) {
+    #app { padding: 8px 8px 10px; }
+    .brand h1 { font-size: 21px; }
+    .brand p { display: none; }
+    .top-actions { gap: 4px; }
+    .ghost-btn { padding: 5px 8px; font-size: 11px; }
+    .cast-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bg-picker { grid-template-columns: repeat(2, 1fr); }
+    .bg-btn { height: 62px; }
+    .start-card { padding: 18px 16px; }
+    .start-title h2 { font-size: 28px; }
+    .start-footer { bottom: -18px; margin-bottom: -18px; }
+  }
+  @media (max-width: 620px) {
+    :root { --cell: calc((100vw - 88px) / 7); --gap: 4px; }
+    #app { max-width: 100vw; }
+    .drop-btn .col-num { display: none; }
+    .brand-badge { width: 34px; height: 34px; }
+    .brand h1 { font-size: 19px; }
+    #speech { padding: 4px 10px 4px 6px; max-width: 100%; }
+    #speech-text { font-size: 12.5px; }
+    #turn-pill { font-size: 13px; padding-right: 10px; }
+    #turn-meta .pill { font-size: 9.5px; padding: 2px 7px; }
+    .pp-state { margin-left: 0; flex-basis: 100%; }
+    .opt-row { grid-template-columns: 1fr; }
+    .cast-picker { grid-template-columns: 1fr; }
+    .board-actions { gap: 6px; }
+  }
+</style>
+<style id="lily-phone-fit">#btn-table-view{display:none!important;}body{overflow-x:hidden!important;overscroll-behavior-x:none!important;}#start-screen,.overlay{align-items:flex-start!important;overflow-y:auto!important;}.start-card,#start-screen .start-card,.garage-card,.help-card{max-height:none!important;overflow:visible!important;}body::before{animation:none!important;}*{-webkit-tap-highlight-color:transparent;}</style>
+<script id="lily-phone-force2d">try{["bouquet.tableview","petal.tableview"].forEach(function(k){try{if(localStorage.getItem(k)!==null&&localStorage.getItem(k)!=="2d")localStorage.setItem(k,"2d");}catch(e){}});}catch(e){}</script>
+<script id="lily-phone-lockx">(function(){function fix(){if(window.scrollX)window.scrollTo(0,window.scrollY);}window.addEventListener("scroll",fix,{passive:true});setInterval(fix,500);})();</script>
+</head>
+<body>
+<div id="bg-layer" aria-hidden="true"></div>
+<div id="app">
+  <header id="topbar">
+    <div class="brand">
+      <span class="brand-badge" id="brand-badge" aria-hidden="true"></span>
+      <div>
+        <h1>Petal Four</h1>
+        <p>A Lily's Game Night table game · four in a row, zero mercy</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btn-bg" class="ghost-btn" type="button" title="Cycle the room view">View</button>
+      <button id="btn-music" class="ghost-btn" type="button" aria-pressed="false" title="Toggle slow jazz music">Music: On</button>
+      <button id="btn-sound" class="ghost-btn" type="button" aria-pressed="false" title="Toggle game sounds">Sound: On</button>
+      <button id="btn-voice" class="ghost-btn" type="button" aria-pressed="false" title="Toggle character voices">Voice: On</button>
+      <button id="btn-help" class="ghost-btn" type="button">How to play</button>
+      <button id="btn-new" class="ghost-btn" type="button">New game</button>
+    </div>
+  </header>
+
+  <div id="speech" class="hidden" aria-live="polite">
+    <span id="speech-avatar" aria-hidden="true"></span>
+    <div><strong id="speech-name"></strong><span id="speech-text"></span></div>
+  </div>
+
+  <main id="table-wrap">
+    <div id="game-layout">
+      <aside id="panel-you" class="player-panel" aria-label="You">
+        <div class="pp-head">
+          <span class="pp-disc" id="you-disc" aria-hidden="true"></span>
+          <div>
+            <div class="pp-name">You</div>
+            <div class="pp-tag">Gold Stars</div>
+          </div>
+        </div>
+        <p class="pp-desc">You drop the gold star discs. Line up four of them — across, down or diagonally — and the night is yours.</p>
+        <div class="pp-stats" id="you-stats"></div>
+        <div class="pp-state" id="you-state">Ready when you are.</div>
+      </aside>
+
+      <section id="board-stage" aria-label="Petal Four board">
+        <div id="turn-bar">
+          <div id="turn-pill" data-who="you">
+            <span id="turn-avatar" aria-hidden="true"></span>
+            <strong id="turn-indicator">Pick a rival to begin</strong>
+          </div>
+          <div id="turn-meta">
+            <span id="move-counter" class="pill">Moves: 0</span>
+            <span id="starter-pill" class="pill">Setup</span>
+          </div>
+        </div>
+        <div id="hint-line" role="status" aria-live="polite">Pick a rival and a room, then start the match.</div>
+        <div id="board-frame">
+          <div id="board-velvet">
+            <div id="drop-row" class="drop-row" role="group" aria-label="Drop a disc into a column"></div>
+            <div id="board-grid" class="board-grid" role="grid" aria-label="Seven columns by six rows board"></div>
+          </div>
+        </div>
+        <div id="board-actions">
+          <button id="btn-new-game" class="action-btn" type="button">New game</button>
+          <button id="btn-resign" class="ghost-btn" type="button" disabled>Resign</button>
+          <button id="btn-setup" class="ghost-btn" type="button">Back to setup</button>
+        </div>
+      </section>
+
+      <aside id="panel-rival" class="player-panel" aria-label="Rival">
+        <div class="pp-head">
+          <span class="pp-disc" id="rival-disc" aria-hidden="true"></span>
+          <div>
+            <div class="pp-name" id="rival-name">Lily</div>
+            <div class="pp-tag" id="rival-tag">The gentle heart</div>
+          </div>
+        </div>
+        <p class="pp-desc" id="rival-desc"></p>
+        <div class="pp-stats" id="rival-stats"></div>
+        <div class="pp-state" id="rival-state">Waiting at the table.</div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<!-- start screen -->
+<div id="start-screen" class="overlay" role="dialog" aria-modal="true" aria-labelledby="start-title">
+  <div class="start-card">
+    <div class="start-title">
+      <span id="start-flower" aria-hidden="true"></span>
+      <div>
+        <h2 id="start-title">Petal Four</h2>
+        <p>A Lily's Game Night table game — the whole Friends crew is up for a match.</p>
+      </div>
+    </div>
+    <p class="start-lede">
+      Take turns dropping a disc into the <strong>7-column board</strong>. Line up <strong>four of your own discs</strong> — across, down or diagonally — and the night is yours. Pick one friend to face across the table and find out how they play.
+    </p>
+    <div class="pick-label"><span>Choose your rival</span><span id="rival-current"></span></div>
+    <div id="rival-picker" class="cast-picker" role="group" aria-label="Choose your rival"></div>
+    <div class="pick-label"><span>First drop</span><span id="first-current"></span></div>
+    <div id="first-picker" class="opt-row" role="group" aria-label="Who starts the game">
+      <button type="button" class="opt-btn active" data-first="you"><b>You go first</b><small>Gold stars open the night</small></button>
+      <button type="button" class="opt-btn" data-first="rival"><b id="first-rival-label">Rival goes first</b><small>Hand them the opening drop… and the first look at the board</small></button>
+    </div>
+    <div class="pick-label"><span>Choose a room</span><span id="bg-current"></span></div>
+    <div id="bg-picker" class="bg-picker" role="group" aria-label="Choose a background"></div>
+    <div class="records-box">
+      <div class="records-title"><span>Game Night Records</span><span class="records-sub">win streaks &amp; total wins</span></div>
+      <div id="records-list" class="records-list"></div>
+    </div>
+    <div class="start-footer">
+      <button id="btn-start" class="primary-btn" type="button">Start the match</button>
+      <button id="btn-start-help" class="ghost-btn" type="button">Rules &amp; controls</button>
+    </div>
+  </div>
+</div>
+
+<!-- result screen -->
+<div id="result-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+  <div class="mini-card win-card">
+    <div id="result-flower" class="win-flower" aria-hidden="true"></div>
+    <h2 id="result-title">Winner!</h2>
+    <p id="result-line"></p>
+    <p id="result-sub"></p>
+    <div class="rematch-note" id="rematch-note"></div>
+    <div class="win-actions">
+      <button id="btn-rematch" class="primary-btn" type="button">Rematch</button>
+      <button id="btn-change" class="ghost-btn" type="button">Change table</button>
+    </div>
+  </div>
+</div>
+
+<!-- help modal -->
+<div id="help-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+  <div class="mini-card help-card">
+    <div class="help-head">
+      <h3 id="help-title">How to play Petal Four</h3>
+      <button id="btn-help-close" class="ghost-btn" type="button">Close</button>
+    </div>
+    <ul>
+      <li><strong>Goal:</strong> be the first to connect <strong>four of your own discs</strong> in a straight line — horizontally, vertically or diagonally. You play the <strong>gold star discs</strong>; your rival plays their own flower discs.</li>
+      <li><strong>On your turn:</strong> pick a column — click or tap its <strong>▼</strong> button, anywhere in the column, or press <kbd>1</kbd>–<kbd>7</kbd> on the keyboard. Your disc falls to the lowest empty cell in that column. Hovering a column previews where your disc will land.</li>
+      <li><strong>Full columns:</strong> if a column already has six discs, it's full and nothing drops — pick another one.</li>
+      <li><strong>Winning:</strong> the winning four discs light up and the result card appears. If the board fills up with no four in a row, the game is a <strong>draw</strong>.</li>
+      <li><strong>Rivals play differently:</strong> <em>Lily</em> is gentle and daydreams (and still takes a win when she sees one). <em>Oren</em> is fast, loud and chaotic. <em>Violet</em> chases showy diagonals. <em>Noah</em> is calm, solid and counts everything. <em>Ren</em> is a positional player who loves the odd rows and double threats. <em>Iris</em> is the sweet shark — she blocks, takes wins and sets two-way traps.</li>
+      <li><strong>Rematch &amp; tables:</strong> <strong>Rematch</strong> starts another game against the same rival and alternates who drops first. <strong>Change table</strong> goes back to setup to pick someone else. <strong>Resign</strong> concedes the current game (your rival gets the win).</li>
+      <li><strong>Game Night Records:</strong> wins and win streaks are shared with the rest of the Lily's Game Night series. Whoever wins a game starts or extends their streak and resets everyone else's; draws change nothing.</li>
+      <li><strong>Controls:</strong> <kbd>1</kbd>–<kbd>7</kbd> drop in that column · <kbd>←</kbd>/<kbd>→</kbd> move the column highlight · <kbd>Enter</kbd>/<kbd>Space</kbd> drop there · <kbd>Esc</kbd> closes this card. The top bar's <strong>View</strong> cycles the room, <strong>Music</strong> and <strong>Sound</strong> toggle audio, and <strong>New game</strong> restarts with the same rival and setup options.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ======================================================================
+  // Static game data
+  // ======================================================================
+  const ROWS = 6, COLS = 7, EMPTY = 0, YOU = 1, RIVAL = 2;
+  const COL_ORDER = [3, 2, 4, 1, 5, 0, 6]; // centre-first move ordering
+  const DIRECTIONS = [[0, 1], [1, 0], [1, 1], [1, -1]];
+
+  const YOU_PROFILE = { id: 'you', name: 'You', flower: 'star', color: '#f2c14e' };
+  const YOU_LINES = {
+    threat: ['Three in a row — your move!', 'Careful now… three stars are lining up.', 'One more and that’s four!'],
+    fork: ['Two ways to win — good luck stopping both!', 'Pick your poison: two open lines!'],
+    block: ['Blocked! Nice try.', 'Not today — I saw that line.', 'Nope, that column’s closed.'],
+    win: ['Four in a row! Good game.', 'That’s the night — four gold stars!', 'Petal four! 🎉'],
+    draw: ['A full board and no four? That’s a rare draw.', 'Draw! Nobody blinked.'],
+  };
+
+  const CAST = [
+    {
+      id: 'lily', name: 'Lily', flower: 'lily', color: '#e3587e', short: 'gentle',
+      tag: 'The gentle heart', blurb: 'gentle, forgiving, daydreams',
+      desc: 'Plays for the joy of it, apologises when she blocks you, and sometimes lets her mind wander. Sweet — but she still celebrates a four.',
+      ai: { maxDepth: 3, timeCap: 220, errorRate: 0.42, noise: 30, thinkDelay: 430, w: [0, 1, 4, 16], def: 1.05, centre: 5, adj: 2, odd: 0, threats: false, showy: false },
+      lines: {
+        start: ['Oh, lovely — a board game. I’m not very competitive, I promise.', 'Yay, Petal Four! Go easy on me? …Maybe not too easy.', 'Oh, Petal Four! I brought snacks for after — whoever wins.', 'A cosy little board. Let’s have fun, okay?'],
+        drop: ['Here’s a little pink one.', 'This spot looks cosy.', 'Dropping in… gently.', 'I hope this is a good column.', 'There we go — your turn.', 'A soft pink one, just here.', 'I like this column — it feels friendly.', 'Petal down! Oh, that sounded nice.', 'Tucked in right here.', 'Little pink star, settling in.', 'This one looks like a good home for it.', 'Gently does it… there!'],
+        threat: ['Ooh — three in a row. I didn’t even plan that.', 'Careful, I might actually have something here.', 'Oh! Three little lilies — I hope I’m doing this right.', 'Look, I nearly have a line… sorry in advance.', 'Three! That happened faster than I expected.'],
+        fork: ['Wait, are those two lines? That’s a lot for me.', 'I think I made a little trap — sorry!', 'Oh dear, two lines at once? I didn’t mean to be greedy.', 'I think I have two chances now… please pick gently.'],
+        block: ['Oh! I should probably block that, huh?', 'Sorry, I have to squeeze in right here.', 'That line was looking a bit too golden.', 'Sorry! I really do need this spot.', 'I saw your line — I hope you don’t mind.'],
+        win: ['Four! I won? I actually won. Good game.', 'Oh my goodness — a lily line. That was so fun.', 'Four! Oh, thank you for a lovely game.', 'A lily line! I’m so happy — good game everyone.', 'I won? Yay! Let’s play again sometime.'],
+        lose: ['Good game! You were wonderful — I’ll get you next round.', 'Aww, four in a row already? Well played.', 'You win. I had fun anyway — rematch?', 'You got four! That was a really pretty line.', 'Good game — I’m proud of you, truly.'],
+        draw: ['A full board and nobody won? That’s kind of sweet, actually.', 'A draw! I think that means we’re both winners. Right?', 'A draw! I think that’s a lovely way to end.', 'Nobody won? That’s okay — we both played well.'],
+      },
+    },
+    {
+      id: 'noah', name: 'Noah', flower: 'clover', color: '#48a067', short: 'solid',
+      tag: 'The quiet builder', blurb: 'calm, steady, counts everything',
+      desc: 'Calm, steady and quietly counting. He builds from the centre, never rushes, and will punish a careless gap without saying a word.',
+      ai: { maxDepth: 6, timeCap: 380, errorRate: 0.03, noise: 2, thinkDelay: 520, w: [0, 1, 6, 26], def: 1.15, centre: 7, adj: 3, odd: 0, threats: false, showy: false },
+      lines: {
+        start: ['…Clover discs. Steady.', '…Good to sit across from you.', '…Clover first. I’ll keep it simple.', '…Board’s tidy. Let’s begin.'],
+        drop: ['…Clover down.', '…That’ll do.', 'Steady.', '…Column noted.', '…Building.', '…Column three.', '…Right here. Noted.', '…Placed.', '…That’s the spot.', '…Clover in.', '…Five down. Counting.', '…Steady as it goes.'],
+        threat: ['…Three. You see it.', '…Line going.', '…Three. Your turn to answer.', '…I have a line. You’ve probably seen it.', '…Threat logged.'],
+        fork: ['…Two lanes. Pick one.', '…Both columns work for me.', '…Two options. You can block one.', '…Two lines. Pick your defense.'],
+        block: ['…Saw it.', '…Not that column.', '…Blocked. Predictable.', '…Blocked. Move on.', '…Read that two moves ago.'],
+        win: ['…Four. Quietly, as planned.', '…That’s the game. Good one.', '…Four. Clean finish.', '…That’s the win. No surprises.', '…Good game. The board added up.'],
+        lose: ['…You saw that before I did. Good game.', '…Four in a row. Well played.', '…You built it faster. Fair.', '…I missed a step. Good game.', '…Four. You earned that one.'],
+        draw: ['…Full board. Neither of us cracked.', '…Draw. Balanced.', '…Dead even. Nothing wasted.', '…No gap for either of us. Good draw.'],
+      },
+    },
+    {
+      id: 'violet', name: 'Violet', flower: 'violet', color: '#8b5cd6', short: 'showy',
+      tag: 'The drama queen', blurb: 'flashy, lives for diagonals',
+      desc: 'Lives for the flashy diagonal and the gasp from the table. Loves building big, beautiful lines — and will tell you all about them.',
+      ai: { maxDepth: 5, timeCap: 330, errorRate: 0.1, noise: 8, thinkDelay: 520, w: [0, 1, 5, 30], def: 1.05, centre: 5, adj: 2, odd: 0, threats: false, showy: true },
+      lines: {
+        start: ['Violet discs. Try to keep up with the choreography.', 'A board game! Finally, a stage worthy of me.', 'Petal Four? Oh, finally — a stage with seats!', 'Clear the runway. Violet is playing.'],
+        drop: ['A violet, placed with flair.', 'Watch the purple rain.', 'Perfectly dramatic.', 'The crowd gasps — or should.', 'Another jewel for my masterpiece.', 'A touch of violet — perfection.', 'Another jewel for the crown.', 'Watch the purple fall.', 'Placed with absolute flair.', 'The audience gasps — I can hear them.', 'This column is now mine.', 'A star lands right here.'],
+        threat: ['Three in a row! Somebody call the critics!', 'Do you see it? I’m building a showstopper.', 'Three! The finale is approaching!', 'Can you hear it? That’s the sound of a coming four.', 'One more and the curtain falls!'],
+        fork: ['Two ways to win! A true finale — you can only stop one!', 'Curtain call. Pick a tragedy.', 'Two finales at once! How deliciously unfair.', 'You may bow out now, or choose which tragedy to block.'],
+        block: ['Blocked! I’m not letting you steal my spotlight.', 'Denied. The purple stays centre stage.', 'Oh no you don’t — that line was mine.', 'Denied! That line had my name on it.', 'Not your scene — stay in the chorus.'],
+        win: ['FOUR! A masterpiece! You may applaud.', 'Victory — and honestly, the diagonal made it art.', 'FOUR! A standing ovation — please, no autographs.', 'Magnificent! Even I’m moved by my own performance.', 'Victory! The critics will never recover.'],
+        lose: ['You win? …Fine. It was a supporting role. I’ll take the lead next round.', 'Beaten at my own stage? Ugh, bravo. Rematch!', 'Fine! A stunning performance from you — I expect an encore.', 'Ugh, outshone. This is why I need my own stage.', 'You got four? Hmph. Well played, I suppose, my dear.'],
+        draw: ['A draw?! A full board and no winner? That’s not drama — that’s an intermission.', 'No winner? The audience deserves a finale. Again!', 'No winner? What a cliffhanger — I demand a second act!', 'A draw? The audience deserves a finale, again!'],
+      },
+    },
+    {
+      id: 'iris', name: 'Iris', flower: 'iris', color: '#5b7fe0', short: 'shark',
+      tag: 'The sweet card shark', blurb: 'sweet, ruthless, sets traps',
+      desc: 'Smiles sweetly, sets two traps at once and never misses a three. If you leave a gap, she has already seen it — and she is very sorry.',
+      ai: { maxDepth: 8, timeCap: 480, errorRate: 0, noise: 0, thinkDelay: 680, w: [0, 1, 7, 32], def: 1.2, centre: 7, adj: 3, odd: 3, threats: true, showy: false },
+      lines: {
+        start: ['Iris discs. Don’t worry — I’m only a little bit terrifying.', 'Oh, Petal Four! I’m not very good at this, I promise~', 'Petal Four. I’ll try to be gentle — no promises~', 'Oh, good. A game where I can sit very quietly and win.'],
+        drop: ['Iris blue, right there~', 'Let’s try this one.', 'Hmm, that looks friendly, doesn’t it?', 'Just a quiet little blue one.', 'Oops, did I want that column? Maybe.', 'A little blue one, just here~', 'I wonder what this column does.', 'Iris, placed very innocently.', 'This spot looked fun.', 'Hmm, I meant to do that.', 'Right here. Nothing to worry about~', 'Just a quiet little move.'],
+        threat: ['Three in a row? Oh, that just happened.', 'You might want to look at the blue ones.', 'Three! Oh, I’m sure it was an accident~', 'You see it now, right? Good.', 'Three in a row. How careless of me.'],
+        fork: ['Two open lines? Oh no. Whatever will you do~', 'Pick a column, any column — I’ll take the other one.', 'Two lines? Oops, my hand slipped.', 'You can only block one~ Choose wisely.'],
+        block: ['Blocked. How unlucky for you.', 'Oh, were you saving that column? Too bad~', 'Not today. I’m awful, I know.', 'Aww, blocked. Better luck next try~', 'I saw that coming from three moves away.'],
+        win: ['Four! Oh, did I win again? Sorry~', 'A diagonal four? I really am terrible at this game.', 'Four! Oh no — how did that happen? Sorry~', 'I win! You were so close, too.', 'Another line for me. I’m really the worst at this~'],
+        lose: ['You beat me! Oh, that’s wonderful — genuinely. Rematch so I can be terrible again?', 'Four in a row! You earned it~ okay, one more.', 'You won! Oh, that’s actually very sweet. Good game~', 'A four for you? Well, I’ll just have to concentrate next time.', 'You got me. I’m so proud — and slightly annoyed.'],
+        draw: ['A draw? Nobody wins? Hmm, that’s new.', 'A full board and no four — how diplomatic of us~', 'A draw? Neither of us blinked.', 'No fours? How very fair. Same time next round?'],
+      },
+    },
+    {
+      id: 'ren', name: 'Ren', flower: 'lotus', color: '#1fa08d', short: 'zen',
+      tag: 'The zen strategist', blurb: 'zen, owns the odd rows',
+      desc: 'Slow breaths, odd rows, quiet patience. Ren plays the long game, happy to let you build something shiny while he stands exactly where you need to be.',
+      ai: { maxDepth: 6, timeCap: 430, errorRate: 0, noise: 0, thinkDelay: 580, w: [0, 1, 6, 28], def: 1.15, centre: 6, adj: 3, odd: 7, threats: true, showy: false },
+      lines: {
+        start: ['Lotus green. Let’s breathe, and begin.', 'Quiet board. Good place to think.', 'Before we begin, is everyone a little less heavy?', 'Ren. Let’s keep the table calm.'],
+        drop: ['Lotus settles here.', 'A stone in still water.', 'This will do nicely.', 'Breathe. Drop.', 'Patience, placed.', 'Placed.', 'The stone settles.', 'Here, where it’s quiet.', 'A small move.', 'The river shifts.', 'Right here. Breathe.', 'Lotus finds its spot.'],
+        threat: ['Three. The water is rising.', 'A quiet threat — notice it when you can.', 'Three. The river gathers.', 'A line is forming. Do not rush.', 'The board is speaking — listen.'],
+        fork: ['Two doors. Breathe, and choose.', 'The board tilts my way now.', 'Two paths. Both lead through me.', 'The current splits. Choose carefully.'],
+        block: ['No. Balance returns.', 'I saw that ripple.', 'Blocked. Still water.', 'No. That path is closed.', 'I felt that move before you made it.'],
+        win: ['Four. The river finds its way.', 'That is the game. Good match.', 'Four. The current carries me home.', 'The line completes. Good game.', 'That’s it. Rest easy.'],
+        lose: ['The stiller mind today. Good game.', 'Four. I bow to your patience.', 'Your line found its way. Good game.', 'The better flow won today.', 'Four. I’ll breathe, and return.'],
+        draw: ['Neither river overflowed. A fine draw.', 'Balance, to the very end.', 'A full board and still water. Fine.', 'No winner. The balance holds.'],
+      },
+    },
+    {
+      id: 'oren', name: 'Oren', flower: 'marigold', color: '#e6902e', short: 'chaotic',
+      tag: 'The chaotic sunshine', blurb: 'chaotic sunshine, pure vibes',
+      desc: 'Drops fast, thinks later and celebrates everything louder than necessary. Sometimes that beats you. Sometimes he beats himself — and he’s thrilled either way.',
+      ai: { maxDepth: 5, timeCap: 300, errorRate: 0.22, noise: 28, thinkDelay: 360, w: [0, 1, 6, 24], def: 0.95, centre: 4, adj: 2, odd: 0, threats: false, showy: false },
+      lines: {
+        start: ['MARIGOLD! Orange you glad it’s game night?!', 'Petal Four! I’m gonna drop these SO fast.', 'PETAL FOUR! I’ve been training mentally! Sort of!', 'Game night! Let’s make it LOUD!'],
+        drop: ['BONK! Marigold incoming!', 'YEET!', 'Orange you gonna stop me?', 'Slam dunk! Wait — wrong game. Still counts!', 'Sunshine in column… uh, that one!', 'PLOP! Marigold in the house!', 'Here comes the sunshine!', 'Boom! Dropped it!', 'Orange you proud of me?!', 'That column looked lonely!', 'YEET! Wait, gentle… YEET!', 'Marigold, baby!'],
+        threat: ['THREE! Unofficial! Wait, wrong game again!', 'Look at that orange line! Do something about iiiit!', 'THREE!! You seeing this?! I’m seeing this!', 'One more orange and it’s a party!', 'Three in a row! I’m basically a genius!'],
+        fork: ['TWO WAYS TO WIN! I’m a genius! Or lucky! Probably both!', 'Pick a column! You can’t stop the sunshine forever!', 'DOUBLE TROUBLE! Two lines! Ha!', 'You can’t block both! Wait… can you?'],
+        block: ['BLOCKED! Ha! I saw your plan! …Eventually!', 'NOPE! That column’s got a bouncer!', 'Denied! High five for me!', 'BLOCKED! Nope! Not today!', 'Hey! Hands off my line!'],
+        win: ['WOOOO! FOUR IN A ROW! SNACKS FOR EVERYONE!', 'I WON! I mean — yeah, I totally meant to do that!', 'FOUR!! I DID IT! SNACKS ALL AROUND!', 'BOOM! Petal Four! Somebody high-five me!', 'I WON! That was SO cool! I mean— obviously!'],
+        lose: ['NOOOOO! …Wait, that was awesome. Again! Again! Again!', 'You got four! That was SO cool. I’m gonna beat you next time!', 'NO WAY! That was awesome though! Again!', 'You got four! Teach me that one!', 'Dang! GG! I want a rematch immediately!'],
+        draw: ['A DRAW?! Nobody wins?! What do we DO with all this excitement?!', 'Full board, no four! We’re too evenly matched! Rematch! Rematch!', 'A TIE?! We’re both winners then! Snacks twice!', 'NOBODY won?! That was still SO FUN!'],
+      },
+    },
+  ];
+
+  function castById(id) { return CAST.find((c) => c.id === id) || CAST[0]; }
+  function profileById(id) { return id === 'you' ? YOU_PROFILE : castById(id); }
+  const recentLinePicks = new Map();
+  function pickLine(prof, key) {
+    if (!prof || !prof.lines || !prof.lines[key] || !prof.lines[key].length) return '';
+    const arr = prof.lines[key];
+    if (arr.length <= 1) return arr[0];
+    const pid = (prof.id || 'x') + '|' + key;
+    let hist = recentLinePicks.get(pid); if (!hist) { hist = []; recentLinePicks.set(pid, hist); }
+    const avoid = new Set(hist.slice(-Math.min(3, arr.length - 1)));
+    const cand = [];
+    for (let i = 0; i < arr.length; i++) if (!avoid.has(i)) cand.push(i);
+    const pick = cand[Math.floor(Math.random() * cand.length)];
+    hist.push(pick); if (hist.length > 16) hist.shift();
+    return arr[pick];
+  }
+  function lineFor(id, key) { return pickLine(profileById(id), key); }
+
+  // ======================================================================
+  // DOM helpers (DOM-safe: createElement / createElementNS + textContent)
+  // ======================================================================
+  const $ = (id) => document.getElementById(id);
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  function svg(tag, attrs) {
+    const el = document.createElementNS(SVG_NS, tag);
+    if (attrs) for (const k of Object.keys(attrs)) el.setAttribute(k, attrs[k]);
+    return el;
+  }
+  function makeFlower(kind, size, clr) {
+    const s = svg('svg', { viewBox: '0 0 100 100', width: size, height: size, class: 'flower-svg', 'aria-hidden': 'true', focusable: 'false' });
+    if (clr) s.style.color = clr;
+    const g = svg('g', {});
+    s.appendChild(g);
+    const add = (tag, attrs) => { const el = svg(tag, attrs); g.appendChild(el); return el; };
+    const petal = (d, rot, op) => add('path', { d, fill: 'currentColor', opacity: op == null ? 1 : op, transform: 'rotate(' + rot + ' 50 50)' });
+    if (kind === 'lily') {
+      for (let i = 0; i < 6; i++) petal('M50 50 C41 40 40 25 50 11 C60 25 59 40 50 50 Z', i * 60, i % 2 ? 0.82 : 1);
+      add('circle', { cx: 50, cy: 50, r: 6, fill: '#f6c84c' });
+      for (let i = 0; i < 6; i++) { const a = (i * 60 + 30) * Math.PI / 180; add('circle', { cx: (50 + Math.cos(a) * 11).toFixed(1), cy: (50 + Math.sin(a) * 11).toFixed(1), r: 1.8, fill: '#b8752a' }); }
+    } else if (kind === 'iris') {
+      for (const d of [0, 120, 240]) petal('M50 50 C33 55 22 70 28 87 C43 83 52 68 50 50 Z', d, 0.9);
+      for (const d of [-26, 0, 26]) petal('M50 52 C40 36 42 15 50 9 C58 15 60 36 50 52 Z', d, 1);
+      add('circle', { cx: 50, cy: 50, r: 4.5, fill: '#f6c84c' });
+      add('path', { d: 'M50 50 L50 62', fill: 'none', stroke: '#f6c84c', 'stroke-width': 3, 'stroke-linecap': 'round' });
+    } else if (kind === 'violet' || kind === 'violet-flower') {
+      for (let i = 0; i < 5; i++) add('ellipse', { cx: 50, cy: 25, rx: 14.5, ry: 19, fill: 'currentColor', opacity: i % 2 ? 0.88 : 1, transform: 'rotate(' + (i * 72) + ' 50 50)' });
+      add('circle', { cx: 50, cy: 50, r: 8, fill: '#f6c84c' });
+      add('circle', { cx: 50, cy: 50, r: 3, fill: '#8a5a1a' });
+    } else if (kind === 'lotus') {
+      for (let i = 0; i < 5; i++) petal('M50 52 C35 44 32 24 50 9 C68 24 65 44 50 52 Z', i * 72, 0.82);
+      for (let i = 0; i < 5; i++) { g.appendChild(svg('path', { d: 'M50 52 C37 44 35 28 50 14 C65 28 63 44 50 52 Z', fill: 'currentColor', transform: 'rotate(' + (i * 72 + 36) + ' 50 50) translate(50 50) scale(.58) translate(-50 -50)' })); }
+      add('circle', { cx: 50, cy: 50, r: 5, fill: '#f6c84c' });
+    } else if (kind === 'marigold') {
+      for (let ring = 0; ring < 2; ring++) {
+        for (let i = 0; i < 10; i++) g.appendChild(svg('ellipse', { cx: 50, cy: 50 - (ring ? 22 : 28), rx: ring ? 5 : 6.5, ry: ring ? 11 : 16, fill: 'currentColor', opacity: ring ? 0.95 : 0.8, transform: 'rotate(' + (i * 36 + (ring ? 18 : 0)) + ' 50 50)' }));
+      }
+      add('circle', { cx: 50, cy: 50, r: 9, fill: '#f6c84c' });
+      for (let i = 0; i < 6; i++) { const a = i * 60 * Math.PI / 180; add('circle', { cx: (50 + Math.cos(a) * 4.2).toFixed(1), cy: (50 + Math.sin(a) * 4.2).toFixed(1), r: 1.5, fill: '#b8752a' }); }
+    } else if (kind === 'clover') {
+      for (let i = 0; i < 4; i++) add('ellipse', { cx: 50, cy: 32, rx: 13, ry: 19, fill: 'currentColor', opacity: 0.95, transform: 'rotate(' + (i * 90) + ' 50 50)' });
+      add('circle', { cx: 50, cy: 50, r: 4.5, fill: '#f6c84c' });
+      add('path', { d: 'M50 55 C50 70 54 80 55 92', fill: 'none', stroke: '#3f7a4a', 'stroke-width': 4.5, 'stroke-linecap': 'round' });
+    } else if (kind === 'star') {
+      add('path', { d: 'M50 8 L60 36 L90 38 L66 56 L74 86 L50 69 L26 86 L34 56 L10 38 L40 36 Z', fill: 'currentColor' });
+      add('circle', { cx: 50, cy: 52, r: 6, fill: '#fff3c4' });
+    } else if (kind === 'bouquet') {
+      add('path', { d: 'M50 54 L50 92 M42 60 L36 90 M58 60 L64 90', fill: 'none', stroke: '#3f7a4a', 'stroke-width': 3.5, 'stroke-linecap': 'round' });
+      add('path', { d: 'M50 74 C42 70 38 76 42 82 C47 80 50 76 50 74 Z', fill: '#4f9a5f' });
+      const blooms = [['#ef6f9a', 33, 38], ['#6f8ff0', 67, 38], ['#f3a53c', 50, 24], ['#38b39d', 38, 58], ['#a376e8', 62, 58]];
+      for (const [col, cx, cy] of blooms) {
+        for (let i = 0; i < 5; i++) { const a = i * 72 * Math.PI / 180; g.appendChild(svg('circle', { cx: (cx + Math.cos(a) * 6.5).toFixed(1), cy: (cy + Math.sin(a) * 6.5).toFixed(1), r: 5.5, fill: col })); }
+        add('circle', { cx, cy, r: 3.6, fill: '#ffe08a' });
+      }
+    }
+    return s;
+  }
+  // Original four-disc table mark used for the brand badge and start card.
+  function makeLogo(size) {
+    const s = svg('svg', { viewBox: '0 0 100 100', width: size, height: size, class: 'flower-svg logo-svg', 'aria-hidden': 'true', focusable: 'false' });
+    const dots = [['#f2c14e', 31, 31, '#6a3d08'], ['#e3587e', 69, 31, '#fffaf0'], ['#5b7fe0', 31, 69, '#fffaf0'], ['#1fa08d', 69, 69, '#fffaf0']];
+    for (const [col, cx, cy, em] of dots) {
+      s.appendChild(svg('circle', { cx, cy, r: 19, fill: col, stroke: 'rgba(255,255,255,0.6)', 'stroke-width': 2.5 }));
+      const sp = (dx, dy) => (cx + dx) + ' ' + (cy + dy);
+      s.appendChild(svg('path', {
+        d: 'M' + sp(0, -8.5) + ' L' + sp(2.7, -2.7) + ' L' + sp(8.5, 0) + ' L' + sp(2.7, 2.7) + ' L' + sp(0, 8.5) + ' L' + sp(-2.7, 2.7) + ' L' + sp(-8.5, 0) + ' L' + sp(-2.7, -2.7) + ' Z',
+        fill: em,
+      }));
+    }
+    return s;
+  }
+
+  // ======================================================================
+  // Colour helpers
+  // ======================================================================
+  function clamp255(v) { return Math.max(0, Math.min(255, Math.round(v))); }
+  function hexToRgb(hex) {
+    const h = String(hex || '#888888').replace('#', '');
+    const full = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+    const n = parseInt(full, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function mixHex(hex, target, amt) {
+    const a = hexToRgb(hex);
+    const r = clamp255(a[0] + (target[0] - a[0]) * amt), g = clamp255(a[1] + (target[1] - a[1]) * amt), b = clamp255(a[2] + (target[2] - a[2]) * amt);
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+  function hexA(hex, alpha) {
+    const a = hexToRgb(hex);
+    return 'rgba(' + a[0] + ',' + a[1] + ',' + a[2] + ',' + alpha + ')';
+  }
+  const YOU_PALETTE = { c: '#f2c14e', hi: '#ffeaa6', lo: '#b26f14' };
+  function paletteFor(player) {
+    if (player === YOU) return YOU_PALETTE;
+    const c = castById(opponentId).color;
+    return { c: c, hi: mixHex(c, [255, 255, 255], 0.52), lo: mixHex(c, [0, 0, 0], 0.4) };
+  }
+
+  // ======================================================================
+  // Sound effects (pure WebAudio synthesis - no audio files)
+  // ======================================================================
+  const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let soundMuted = false;
+  try { soundMuted = localStorage.getItem('bouquet.muted') === '1'; } catch (e) {}
+  let audioCtx = null;
+  let noiseBuffer = null;
+
+  function ensureAudio() {
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch (e) { audioCtx = null; return null; }
+  }
+  function getNoiseBuffer(ctx) {
+    if (noiseBuffer && noiseBuffer.sampleRate === ctx.sampleRate) return noiseBuffer;
+    const len = Math.floor(ctx.sampleRate * 0.6);
+    noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return noiseBuffer;
+  }
+  function soundTone(opts) {
+    if (soundMuted) return;
+    const ctx = ensureAudio(); if (!ctx) return;
+    try {
+      const { freq, to = null, dur = 0.12, type = 'sine', vol = 0.18, dest = null, delay = 0 } = opts;
+      const t0 = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(Math.max(20, freq), t0);
+      if (to) osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + Math.min(0.02, dur * 0.25));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g); g.connect(dest || ctx.destination);
+      osc.start(t0); osc.stop(t0 + dur + 0.05);
+    } catch (e) {}
+  }
+  function soundNoise(opts) {
+    if (soundMuted) return;
+    const ctx = ensureAudio(); if (!ctx) return;
+    try {
+      const { dur = 0.1, vol = 0.2, freq = 1600, to = null, q = 0.8, type = 'bandpass', delay = 0 } = opts;
+      const t0 = ctx.currentTime + delay;
+      const src = ctx.createBufferSource();
+      src.buffer = getNoiseBuffer(ctx);
+      const f = ctx.createBiquadFilter();
+      f.type = type; f.Q.value = q;
+      f.frequency.setValueAtTime(Math.max(40, freq), t0);
+      if (to) f.frequency.exponentialRampToValueAtTime(Math.max(40, to), t0 + dur);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(f); f.connect(g); g.connect(ctx.destination);
+      src.start(t0); src.stop(t0 + dur + 0.05);
+    } catch (e) {}
+  }
+  // A disc dropping into the velvet board: soft airy slide, a woody "tok" and a tiny settle click.
+  function soundDiscDrop(row, player) {
+    const depth = (ROWS - 1 - row) / 5; // 0 at the bottom row .. 1 at the top row
+    const base = 168 - depth * 34 + (player === RIVAL ? 14 : 0);
+    soundTone({ freq: base + 34, to: base * 0.55, dur: 0.13, type: 'sine', vol: 0.24 });
+    soundNoise({ dur: 0.1, vol: 0.15, freq: 820 + depth * 520, to: 280, q: 0.9, type: 'bandpass' });
+    soundNoise({ dur: 0.03, vol: 0.08, freq: 2700, to: 1400, q: 1.2, type: 'highpass', delay: 0.06 });
+  }
+  function soundWin(youWon) {
+    if (youWon) {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => soundTone({ freq: f, dur: 0.3, type: 'triangle', vol: 0.16, delay: i * 0.12 }));
+      soundTone({ freq: 1046.5, dur: 0.55, type: 'sine', vol: 0.09, delay: 0.48 });
+      soundNoise({ dur: 0.5, vol: 0.06, freq: 2600, to: 5200, q: 0.7, type: 'bandpass', delay: 0.36 });
+    } else {
+      [392, 466.16, 587.33, 783.99].forEach((f, i) => soundTone({ freq: f, dur: 0.28, type: 'triangle', vol: 0.14, delay: i * 0.13 }));
+      soundTone({ freq: 783.99, dur: 0.5, type: 'sine', vol: 0.08, delay: 0.52 });
+    }
+  }
+  function soundDraw() {
+    [440, 523.25, 440, 523.25].forEach((f, i) => soundTone({ freq: f, dur: 0.2, type: 'sine', vol: 0.12, delay: i * 0.14 }));
+  }
+  function soundDenied() {
+    soundTone({ freq: 196, to: 150, dur: 0.11, type: 'square', vol: 0.06 });
+    soundTone({ freq: 160, to: 118, dur: 0.14, type: 'square', vol: 0.06, delay: 0.11 });
+  }
+  function soundTurnChime() {
+    soundTone({ freq: 880, dur: 0.09, type: 'sine', vol: 0.07 });
+    soundTone({ freq: 1174.66, dur: 0.14, type: 'sine', vol: 0.06, delay: 0.07 });
+  }
+  function soundClick() { soundTone({ freq: 620, to: 520, dur: 0.05, type: 'triangle', vol: 0.07 }); }
+  function updateSoundButton() {
+    const b = $('btn-sound');
+    if (!b) return;
+    b.textContent = soundMuted ? 'Sound: Off' : 'Sound: On';
+    b.setAttribute('aria-pressed', soundMuted ? 'true' : 'false');
+  }
+
+  // ======================================================================
+  // Scene backgrounds + win streaks / records (shared with Bouquet)
+  // ======================================================================
+  const BACKGROUNDS = [
+    { id: 'rainy-loft', name: 'Rainy Loft', file: 'Bouquet-backgrounds/rainy-loft.webp' },
+    { id: 'moonlit-conservatory', name: 'Moonlit Conservatory', file: 'Bouquet-backgrounds/moonlit-conservatory.webp' },
+    { id: 'fireside-cabin', name: 'Fireside Cabin', file: 'Bouquet-backgrounds/fireside-cabin.webp' },
+    { id: 'blossom-garden', name: 'Blossom Garden', file: 'Bouquet-backgrounds/blossom-garden.webp' },
+  ];
+  let selectedBackground = 'rainy-loft';
+  try {
+    const savedBg = localStorage.getItem('bouquet.background');
+    if (BACKGROUNDS.some((b) => b.id === savedBg)) selectedBackground = savedBg;
+  } catch (e) {}
+  function applyBackground(id) {
+    const bg = BACKGROUNDS.find((b) => b.id === id) || BACKGROUNDS[0];
+    selectedBackground = bg.id;
+    const layer = $('bg-layer');
+    if (layer) layer.style.backgroundImage = 'url("' + bg.file + '")';
+    try { localStorage.setItem('bouquet.background', bg.id); } catch (e) {}
+    const cur = $('bg-current');
+    if (cur) cur.textContent = bg.name;
+    const box = $('bg-picker');
+    if (box) for (const btn of box.querySelectorAll('.bg-btn')) btn.classList.toggle('active', btn.dataset.bg === bg.id);
+  }
+  function buildBgPicker() {
+    const box = $('bg-picker');
+    if (!box) return;
+    box.textContent = '';
+    for (const bg of BACKGROUNDS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'bg-btn' + (bg.id === selectedBackground ? ' active' : '');
+      b.dataset.bg = bg.id;
+      b.title = 'Background: ' + bg.name;
+      const th = document.createElement('span');
+      th.className = 'bg-thumb';
+      th.style.backgroundImage = 'url("' + bg.file + '")';
+      b.appendChild(th);
+      const nm = document.createElement('span');
+      nm.className = 'bg-name';
+      nm.textContent = bg.name;
+      b.appendChild(nm);
+      const tick = document.createElement('span');
+      tick.className = 'bg-tick';
+      b.appendChild(tick);
+      b.addEventListener('click', () => applyBackground(bg.id));
+      box.appendChild(b);
+    }
+  }
+
+  const RECORD_KEY = 'bouquet.records.v1';
+  let records = { players: {} };
+  function loadRecords() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(RECORD_KEY) || 'null');
+      if (raw && raw.players && typeof raw.players === 'object') records = { players: raw.players };
+    } catch (e) { records = { players: {} }; }
+  }
+  function saveRecords() {
+    try { localStorage.setItem(RECORD_KEY, JSON.stringify(records)); } catch (e) {}
+  }
+  function getRec(id) {
+    const r = records.players[id];
+    return {
+      wins: r && Number.isFinite(Number(r.wins)) ? Math.max(0, Number(r.wins)) : 0,
+      streak: r && Number.isFinite(Number(r.streak)) ? Math.max(0, Number(r.streak)) : 0,
+    };
+  }
+  function recordWin(id) {
+    for (const k of Object.keys(records.players)) {
+      if (k !== id && records.players[k]) records.players[k].streak = 0;
+    }
+    const cur = getRec(id);
+    records.players[id] = { wins: cur.wins + 1, streak: cur.streak + 1 };
+    saveRecords();
+    renderRecords();
+  }
+  function renderRecords() {
+    const box = $('records-list');
+    if (!box) return;
+    box.textContent = '';
+    const entries = [{ id: 'you', name: 'You', flower: 'star', color: '#f2c14e' }].concat(CAST.map((c) => ({ id: c.id, name: c.name, flower: c.flower, color: c.color })));
+    const winners = entries.map((e) => ({ e, rec: getRec(e.id) })).filter((x) => x.rec.wins > 0)
+      .sort((a, b) => (b.rec.streak - a.rec.streak) || (b.rec.wins - a.rec.wins));
+    if (!winners.length) {
+      const hint = document.createElement('div');
+      hint.className = 'records-empty';
+      hint.textContent = 'No wins yet — start a match and begin a streak!';
+      box.appendChild(hint);
+      return;
+    }
+    for (const w of winners) {
+      const row = document.createElement('div');
+      row.className = 'record-row' + (w.rec.streak > 0 ? ' hot' : '');
+      const av = document.createElement('span');
+      av.className = 'record-avatar';
+      av.appendChild(makeFlower(w.e.flower, 16, w.e.color));
+      const nm = document.createElement('span');
+      nm.className = 'record-name';
+      nm.textContent = w.e.name;
+      const st = document.createElement('span');
+      st.className = 'record-stats';
+      st.textContent = (w.rec.streak > 0 ? '🔥 ' + w.rec.streak + ' streak · ' : '') + w.rec.wins + (w.rec.wins === 1 ? ' win' : ' wins');
+      row.appendChild(av);
+      row.appendChild(nm);
+      row.appendChild(st);
+      box.appendChild(row);
+    }
+  }
+
+  // ======================================================================
+  // Rules core: win detection (all four directions, lowest/earliest line first)
+  // ======================================================================
+  function makeEmptyBoard() { return Array.from({ length: ROWS }, () => new Array(COLS).fill(EMPTY)); }
+  function cloneBoard(b) { return b.map((r) => r.slice()); }
+  function legalColumns(b) { const out = []; for (let c = 0; c < COLS; c++) if (b[0][c] === EMPTY) out.push(c); return out; }
+  function landingRow(b, c) { for (let r = ROWS - 1; r >= 0; r--) if (b[r][c] === EMPTY) return r; return -1; }
+  function isBoardFull(b) { for (let c = 0; c < COLS; c++) if (b[0][c] === EMPTY) return false; return true; }
+
+  // All 69 four-cell windows (flat index r*7+c); diag marks diagonals (used by showy evaluation).
+  const WINDOWS = (() => {
+    const list = [];
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c + 3 < COLS; c++) list.push({ i0: r * 7 + c, i1: r * 7 + c + 1, i2: r * 7 + c + 2, i3: r * 7 + c + 3, diag: false });
+    for (let c = 0; c < COLS; c++) for (let r = 0; r + 3 < ROWS; r++) list.push({ i0: r * 7 + c, i1: (r + 1) * 7 + c, i2: (r + 2) * 7 + c, i3: (r + 3) * 7 + c, diag: false });
+    for (let r = 0; r + 3 < ROWS; r++) for (let c = 0; c + 3 < COLS; c++) list.push({ i0: r * 7 + c, i1: (r + 1) * 7 + c + 1, i2: (r + 2) * 7 + c + 2, i3: (r + 3) * 7 + c + 3, diag: true });
+    for (let r = 0; r + 3 < ROWS; r++) for (let c = 3; c < COLS; c++) list.push({ i0: r * 7 + c, i1: (r + 1) * 7 + c - 1, i2: (r + 2) * 7 + c - 2, i3: (r + 3) * 7 + c - 3, diag: true });
+    return list;
+  })();
+
+  // Returns the winning four through (row,col) for player p, or null.
+  // If several lines pass through the cell, prefer the lowest one (largest average row), then the left-most.
+  function findWinThrough(b, row, col, p) {
+    let best = null, bestScore = -Infinity;
+    for (const [dr, dc] of DIRECTIONS) {
+      const cells = [[row, col]];
+      for (let s = -1; s <= 1; s += 2) {
+        let rr = row + dr * s, cc = col + dc * s;
+        while (rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS && b[rr][cc] === p) { cells.push([rr, cc]); rr += dr * s; cc += dc * s; }
+      }
+      if (cells.length < 4) continue;
+      cells.sort((a, z) => (a[0] - z[0]) || (a[1] - z[1]));
+      for (let i = 0; i + 4 <= cells.length; i++) {
+        const win = cells.slice(i, i + 4);
+        const avgRow = (win[0][0] + win[1][0] + win[2][0] + win[3][0]) / 4;
+        const minCol = Math.min(win[0][1], win[1][1], win[2][1], win[3][1]);
+        const sc = avgRow * 10 - minCol * 0.1;
+        if (sc > bestScore) { bestScore = sc; best = win.map((x) => [x[0], x[1]]); }
+      }
+    }
+    return best;
+  }
+
+  // Finds the lowest, earliest completed four anywhere on the board (used for loaded positions).
+  function scanWin(b) {
+    let best = null, bestScore = -Infinity;
+    for (let w = 0; w < WINDOWS.length; w++) {
+      const W = WINDOWS[w];
+      const idx = [W.i0, W.i1, W.i2, W.i3];
+      const line = idx.map((i) => [Math.floor(i / 7), i % 7]);
+      const v = b[line[0][0]][line[0][1]];
+      if (!v) continue;
+      if (b[line[1][0]][line[1][1]] !== v || b[line[2][0]][line[2][1]] !== v || b[line[3][0]][line[3][1]] !== v) continue;
+      const avgRow = (line[0][0] + line[1][0] + line[2][0] + line[3][0]) / 4;
+      const minCol = Math.min(line[0][1], line[1][1], line[2][1], line[3][1]);
+      const dirRank = W.diag ? 2 : (line[0][0] === line[1][0] ? 0 : 1);
+      const score = avgRow * 100 - minCol * 3 - dirRank * 0.05;
+      if (score > bestScore) { bestScore = score; best = { player: v, line: line.map((x) => [x[0], x[1]]) }; }
+    }
+    return best;
+  }
+
+  // Columns where player p would win immediately by dropping now.
+  function immediateWinningCols(b, p) {
+    const out = [];
+    for (let c = 0; c < COLS; c++) {
+      const r = landingRow(b, c);
+      if (r < 0) continue;
+      b[r][c] = p;
+      const w = findWinThrough(b, r, c, p);
+      b[r][c] = EMPTY;
+      if (w) out.push(c);
+    }
+    return out;
+  }
+
+  function describeLine(line) {
+    if (!line || line.length < 4) return 'four in a row';
+    const sameRow = line.every((x) => x[0] === line[0][0]);
+    const sameCol = line.every((x) => x[1] === line[0][1]);
+    return sameRow ? 'a horizontal four' : (sameCol ? 'a vertical four' : 'a diagonal four');
+  }
+
+  // ======================================================================
+  // AI rival: alpha-beta negamax + iterative deepening + time cap
+  // ======================================================================
+  const WIN_SCORE = 1000000, INF = 1e9;
+
+  function computeAiMove(board2d, oppId, me, foe) {
+    const cfg = castById(oppId).ai;
+    const t0 = performance.now();
+    const b = new Int8Array(42);
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) b[r * COLS + c] = board2d[r][c];
+    const heights = new Int8Array(COLS);
+    let filled = 0;
+    for (let c = 0; c < COLS; c++) { let h = 0; for (let r = ROWS - 1; r >= 0; r--) if (b[r * COLS + c] !== EMPTY) h++; heights[c] = h; filled += h; }
+    const legal = [];
+    for (let c = 0; c < COLS; c++) if (heights[c] < ROWS) legal.push(c);
+    if (!legal.length) return null;
+    const centreOrder = COL_ORDER.filter((c) => heights[c] < ROWS);
+    const finite = (x) => (typeof x === 'number' && isFinite(x)) ? x : 0;
+
+    function winAt(arr, row, col, p) {
+      let cnt = 1, rr, cc;
+      for (cc = col - 1; cc >= 0 && arr[row * 7 + cc] === p; cc--) cnt++;
+      for (cc = col + 1; cc < 7 && arr[row * 7 + cc] === p; cc++) cnt++;
+      if (cnt >= 4) return true;
+      cnt = 1;
+      for (rr = row - 1; rr >= 0 && arr[rr * 7 + col] === p; rr--) cnt++;
+      for (rr = row + 1; rr < 6 && arr[rr * 7 + col] === p; rr++) cnt++;
+      if (cnt >= 4) return true;
+      cnt = 1;
+      for (rr = row - 1, cc = col - 1; rr >= 0 && cc >= 0 && arr[rr * 7 + cc] === p; rr--, cc--) cnt++;
+      for (rr = row + 1, cc = col + 1; rr < 6 && cc < 7 && arr[rr * 7 + cc] === p; rr++, cc++) cnt++;
+      if (cnt >= 4) return true;
+      cnt = 1;
+      for (rr = row + 1, cc = col - 1; rr < 6 && cc >= 0 && arr[rr * 7 + cc] === p; rr++, cc--) cnt++;
+      for (rr = row - 1, cc = col + 1; rr >= 0 && cc < 7 && arr[rr * 7 + cc] === p; rr--, cc++) cnt++;
+      return cnt >= 4;
+    }
+
+    const ms = () => +(performance.now() - t0).toFixed(2);
+
+    // --- 1) immediate win: always taken (most central winning column first) ---
+    const myWins = [];
+    for (const c of legal) {
+      const r = 5 - heights[c]; b[r * 7 + c] = me;
+      if (winAt(b, r, c, me)) myWins.push(c);
+      b[r * 7 + c] = 0;
+    }
+    if (myWins.length) {
+      myWins.sort((a, z) => (Math.abs(a - 3) - Math.abs(z - 3)) || (a - z));
+      return { col: myWins[0], reason: 'win', depth: 1, score: WIN_SCORE, bestScore: WIN_SCORE, nodes: legal.length, ms: ms(), candidates: myWins.slice() };
+    }
+
+    // --- 2) immediate opponent threats: always blocked (searched among if there are several) ---
+    const foeWins = [];
+    for (const c of legal) {
+      const r = 5 - heights[c]; b[r * 7 + c] = foe;
+      if (winAt(b, r, c, foe)) foeWins.push(c);
+      b[r * 7 + c] = 0;
+    }
+    if (foeWins.length === 1) {
+      return { col: foeWins[0], reason: 'block', depth: 1, score: 0, bestScore: 0, nodes: legal.length, ms: ms(), candidates: foeWins.slice() };
+    }
+    let rootCols = centreOrder.slice();
+    let baseReason = 'search';
+    if (foeWins.length > 1) { rootCols = centreOrder.filter((c) => foeWins.indexOf(c) >= 0); baseReason = 'block'; }
+
+    // --- 3) iterative-deepening alpha-beta ---
+    let nodes = 0, aborted = false, stones = filled;
+    const deadline = t0 + cfg.timeCap;
+    const meW = cfg.w, defW = cfg.def, showy = cfg.showy ? 1.3 : 1.0, oddW = cfg.odd || 0, cw = cfg.centre, aw = cfg.adj, NW = WINDOWS.length;
+
+    function evalPos(side, oppThreats) {
+      const o = 3 - side;
+      let s = 0;
+      for (let w = 0; w < NW; w++) {
+        const W = WINDOWS[w];
+        const v0 = b[W.i0], v1 = b[W.i1], v2 = b[W.i2], v3 = b[W.i3];
+        let cs = 0, co = 0;
+        if (v0 === side) cs++; else if (v0 === o) co++;
+        if (v1 === side) cs++; else if (v1 === o) co++;
+        if (v2 === side) cs++; else if (v2 === o) co++;
+        if (v3 === side) cs++; else if (v3 === o) co++;
+        if (cs !== 0 && co !== 0) continue;
+        if (cs !== 0) s += meW[cs] * (W.diag ? showy : 1);
+        else if (co !== 0) s -= meW[co] * defW;
+      }
+      for (let c = 0; c < 7; c++) {
+        const h = heights[c]; if (h === 0) continue;
+        const colW = c === 3 ? cw : (c === 2 || c === 4 ? aw : (c === 1 || c === 5 ? 1 : 0));
+        if (colW === 0) continue;
+        for (let r = 5; r > 5 - h; r--) { const v = b[r * 7 + c]; if (v === side) s += colW; else if (v === o) s -= colW; }
+      }
+      if (oddW !== 0) {
+        // odd rows counted from the bottom: board rows 4, 2 and 0 (threat parity for Ren / Iris)
+        for (let c = 0; c < 7; c++) {
+          const h = heights[c];
+          if (h >= 1) { const v = b[4 * 7 + c]; if (v === side) s += oddW; else if (v === o) s -= oddW; }
+          if (h >= 3) { const v = b[2 * 7 + c]; if (v === side) s += oddW; else if (v === o) s -= oddW; }
+          if (h >= 5) { const v = b[c]; if (v === side) s += oddW; else if (v === o) s -= oddW; }
+        }
+      }
+      if (cfg.threats) s -= oppThreats * 18;
+      return s;
+    }
+
+    // Horizon check for threat-aware personas: an immediate win for the side to move counts as a win,
+    // and two opponent winning cells (a fork) counts as a loss.
+    function leafEval(side, ply) {
+      if (!cfg.threats) return evalPos(side, 0);
+      let mine = false;
+      for (let c = 0; c < 7; c++) {
+        const h = heights[c]; if (h >= 6) continue;
+        const r = 5 - h; b[r * 7 + c] = side;
+        if (winAt(b, r, c, side)) mine = true;
+        b[r * 7 + c] = 0;
+        if (mine) break;
+      }
+      if (mine) return WIN_SCORE - 80 - ply;
+      const o = 3 - side; let theirs = 0;
+      for (let c = 0; c < 7 && theirs < 2; c++) {
+        const h = heights[c]; if (h >= 6) continue;
+        const r = 5 - h; b[r * 7 + c] = o;
+        if (winAt(b, r, c, o)) theirs++;
+        b[r * 7 + c] = 0;
+      }
+      if (theirs >= 2) return -(WIN_SCORE - 80 - ply);
+      return evalPos(side, theirs);
+    }
+
+    function negamax(depth, alpha, beta, side, ply) {
+      nodes++;
+      if ((nodes & 511) === 0 && performance.now() > deadline) { aborted = true; return 0; }
+      if (aborted) return 0;
+      if (depth <= 0) return leafEval(side, ply);
+      let bestScore = -INF;
+      for (let i = 0; i < 7; i++) {
+        const c = COL_ORDER[i];
+        const h = heights[c]; if (h >= 6) continue;
+        const r = 5 - h, idx = r * 7 + c;
+        b[idx] = side; heights[c] = h + 1; stones++;
+        let sc;
+        if (winAt(b, r, c, side)) sc = WIN_SCORE - ply;
+        else if (stones === 42) sc = 0;
+        else sc = -negamax(depth - 1, -beta, -alpha, 3 - side, ply + 1);
+        b[idx] = 0; heights[c] = h; stones--;
+        if (aborted) return 0;
+        if (sc > bestScore) {
+          bestScore = sc;
+          if (sc > alpha) {
+            alpha = sc;
+            if (alpha >= beta) break;
+          }
+        }
+      }
+      return bestScore;
+    }
+
+    function searchRoot(depth, order) {
+      const scores = {};
+      let alpha = -INF, bestCol = order[0], bestScore = -INF;
+      const scored = [];
+      for (let k = 0; k < order.length; k++) {
+        const c = order[k];
+        const h = heights[c]; const r = 5 - h, idx = r * 7 + c;
+        b[idx] = me; heights[c] = h + 1; stones++;
+        let sc;
+        if (winAt(b, r, c, me)) sc = WIN_SCORE - 1;
+        else if (stones === 42) sc = 0;
+        else sc = -negamax(depth - 1, -INF, -alpha, foe, 1);
+        b[idx] = 0; heights[c] = h; stones--;
+        if (aborted) return null;
+        scores[c] = sc;
+        scored.push({ c: c, sc: sc });
+        if (sc > bestScore) { bestScore = sc; bestCol = c; }
+        if (sc > alpha) alpha = sc;
+      }
+      scored.sort((x, y) => (y.sc - x.sc) || (Math.abs(x.c - 3) - Math.abs(y.c - 3)));
+      return { scores: scores, bestCol: bestCol, bestScore: bestScore, order: scored.map((x) => x.c), depth: depth };
+    }
+
+    let completed = null;
+    let prevOrder = rootCols.slice();
+    for (let d = 1; d <= cfg.maxDepth; d++) {
+      if (completed && performance.now() > deadline - 10) break;
+      const res = searchRoot(d, prevOrder);
+      if (aborted || !res) break;
+      completed = res;
+      prevOrder = res.order;
+      if (Math.abs(res.bestScore) >= WIN_SCORE - 1000) break; // forced win or forced loss found
+      if (res.order.length <= 1) break;
+    }
+    if (!completed) {
+      return { col: rootCols[0], reason: 'fallback', depth: 0, score: 0, bestScore: 0, nodes: nodes, ms: ms(), candidates: rootCols.slice() };
+    }
+
+    // --- 4) persona flavour: gentle distraction / chaos among safe moves ---
+    function isUnsafe(c) {
+      const h = heights[c]; const r = 5 - h; b[r * 7 + c] = me; heights[c] = h + 1; stones++;
+      let unsafe = false;
+      if (!winAt(b, r, c, me)) {
+        for (let cc = 0; cc < 7 && !unsafe; cc++) {
+          const hh = heights[cc]; if (hh >= 6) continue;
+          const rr = 5 - hh; b[rr * 7 + cc] = foe;
+          if (winAt(b, rr, cc, foe)) unsafe = true;
+          b[rr * 7 + cc] = 0;
+        }
+      }
+      b[r * 7 + c] = 0; heights[c] = h; stones--;
+      return unsafe;
+    }
+    let chosen = completed.bestCol, reason = baseReason;
+    if (completed.order.length > 1) {
+      const safe = completed.order.filter((c) => !isUnsafe(c));
+      if (safe.length && cfg.errorRate > 0 && Math.random() < cfg.errorRate) {
+        const wts = safe.map((c) => c === 3 ? 4 : (c === 2 || c === 4 ? 3 : (c === 1 || c === 5 ? 2 : 1)));
+        let total = 0; for (const x of wts) total += x;
+        let roll = Math.random() * total, idx = 0;
+        for (let i = 0; i < safe.length; i++) { roll -= wts[i]; if (roll <= 0) { idx = i; break; } idx = i; }
+        chosen = safe[idx];
+        reason = baseReason === 'block' ? 'block' : 'distracted';
+      } else if (cfg.noise > 0) {
+        const cutoff = completed.bestScore - cfg.noise;
+        const near = completed.order.filter((c) => completed.scores[c] >= cutoff && (safe.length === 0 || safe.indexOf(c) >= 0));
+        if (near.length > 1) {
+          chosen = near[Math.floor(Math.random() * near.length)];
+          if (chosen !== completed.bestCol && baseReason !== 'block') reason = 'instinct';
+        }
+      }
+    }
+    return {
+      col: chosen, reason: reason, depth: completed.depth,
+      score: finite(completed.scores[chosen]), bestScore: finite(completed.bestScore),
+      nodes: nodes, ms: ms(), candidates: completed.order.slice(),
+    };
+  }
+
+  // ======================================================================
+  // DOM references + board construction
+  // ======================================================================
+  const dropRow = $('drop-row'), boardGrid = $('board-grid');
+  const cellEls = [], arrowEls = [];
+  function buildBoardDom() {
+    dropRow.textContent = ''; boardGrid.textContent = '';
+    for (let c = 0; c < COLS; c++) {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'drop-btn'; btn.dataset.col = String(c);
+      btn.title = 'Drop in column ' + (c + 1) + ' (key ' + (c + 1) + ')';
+      btn.setAttribute('aria-label', 'Drop a disc into column ' + (c + 1));
+      const arrow = document.createElement('span'); arrow.className = 'arrow'; arrow.textContent = '▼';
+      const num = document.createElement('span'); num.className = 'col-num'; num.textContent = String(c + 1);
+      btn.appendChild(arrow); btn.appendChild(num);
+      dropRow.appendChild(btn); arrowEls.push(btn);
+    }
+    for (let r = 0; r < ROWS; r++) {
+      cellEls[r] = [];
+      for (let c = 0; c < COLS; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell'; cell.dataset.row = String(r); cell.dataset.col = String(c);
+        cell.setAttribute('role', 'gridcell');
+        boardGrid.appendChild(cell); cellEls[r][c] = cell;
+      }
+    }
+  }
+
+  function makeDiscEl(player, opts) {
+    const prof = player === YOU ? YOU_PROFILE : castById(opponentId);
+    const pal = paletteFor(player);
+    const el = document.createElement('div');
+    el.className = 'disc' + (opts && opts.ghost ? ' ghost' : '');
+    el.style.setProperty('--c', pal.c); el.style.setProperty('--c-hi', pal.hi); el.style.setProperty('--c-lo', pal.lo);
+    el.dataset.player = player === YOU ? 'you' : 'rival';
+    el.appendChild(makeFlower(prof.flower, 100, player === YOU ? '#6a3d08' : '#fffaf0'));
+    return el;
+  }
+  function playerGlow(p) { return p === YOU ? 'rgba(246,196,83,.62)' : hexA(castById(opponentId).color, 0.72); }
+  function playerName(p) { return p === YOU ? 'You' : castById(opponentId).name; }
+
+  // ======================================================================
+  // Game state
+  // ======================================================================
+  let screen = 'setup';            // 'setup' | 'playing' | 'result'
+  let game = null;
+  let opponentId = 'lily';
+  let selectedRival = 'lily';
+  let starterPref = 'you';         // setup picker: 'you' | 'rival'
+  let lastOpponentId = 'lily';
+  let lastStarter = 'you';
+  let gameToken = 0;
+  let animLock = false;
+  let resultInfo = null;
+  let lastSpeech = null;
+  let hoverCol = null;
+  let ghostEl = null;
+  let panelRivalId = null;
+  let hintLock = false;
+  let aiTimer = null, resultTimer = null, hintTimer = null;
+  let timerIds = new Set();
+  const RESULT_DELAY = 900;
+  const stats = { games: 0, results: { you: 0, rival: 0, draw: 0 }, aiMoves: 0, lastAi: null };
+
+  function later(fn, ms) {
+    const id = setTimeout(() => { timerIds.delete(id); fn(); }, Math.max(0, ms || 0));
+    timerIds.add(id);
+    return id;
+  }
+  function cancelTimers() {
+    for (const id of timerIds) clearTimeout(id);
+    timerIds.clear();
+    aiTimer = null; resultTimer = null; hintTimer = null; hintLock = false;
+    const h = $('hint-line'); if (h) h.classList.remove('warn');
+  }
+  function isOver() { return !!(game && (game.winner || game.isDraw)); }
+  function canHumanPlay() { return screen === 'playing' && !!game && !game.winner && !game.isDraw && game.turn === YOU && !animLock && !game.thinking; }
+
+  // ======================================================================
+  // Speech
+  // ======================================================================
+/*__VOICE_ENGINE_START__*/
+  const Voice = (function () {
+    const GAME = 'petal-four';
+    const MAP = {"iris":{"Iris discs. Don’t worry, I’m only a little bit terrifying.":["petal-four__start__0__8b038c3f5c",3720],"Oh, Petal Four! I’m not very good at this, I promise":["petal-four__start__1__d073a55b9f",3600],"Iris blue, right there":["petal-four__drop__0__4896ad3f05",2120],"Let’s try this one.":["petal-four__drop__1__ac94843ca5",1400],"Hmm, that looks friendly, doesn’t it?":["petal-four__drop__2__b99f71bff3",2600],"Just a quiet little blue one.":["petal-four__drop__3__8d365dd592",1800],"Oops, did I want that column? Maybe.":["petal-four__drop__4__f60d9426e0",2560],"Three in a row? Oh, that just happened.":["petal-four__threat__0__28efacbd5f",2560],"You might want to look at the blue ones.":["petal-four__threat__1__5a24c6efa6",2120],"Two open lines? Oh no. Whatever will you do":["petal-four__fork__0__51970ce7f4",3720],"Pick a column, any column, I’ll take the other one.":["petal-four__fork__1__fd4df6905e",3200],"Blocked. How unlucky for you.":["petal-four__block__0__9ff749d881",2200],"Oh, were you saving that column? Too bad":["petal-four__block__1__e2d8b1bcb9",2800],"Not today. I’m awful, I know.":["petal-four__block__2__caef81a576",2800],"Four! Oh, did I win again? Sorry":["petal-four__win__0__db30043a89",3280],"A diagonal four? I really am terrible at this game.":["petal-four__win__1__855076eaf9",3600],"You beat me! Oh, that’s wonderful, genuinely. Rematch so I can be terrible again?":["petal-four__lose__0__08fad2f5d5",6120],"Four in a row! You earned it okay, one more.":["petal-four__lose__1__f0644a49a0",3400],"A draw? Nobody wins? Hmm, that’s new.":["petal-four__draw__0__2ab3cbb9df",3280],"A full board and no four, how diplomatic of us":["petal-four__draw__1__47e5cecb21",3000],"Four little discs in a neat little line":["petal-four__poem__0__25e92b4ffa",2560],"Oh, did those just fall into place?":["petal-four__poem__1__46d1ad9d41",2400],"How lucky. How very well planned":["petal-four__poem__2__1732052c00",2560],"I'll take the win You take your time.":["petal-four__poem__3__381a9c168b",2560],"Petal Four. I’ll try to be gentle, no promises":["petal-four__start__2__9a42763315",3720],"Oh, good. A game where I can sit very quietly and win.":["petal-four__start__3__24569f0cbd",4080],"A little blue one, just here":["petal-four__drop__5__f7b303c25b",1840],"I wonder what this column does.":["petal-four__drop__6__578a4df531",1920],"Iris, placed very innocently.":["petal-four__drop__7__732e4ca00c",2560],"This spot looked fun.":["petal-four__drop__8__b853885db9",1320],"Hmm, I meant to do that.":["petal-four__drop__9__f5b7f735bd",1520],"Right here. Nothing to worry about":["petal-four__drop__10__2f834286c5",2400],"Just a quiet little move.":["petal-four__drop__11__8ca62539e2",1680],"Three! Oh, I’m sure it was an accident":["petal-four__threat__2__c029a60fc0",2320],"You see it now, right? Good.":["petal-four__threat__3__b38f1c179a",2080],"Three in a row. How careless of me.":["petal-four__threat__4__8f2041aefa",2920],"Two lines? Oops, my hand slipped.":["petal-four__fork__2__b09aa43652",2520],"You can only block one Choose wisely.":["petal-four__fork__3__7930596701",2760],"Aww, blocked. Better luck next try":["petal-four__block__3__0957618439",3200],"I saw that coming from three moves away.":["petal-four__block__4__975c913162",2480],"Four! Oh no, how did that happen? Sorry":["petal-four__win__2__1e4d2a428d",3360],"I win! You were so close, too.":["petal-four__win__3__e9346d0c7a",2640],"Another line for me. I’m really the worst at this":["petal-four__win__4__d61a43c200",3200],"You won! Oh, that’s actually very sweet. Good game":["petal-four__lose__2__2934fd5658",3360],"A four for you? Well, I’ll just have to concentrate next time.":["petal-four__lose__3__dfd73b5219",3920],"You got me. I’m so proud, and slightly annoyed.":["petal-four__lose__4__a24e9536fd",3240],"A draw? Neither of us blinked.":["petal-four__draw__2__90f3b1efc9",2560],"No fours? How very fair. Same time next round?":["petal-four__draw__3__144e628546",4040]},"lily":{"Oh, lovely, a board game. I’m not very competitive, I promise.":["petal-four__start__0__a8f28c90e5",4480],"Yay, Petal Four! Go easy on me? …Maybe not too easy.":["petal-four__start__1__a6395ebb82",4080],"Here’s a little pink one.":["petal-four__drop__0__5616733348",1560],"This spot looks cosy.":["petal-four__drop__1__1789688057",1640],"Dropping in… gently.":["petal-four__drop__2__722ae5747b",1800],"I hope this is a good column.":["petal-four__drop__3__08bde5779a",1800],"There we go, your turn.":["petal-four__drop__4__6e2d08057e",1880],"Ooh, three in a row. I didn’t even plan that.":["petal-four__threat__0__44809a941c",3920],"Careful, I might actually have something here.":["petal-four__threat__1__740fb4d3e8",2520],"Wait, are those two lines? That’s a lot for me.":["petal-four__fork__0__17cc5a576f",3360],"I think I made a little trap, sorry!":["petal-four__fork__1__7f59af87bf",2480],"Oh! I should probably block that, huh?":["petal-four__block__0__212347b1f1",2440],"Sorry, I have to squeeze in right here.":["petal-four__block__1__afac7429e1",2360],"That line was looking a bit too golden.":["petal-four__block__2__3b63c45b87",2080],"Four! I won? I actually won. Good game.":["petal-four__win__0__e1e7c79612",3080],"Oh my goodness, a lily line. That was so fun.":["petal-four__win__1__2feb2bd989",3400],"Good game! You were wonderful, I’ll get you next round.":["petal-four__lose__0__f4f0928f25",3440],"Aww, four in a row already? Well played.":["petal-four__lose__1__854def84fa",2920],"You win. I had fun anyway, rematch?":["petal-four__lose__2__068af0bf49",2840],"A full board and nobody won? That’s kind of sweet, actually.":["petal-four__draw__0__8a5d9ac396",3760],"A draw! I think that means we’re both winners. Right?":["petal-four__draw__1__492476a9d6",3880],"Oh, Petal Four! I brought snacks for after, whoever wins.":["petal-four__start__2__cd04893651",3960],"A cosy little board. Let’s have fun, okay?":["petal-four__start__3__315f8ed85b",3000],"A soft pink one, just here.":["petal-four__drop__5__a0b302e38e",2080],"I like this column, it feels friendly.":["petal-four__drop__6__87f51caea6",2400],"Petal down! Oh, that sounded nice.":["petal-four__drop__7__62504ecd05",2480],"Tucked in right here.":["petal-four__drop__8__d5a10e4511",1760],"Little pink star, settling in.":["petal-four__drop__9__77c788813a",2040],"This one looks like a good home for it.":["petal-four__drop__10__e9b5af078a",2120],"Gently does it… there!":["petal-four__drop__11__cbd77f6c66",2320],"Oh! Three little lilies, I hope I’m doing this right.":["petal-four__threat__2__a7fafa86b7",3600],"Look, I nearly have a line… sorry in advance.":["petal-four__threat__3__f1769401e2",2960],"Three! That happened faster than I expected.":["petal-four__threat__4__35b7508761",2800],"Oh dear, two lines at once? I didn’t mean to be greedy.":["petal-four__fork__2__4a53e9743d",3200],"I think I have two chances now… please pick gently.":["petal-four__fork__3__de12ac1d91",3200],"Sorry! I really do need this spot.":["petal-four__block__3__b300ee0f40",2360],"I saw your line, I hope you don’t mind.":["petal-four__block__4__882d2109fe",2400],"Four! Oh, thank you for a lovely game.":["petal-four__win__2__b3dafbd8e1",2640],"A lily line! I’m so happy, good game everyone.":["petal-four__win__3__82474a4ed3",3320],"I won? Yay! Let’s play again sometime.":["petal-four__win__4__65ff884e1b",3360],"You got four! That was a really pretty line.":["petal-four__lose__3__b39efd2b00",3160],"Good game, I’m proud of you, truly.":["petal-four__lose__4__57a0235be9",2320],"A draw! I think that’s a lovely way to end.":["petal-four__draw__2__af9b4476c7",3160],"Nobody won? That’s okay, we both played well.":["petal-four__draw__3__15e68b8d62",3000]},"noah":{"…Clover discs. Steady.":["petal-four__start__0__0ddb25116e",2200],"…Good to sit across from you.":["petal-four__start__1__8d277e58c1",1960],"…Clover down.":["petal-four__drop__0__705de66272",1080],"…That’ll do.":["petal-four__drop__1__081e358ad9",920],"Steady.":["petal-four__drop__2__5433a97e1e",840],"…Column noted.":["petal-four__drop__3__583637e713",1480],"…Building.":["petal-four__drop__4__f9dbf00e2a",800],"…Three. You see it.":["petal-four__threat__0__c8d3cea95e",1640],"…Line going.":["petal-four__threat__1__1edd6e3391",1000],"…Two lanes. Pick one.":["petal-four__fork__0__b8a17ed3b6",2080],"…Both columns work for me.":["petal-four__fork__1__297360ecc9",2240],"…Saw it.":["petal-four__block__0__c1b5024d8a",1640],"…Not that column.":["petal-four__block__1__c1938d09da",1360],"…Blocked. Predictable.":["petal-four__block__2__df8bfe77cc",1640],"…Four. Quietly, as planned.":["petal-four__win__0__13fc86b2a2",2440],"…That’s the game. Good one.":["petal-four__win__1__6a8f686840",1840],"…You saw that before I did. Good game.":["petal-four__lose__0__f121044abf",2560],"…Four in a row. Well played.":["petal-four__lose__1__7096fc9021",2280],"…Full board. Neither of us cracked.":["petal-four__draw__0__83c4e24159",2440],"…Draw. Balanced.":["petal-four__draw__1__28387bb4a5",2000],"…Clover first. I’ll keep it simple.":["petal-four__start__2__b56af5bd38",2320],"…Board’s tidy. Let’s begin.":["petal-four__start__3__999b851496",2000],"…Column three.":["petal-four__drop__5__1ecdc06385",1680],"…Right here. Noted.":["petal-four__drop__6__32ca02ff74",1640],"…Placed.":["petal-four__drop__7__eb1aa06504",920],"…That’s the spot.":["petal-four__drop__8__4102e16b68",1000],"…Clover in.":["petal-four__drop__9__f8cd0ff20d",1120],"…Five down. Counting.":["petal-four__drop__10__dcf72e68ff",1760],"…Steady as it goes.":["petal-four__drop__11__84c751c9cd",1520],"…Three. Your turn to answer.":["petal-four__threat__2__5e4a2910b4",2440],"…I have a line. You’ve probably seen it.":["petal-four__threat__3__1925838d76",2960],"…Threat logged.":["petal-four__threat__4__0a11573458",1000],"…Two options. You can block one.":["petal-four__fork__2__100a6cad82",2560],"…Two lines. Pick your defense.":["petal-four__fork__3__9f57afb3de",2720],"…Blocked. Move on.":["petal-four__block__3__fcf444ddf6",1960],"…Read that two moves ago.":["petal-four__block__4__3feeb668a6",1600],"…Four. Clean finish.":["petal-four__win__2__9676c68d3a",1720],"…That’s the win. No surprises.":["petal-four__win__3__0aa88afb00",2360],"…Good game. The board added up.":["petal-four__win__4__b379d4902c",2720],"…You built it faster. Fair.":["petal-four__lose__2__086f3357ad",2200],"…I missed a step. Good game.":["petal-four__lose__3__cc22b4cc7f",2160],"…Four. You earned that one.":["petal-four__lose__4__e787db86c0",2120],"…Dead even. Nothing wasted.":["petal-four__draw__2__3834d34e9b",2240],"…No gap for either of us. Good draw.":["petal-four__draw__3__9a48e3d5d3",2720]},"oren":{"MARIGOLD! Orange you glad it’s game night?!":["petal-four__start__0__09a7799ee0",2920],"Petal Four! I’m gonna drop these SO fast.":["petal-four__start__1__7beab52fb6",3160],"BONK! Marigold incoming!":["petal-four__drop__0__e6da4683b5",2240],"YEET!":["petal-four__drop__1__6f1f56e713",1360],"Orange you gonna stop me?":["petal-four__drop__2__073cd9c6b8",1760],"Slam dunk! Wait, wrong game. Still counts!":["petal-four__drop__3__81e11bcef8",3320],"Sunshine in column… uh, that one!":["petal-four__drop__4__1345e29e21",2680],"THREE! Unofficial! Wait, wrong game again!":["petal-four__threat__0__b58d9b05c0",2800],"Look at that orange line! Do something about iiiit!":["petal-four__threat__1__0849e8e361",2880],"TWO WAYS TO WIN! I’m a genius! Or lucky! Probably both!":["petal-four__fork__0__bea46ebfea",5160],"Pick a column! You can’t stop the sunshine forever!":["petal-four__fork__1__3ddb8f6e66",3040],"BLOCKED! Ha! I saw your plan! …Eventually!":["petal-four__block__0__b19832e38f",3640],"NOPE! That column’s got a bouncer!":["petal-four__block__1__28c1842659",2400],"Denied! High five for me!":["petal-four__block__2__c800f325a7",2040],"WOOOO! FOUR IN A ROW! SNACKS FOR EVERYONE!":["petal-four__win__0__67af27417e",3920],"I WON! I mean, yeah, I totally meant to do that!":["petal-four__win__1__38c8c83e15",3960],"NOOOOO! …Wait, that was awesome. Again! Again! Again!":["petal-four__lose__0__1b9eff3d61",4160],"You got four! That was SO cool. I’m gonna beat you next time!":["petal-four__lose__1__57054c56a7",4240],"A DRAW?! Nobody wins?! What do we DO with all this excitement?!":["petal-four__draw__0__05295f171c",5200],"Full board, no four! We’re too evenly matched! Rematch! Rematch!":["petal-four__draw__1__904a979b4b",4720],"PETAL FOUR! I’ve been training mentally! Sort of!":["petal-four__start__2__13b4fc743a",3440],"Game night! Let’s make it LOUD!":["petal-four__start__3__3360adfd87",2360],"PLOP! Marigold in the house!":["petal-four__drop__5__9207f2d688",2400],"Here comes the sunshine!":["petal-four__drop__6__b84dc7c003",1560],"Boom! Dropped it!":["petal-four__drop__7__6ccb22de02",1760],"Orange you proud of me?!":["petal-four__drop__8__212597d65d",1840],"That column looked lonely!":["petal-four__drop__9__c3fec88b71",1880],"YEET! Wait, gentle… YEET!":["petal-four__drop__10__556f879070",2680],"Marigold, baby!":["petal-four__drop__11__1094df70de",1560],"THREE!! You seeing this?! I’m seeing this!":["petal-four__threat__2__1cf3c3693e",3440],"One more orange and it’s a party!":["petal-four__threat__3__2f24b3273e",2160],"Three in a row! I’m basically a genius!":["petal-four__threat__4__d9f654d04a",2600],"DOUBLE TROUBLE! Two lines! Ha!":["petal-four__fork__2__671715518f",2760],"You can’t block both! Wait… can you?":["petal-four__fork__3__1ab1328282",2560],"BLOCKED! Nope! Not today!":["petal-four__block__3__f41968c5c8",2440],"Hey! Hands off my line!":["petal-four__block__4__23a1593ec4",2240],"FOUR!! I DID IT! SNACKS ALL AROUND!":["petal-four__win__2__adf6c7035e",4000],"BOOM! Petal Four! Somebody high-five me!":["petal-four__win__3__f87fe5879a",3320],"I WON! That was SO cool! I mean— obviously!":["petal-four__win__4__259f0cee7e",3920],"NO WAY! That was awesome though! Again!":["petal-four__lose__2__42fc2ea4f0",3000],"You got four! Teach me that one!":["petal-four__lose__3__1e40ba0869",2440],"Dang! GG! I want a rematch immediately!":["petal-four__lose__4__8db584d9cc",3480],"A TIE?! We’re both winners then! Snacks twice!":["petal-four__draw__2__1138a27b7d",3640],"NOBODY won?! That was still SO FUN!":["petal-four__draw__3__a5479f6fcc",3040]},"ren":{"Lotus green. Let’s breathe, and begin.":["petal-four__start__0__dd6e50f18a",3000],"Quiet board. Good place to think.":["petal-four__start__1__b5461ded74",2040],"Lotus settles here.":["petal-four__drop__0__48a78dfc54",1360],"A stone in still water.":["petal-four__drop__1__0aa4d7941b",1600],"This will do nicely.":["petal-four__drop__2__0c190a3c30",1360],"Breathe. Drop.":["petal-four__drop__3__83fa43eeff",1480],"Patience, placed.":["petal-four__drop__4__00c00cbfa3",1440],"Three. The water is rising.":["petal-four__threat__0__0f0c1b410e",2280],"A quiet threat, notice it when you can.":["petal-four__threat__1__4c73faf58b",2600],"Two doors. Breathe, and choose.":["petal-four__fork__0__e484863f69",3080],"The board tilts my way now.":["petal-four__fork__1__173e423e7c",1880],"No. Balance returns.":["petal-four__block__0__d1596742b3",1960],"I saw that ripple.":["petal-four__block__1__10d4984f2c",1440],"Blocked. Still water.":["petal-four__block__2__aac0b4fb42",1960],"Four. The river finds its way.":["petal-four__win__0__437f831a0f",2800],"That is the game. Good match.":["petal-four__win__1__8eb5368a16",2000],"The stiller mind today. Good game.":["petal-four__lose__0__a224c6c235",2680],"Four. I bow to your patience.":["petal-four__lose__1__a9821311aa",2360],"Neither river overflowed. A fine draw.":["petal-four__draw__0__d68012a464",2880],"Balance, to the very end.":["petal-four__draw__1__28926872bb",2360],"Before we begin, is everyone a little less heavy?":["petal-four__start__2__ef53028c18",2760],"Ren. Let’s keep the table calm.":["petal-four__start__3__f3d649af96",2480],"Placed.":["petal-four__drop__5__b9fa854f2b",760],"The stone settles.":["petal-four__drop__6__9e946380bb",1240],"Here, where it’s quiet.":["petal-four__drop__7__b60702cf41",1880],"A small move.":["petal-four__drop__8__c672e096e7",1280],"The river shifts.":["petal-four__drop__9__27f9f2028e",1480],"Right here. Breathe.":["petal-four__drop__10__01434f0693",1560],"Lotus finds its spot.":["petal-four__drop__11__4319546de2",1560],"Three. The river gathers.":["petal-four__threat__2__6ac7fd54ce",2000],"A line is forming. Do not rush.":["petal-four__threat__3__58d98b9603",2240],"The board is speaking, listen.":["petal-four__threat__4__482a948b2b",2000],"Two paths. Both lead through me.":["petal-four__fork__2__767b1c82f3",2280],"The current splits. Choose carefully.":["petal-four__fork__3__95dcd1285c",2400],"No. That path is closed.":["petal-four__block__3__c6e230d072",2200],"I felt that move before you made it.":["petal-four__block__4__77823af334",1920],"Four. The current carries me home.":["petal-four__win__2__cd9e16a956",2240],"The line completes. Good game.":["petal-four__win__3__dea32aa486",2000],"That’s it. Rest easy.":["petal-four__win__4__db6bd96cbe",1760],"Your line found its way. Good game.":["petal-four__lose__2__9881d114a8",2560],"The better flow won today.":["petal-four__lose__3__0c3eea9a78",1600],"Four. I’ll breathe, and return.":["petal-four__lose__4__8f7d7b2080",2480],"A full board and still water. Fine.":["petal-four__draw__2__ee4854fed1",2560],"No winner. The balance holds.":["petal-four__draw__3__fdc3c9c703",2320]},"violet":{"Violet discs. Try to keep up with the choreography.":["petal-four__start__0__d55b047f08",3640],"A board game! Finally, a stage worthy of me.":["petal-four__start__1__dbc24f9fb1",3400],"A violet, placed with flair.":["petal-four__drop__0__2786263df1",2360],"Watch the purple rain.":["petal-four__drop__1__5ccba35a1c",1600],"Perfectly dramatic.":["petal-four__drop__2__2b4f739dd1",1640],"The crowd gasps, or should.":["petal-four__drop__3__581740fa53",2240],"Another jewel for my masterpiece.":["petal-four__drop__4__02d6499d6f",2440],"Three in a row! Somebody call the critics!":["petal-four__threat__0__b7851099dc",2600],"Do you see it? I’m building a showstopper.":["petal-four__threat__1__a2f9839f67",2760],"Two ways to win! A true finale, you can only stop one!":["petal-four__fork__0__dd92d0600f",4480],"Curtain call. Pick a tragedy.":["petal-four__fork__1__d45f3de756",2480],"Blocked! I’m not letting you steal my spotlight.":["petal-four__block__0__adf079e93a",3040],"Denied. The purple stays centre stage.":["petal-four__block__1__f49f08b329",3120],"Oh no you don’t, that line was mine.":["petal-four__block__2__4ceaaf799d",2920],"FOUR! A masterpiece! You may applaud.":["petal-four__win__0__6dbfae22e2",3160],"Victory, and honestly, the diagonal made it art.":["petal-four__win__1__5dfb7defd5",3760],"You win? …Fine. It was a supporting role. I’ll take the lead next round.":["petal-four__lose__0__6be4925133",4640],"Beaten at my own stage? Ugh, bravo. Rematch!":["petal-four__lose__1__4574e70109",4240],"A draw?! A full board and no winner? That’s not drama, that’s an intermission.":["petal-four__draw__0__a934d7ea07",5440],"No winner? The audience deserves a finale. Again!":["petal-four__draw__1__2d82718d87",4200],"Petal Four? Oh, finally, a stage with seats!":["petal-four__start__2__b752a9ab0a",3760],"Clear the runway. Violet is playing.":["petal-four__start__3__5aec114860",2560],"A touch of violet, perfection.":["petal-four__drop__5__6c8716c24d",2360],"Another jewel for the crown.":["petal-four__drop__6__74759fcd42",2000],"Watch the purple fall.":["petal-four__drop__7__ac6b5a435c",1640],"Placed with absolute flair.":["petal-four__drop__8__8a2167022e",2360],"The audience gasps, I can hear them.":["petal-four__drop__9__8155f47570",2480],"This column is now mine.":["petal-four__drop__10__219b357389",1760],"A star lands right here.":["petal-four__drop__11__2cbb89098b",2240],"Three! The finale is approaching!":["petal-four__threat__2__2933a189b8",2440],"Can you hear it? That’s the sound of a coming four.":["petal-four__threat__3__5180b8c6ba",3400],"One more and the curtain falls!":["petal-four__threat__4__838a09ad9d",2000],"Two finales at once! How deliciously unfair.":["petal-four__fork__2__34e0af506b",3640],"You may bow out now, or choose which tragedy to block.":["petal-four__fork__3__505ccb591a",3400],"Denied! That line had my name on it.":["petal-four__block__3__ccf2ee4b6b",3080],"Not your scene, stay in the chorus.":["petal-four__block__4__46ce80c379",2680],"FOUR! A standing ovation, please, no autographs.":["petal-four__win__2__066cd4a193",4360],"Magnificent! Even I’m moved by my own performance.":["petal-four__win__3__797f9b98a0",3640],"Victory! The critics will never recover.":["petal-four__win__4__ac0765e009",3000],"Fine! A stunning performance from you, I expect an encore.":["petal-four__lose__2__d14f479662",3760],"Ugh, outshone. This is why I need my own stage.":["petal-four__lose__3__6f6180bab4",3960],"You got four? Hmph. Well played, I suppose, my dear.":["petal-four__lose__4__f18bfbee1b",4440],"No winner? What a cliffhanger, I demand a second act!":["petal-four__draw__2__313746ca20",3960],"A draw? The audience deserves a finale, again!":["petal-four__draw__3__4592f69a4b",3480]}};
+    const clean = (s) => String(s == null ? '' : s)
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
+      .replace(/~/g, '')
+      .replace(/\s+—\s+/g, ', ')
+      .replace(/\s+-\s+/g, ', ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    let enabled = true; try { enabled = localStorage.getItem('lily.voice') !== '0'; } catch (e) {}
+    const queue = []; let active = null; let gen = 0;
+    function spk(id) { const c = String(id == null ? '' : id).toLowerCase(); return c === 'host' ? 'assistant' : c; }
+    function lookup(id, text) {
+      const m = MAP[spk(id)]; if (!m) return null;
+      return m[clean(text)] || null;
+    }
+    function estMs(text) { return Math.max(1300, Math.min(5200, 700 + clean(text).length * 45)); }
+    function updateBtn() {
+      const b = document.getElementById('btn-voice'); if (!b) return;
+      b.textContent = enabled ? 'Voice: On' : 'Voice: Off';
+      b.setAttribute('aria-pressed', enabled ? 'false' : 'true');
+      b.title = 'Toggle character voices (saved for every game)';
+    }
+    function initBtn() {
+      const b = document.getElementById('btn-voice'); if (!b || b.dataset.wired) return; b.dataset.wired = '1';
+      updateBtn();
+      b.addEventListener('click', () => {
+        enabled = !enabled; try { localStorage.setItem('lily.voice', enabled ? '1' : '0'); } catch (e) {}
+        updateBtn();
+        if (!enabled && active) {
+          const a = active; a.finished = true; clearTimeout(a.timer);
+          try { if (a.audio) a.audio.pause(); } catch (e) {}
+          active = null; const g = gen;
+          setTimeout(() => { if (g === gen) pump(); }, 60);
+        }
+      });
+    }
+    function pump() {
+      if (active || !queue.length) return;
+      const it = queue.shift(); const myGen = gen; active = it;
+      try { it.show(); } catch (e) { console.error('voice show error', e); }
+      const hit = enabled ? lookup(it.id, it.text) : null;
+      const est = it.hold || estMs(it.text);
+      const dur = hit ? Math.max(400, hit[1] || est) : est;
+      it.endsAt = Date.now() + dur;
+      let done = false;
+      const finish = (delay) => {
+        if (done || myGen !== gen || it.finished) return; done = true; it.finished = true; clearTimeout(it.timer);
+        if (it.audio) { try { it.audio.onended = null; it.audio.onerror = null; it.audio.pause(); } catch (e) {} }
+        active = null;
+        setTimeout(() => { if (myGen === gen) pump(); }, delay == null ? 140 : delay);
+      };
+      const holdRest = () => { const left = Math.max(0, it.endsAt - Date.now()); it.timer = setTimeout(() => finish(140), left); };
+      if (hit) {
+        try {
+          const a = new Audio('voiceclips/' + spk(it.id) + '/' + GAME + '/' + hit[0] + '.ogg');
+          it.audio = a; a.preload = 'auto';
+          a.addEventListener('ended', () => finish(140));
+          a.addEventListener('error', holdRest);
+          const pr = a.play();
+          if (pr && pr.catch) pr.catch(holdRest);
+          it.timer = setTimeout(() => finish(0), dur + 5000);
+        } catch (e) { holdRest(); }
+      } else {
+        it.timer = setTimeout(() => finish(140), est);
+      }
+    }
+    // One speaker at a time: lines are queued (bubble + clip together). A speaker's not-yet-started line is replaced by their newer line, so a fast game never talks over itself.
+    function say(id, text, show, hold) {
+      if (!text || spk(id) === 'you') return;   // the player never speaks: no "You" bubbles/queued holds
+      for (let i = queue.length - 1; i >= 0; i--) if (queue[i].id === id) queue.splice(i, 1);
+      queue.push({ id: id, text: text, show: show || function () {}, hold: hold || 0 });
+      while (queue.length > 4) queue.shift();
+      pump();
+    }
+    function clear() {
+      gen++; queue.length = 0;
+      if (active) { const a = active; a.finished = true; clearTimeout(a.timer); try { if (a.audio) a.audio.pause(); } catch (e) {} active = null; }
+    }
+    function remainingMs() {
+      let ms = 0;
+      if (active) ms += Math.max(0, active.endsAt - Date.now());
+      for (let i = 0; i < queue.length; i++) ms += (queue[i].hold || estMs(queue[i].text));
+      return ms;
+    }
+    // How long an AI should hold its horses so it does not talk over the line(s) still playing (caps the wait so the game never stalls).
+    function pace(cap) { const c = cap == null ? 4000 : cap; return Math.min(c, Math.round(remainingMs())); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initBtn); else initBtn();
+    return { say: say, clear: clear, remainingMs: remainingMs, pace: pace, speaking: function () { return !!active; }, pending: function () { return queue.length; }, clean: clean, lookup: lookup };
+  })();
+  /*__VOICE_ENGINE_END__*/
+/*__POEM_EASTER_EGG_START__*/
+  (function () {
+    var POET = 'iris', LINES = ["Four little discs in a neat little line~", "Oh, did those just fall into place?", "How lucky. How very well planned~", "I'll take the win~ You take your time."], busy = false, clicks = [];
+    function next(i) {
+      if (i >= LINES.length) { busy = false; return; }
+      say(POET, LINES[i]);
+      var wait = function () {
+        if (Voice.speaking() || Voice.pending() > 0) { setTimeout(wait, 170); return; }
+        setTimeout(function () { next(i + 1); }, 320);
+      };
+      setTimeout(wait, 200);
+    }
+    function recite() { if (busy) return false; busy = true; next(0); return true; }
+    function wire() {
+      var el = document.querySelector('#topbar .brand h1') || document.querySelector('#topbar .brand');
+      if (!el) return;
+      el.addEventListener('click', function () {
+        var now = Date.now(); clicks.push(now); clicks = clicks.filter(function (t) { return now - t < 2800; });
+        if (clicks.length >= 5) { clicks = []; recite(); }
+      });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+    window.__poemEgg = { poet: POET, recite: recite, lines: LINES.slice(), busy: function () { return busy; } };
+  })();
+  /*__POEM_EASTER_EGG_END__*/
+function sayNow(id, text) {
+    if (!text) return;
+    lastSpeech = { id: id, text: text };
+    renderSpeech();
+  }
+  function say(id, text) {
+    Voice.say(id, text, function () { sayNow(id, text); });
+  }
+  function renderSpeech() {
+    const box = $('speech');
+    if (!lastSpeech) { box.classList.add('hidden'); return; }
+    const p = profileById(lastSpeech.id);
+    box.classList.remove('hidden');
+    const av = $('speech-avatar'); av.textContent = ''; av.appendChild(makeFlower(p.flower, 22, p.color));
+    const nm = $('speech-name'); nm.textContent = p.name; nm.style.color = p.id === 'you' ? '#f6c453' : mixHex(p.color, [255, 255, 255], 0.32);
+    $('speech-text').textContent = lastSpeech.text;
+    box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
+  }
+
+  // ======================================================================
+  // Rendering: board, hover/ghost, panels, turn bar, hint
+  // ======================================================================
+  function renderAll() {
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const cell = cellEls[r][c];
+      cell.textContent = '';
+      cell.classList.remove('win-cell', 'col-hot', 'col-shake', 'dropping');
+    }
+    ghostEl = null;
+    document.body.classList.remove('game-over', 'has-winner');
+    if (game) {
+      const winSet = new Set((game.winLine || []).map((x) => x[0] + ',' + x[1]));
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        const v = game.board[r][c];
+        if (!v) continue;
+        const cell = cellEls[r][c];
+        const disc = makeDiscEl(v);
+        if (winSet.has(r + ',' + c)) { cell.classList.add('win-cell'); disc.classList.add('win'); }
+        cell.appendChild(disc);
+      }
+      if (game.winner) document.body.classList.add('game-over', 'has-winner');
+      else if (game.isDraw) document.body.classList.add('game-over');
+    }
+    renderSpeech();
+    updateUI();
+  }
+
+  function placeDiscDom(row, col, player, animate) {
+    const cell = cellEls[row][col];
+    cell.textContent = '';
+    const disc = makeDiscEl(player);
+    cell.appendChild(disc);
+    if (animate && !REDUCED_MOTION) {
+      const dist = Math.max(0, cell.offsetTop - cellEls[0][col].offsetTop);
+      const dur = Math.round(Math.min(460, Math.max(140, 140 + dist * 0.8)));
+      disc.style.setProperty('--fall', (-dist) + 'px');
+      disc.style.setProperty('--dur', dur + 'ms');
+      cell.classList.add('dropping');
+      disc.classList.add('falling');
+      later(() => { disc.classList.remove('falling'); cell.classList.remove('dropping'); }, dur + 40);
+      return dur;
+    }
+    return 0;
+  }
+
+  function markWinCells(line) {
+    for (const [r, c] of line) {
+      const cell = cellEls[r][c];
+      cell.classList.add('win-cell');
+      const d = cell.querySelector('.disc'); if (d) d.classList.add('win');
+    }
+    document.body.classList.add('game-over', 'has-winner');
+  }
+
+  function renderArrows() {
+    for (let c = 0; c < COLS; c++) {
+      const btn = arrowEls[c];
+      const full = !game || game.board[0][c] !== EMPTY;
+      btn.classList.toggle('full', full);
+      btn.setAttribute('aria-disabled', full ? 'true' : 'false');
+      btn.title = full ? ('Column ' + (c + 1) + ' is full') : ('Drop in column ' + (c + 1) + ' (key ' + (c + 1) + ')');
+    }
+  }
+
+  function refreshHover() {
+    if (ghostEl) { ghostEl.remove(); ghostEl = null; }
+    for (const a of arrowEls) a.classList.remove('hot');
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) cellEls[r][c].classList.remove('col-hot');
+    if (hoverCol == null || !game) return;
+    const c = hoverCol;
+    if (game.board[0][c] !== EMPTY) return;
+    arrowEls[c].classList.add('hot');
+    if (!canHumanPlay()) return;
+    boardGrid.style.setProperty('--glow', playerGlow(YOU));
+    for (let r = 0; r < ROWS; r++) cellEls[r][c].classList.add('col-hot');
+    const lr = landingRow(game.board, c);
+    if (lr >= 0) { ghostEl = makeDiscEl(YOU, { ghost: true }); cellEls[lr][c].appendChild(ghostEl); }
+  }
+
+  function defaultHint() {
+    const opp = castById(opponentId);
+    if (screen === 'setup' || !game) return 'Pick a rival and a room, then start the match.';
+    if (game.winner === YOU) return 'Four connected — the winning line is glowing.';
+    if (game.winner === RIVAL) return game.resigned ? 'You resigned — ' + opp.name + ' takes the win.' : opp.name + ' connected four. Rematch?';
+    if (game.isDraw) return 'Full board, no four in a row — a draw.';
+    if (game.turn === YOU) return animLock ? 'Dropping your star…' : 'Pick a column — click a ▼, the board, or press 1–7.';
+    return game.thinking ? 'Watching ' + opp.name + ' think…' : opp.name + ' is up next.';
+  }
+  function flashHint(text, ms) {
+    hintLock = true;
+    const el = $('hint-line'); el.textContent = text; el.classList.add('warn');
+    if (hintTimer) { clearTimeout(hintTimer); timerIds.delete(hintTimer); hintTimer = null; }
+    hintTimer = later(() => { hintTimer = null; hintLock = false; el.classList.remove('warn'); el.textContent = defaultHint(); }, ms || 1700);
+  }
+
+  function updateTurnBar() {
+    const pill = $('turn-pill'), ind = $('turn-indicator'), av = $('turn-avatar');
+    const opp = castById(opponentId);
+    $('move-counter').textContent = 'Moves: ' + (game ? game.moves : 0);
+    $('starter-pill').textContent = game ? (game.starter === 'you' ? 'You started' : opp.name + ' started') : 'Setup';
+    let who = 'you', text = 'Pick a rival to begin';
+    if (game) {
+      if (game.winner === YOU) { who = 'you'; text = 'You win!'; }
+      else if (game.winner === RIVAL) { who = 'rival'; text = opp.name + ' wins!'; }
+      else if (game.isDraw) { who = 'none'; text = 'It’s a draw!'; }
+      else if (game.turn === YOU) { who = 'you'; text = 'Your turn'; }
+      else { who = 'rival'; text = (game.thinking || animLock) ? opp.name + ' is thinking…' : opp.name + '’s turn'; }
+    }
+    ind.textContent = text;
+    av.textContent = '';
+    if (who === 'you') av.appendChild(makeFlower('star', 20, '#f2c14e'));
+    else if (who === 'rival') av.appendChild(makeFlower(opp.flower, 20, mixHex(opp.color, [255, 255, 255], 0.3)));
+    else av.appendChild(makeFlower('bouquet', 20));
+    pill.dataset.who = who;
+    pill.style.borderColor = who === 'you' ? 'rgba(246,196,83,.72)' : who === 'rival' ? hexA(opp.color, 0.85) : 'rgba(255,255,255,.25)';
+    pill.style.boxShadow = who === 'you' ? '0 0 0 2px rgba(246,196,83,.16), 0 0 18px rgba(246,196,83,.24)'
+      : who === 'rival' ? '0 0 0 2px ' + hexA(opp.color, 0.14) + ', 0 0 18px ' + hexA(opp.color, 0.3) : 'none';
+    const hl = $('hint-line');
+    if (!hintLock) { hl.classList.remove('warn'); hl.textContent = defaultHint(); }
+  }
+
+  function fillStats(el, rec) {
+    el.textContent = '';
+    if (rec.wins > 0) {
+      if (rec.streak > 0) {
+        const s = document.createElement('span'); s.className = 'pill hot'; s.textContent = '🔥 ' + rec.streak + ' streak'; el.appendChild(s);
+      }
+      const w = document.createElement('span'); w.className = 'pill'; w.textContent = rec.wins + (rec.wins === 1 ? ' win' : ' wins'); el.appendChild(w);
+    } else {
+      const w = document.createElement('span'); w.className = 'pill'; w.textContent = 'No wins yet'; el.appendChild(w);
+    }
+  }
+
+  function updatePanels() {
+    const opp = castById(opponentId);
+    if (panelRivalId !== opponentId) {
+      panelRivalId = opponentId;
+      const pr = $('rival-disc'); pr.textContent = ''; pr.appendChild(makeDiscEl(RIVAL));
+      $('rival-name').textContent = opp.name;
+      $('rival-tag').textContent = opp.tag;
+      $('rival-desc').textContent = opp.desc;
+      const panelR = $('panel-rival');
+      panelR.style.setProperty('--pc', opp.color);
+      panelR.style.setProperty('--pcs', hexA(opp.color, 0.34));
+      panelR.style.setProperty('--pc-soft', mixHex(opp.color, [255, 255, 255], 0.48));
+    }
+    if (!$('you-disc').firstChild) $('you-disc').appendChild(makeDiscEl(YOU));
+    fillStats($('you-stats'), getRec('you'));
+    fillStats($('rival-stats'), getRec(opponentId));
+    const active = screen === 'playing' && game && !game.winner && !game.isDraw;
+    const youTurn = active && game.turn === YOU;
+    const rivalTurn = active && game.turn === RIVAL;
+    $('panel-you').classList.toggle('active', !!(youTurn || (game && game.winner === YOU)));
+    $('panel-rival').classList.toggle('active', !!(rivalTurn || (game && game.winner === RIVAL)));
+    $('you-state').textContent = !game ? 'Ready when you are.'
+      : game.winner === YOU ? 'Winner! ✨'
+      : game.winner === RIVAL ? (game.resigned ? 'You resigned — good game.' : 'Good game.')
+      : game.isDraw ? 'Dead even.'
+      : youTurn ? (animLock ? 'Dropping your star…' : 'Your move — drop a gold star.')
+      : 'Waiting for ' + opp.name + '…';
+    $('rival-state').textContent = !game ? 'Waiting at the table.'
+      : game.winner === RIVAL ? 'Winner! 🏆'
+      : game.winner === YOU ? 'Good game.'
+      : game.isDraw ? 'Dead even.'
+      : rivalTurn ? (game.thinking || animLock ? 'thinking…' : 'Hmm…')
+      : (animLock ? 'Watching the drop…' : 'Watching your move.');
+  }
+
+  function updateActions() {
+    const live = screen === 'playing' && !!game && !game.winner && !game.isDraw;
+    $('btn-resign').disabled = !live;
+  }
+
+  function updateUI() {
+    renderArrows();
+    updateTurnBar();
+    updatePanels();
+    updateActions();
+    refreshHover();
+  }
+
+  // ======================================================================
+  // Game flow
+  // ======================================================================
+  function syncStartPicker() {
+    const box = $('rival-picker');
+    if (box) for (const b of box.querySelectorAll('.cast-btn')) {
+      const on = b.dataset.rival === selectedRival;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    const c = castById(selectedRival);
+    const rc = $('rival-current'); if (rc) rc.textContent = c.name + ' · ' + c.tag;
+    const fr = $('first-rival-label'); if (fr) fr.textContent = c.name + ' goes first';
+    const fc = $('first-current'); if (fc) fc.textContent = starterPref === 'rival' ? c.name + ' opens' : 'You open';
+    for (const b of document.querySelectorAll('#first-picker .opt-btn')) b.classList.toggle('active', b.dataset.first === starterPref);
+  }
+
+  function setRival(id) {
+    if (!CAST.some((c) => c.id === id)) return;
+    selectedRival = id;
+    if (screen === 'setup') opponentId = id;
+    syncStartPicker();
+    updateUI();
+  }
+  function setFirst(pref) {
+    starterPref = pref === 'rival' ? 'rival' : 'you';
+    syncStartPicker();
+  }
+
+  function buildRivalPicker() {
+    const box = $('rival-picker');
+    box.textContent = '';
+    for (const c of CAST) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'cast-btn'; b.dataset.rival = c.id;
+      const av = document.createElement('span'); av.className = 'avatar'; av.appendChild(makeFlower(c.flower, 22, c.color));
+      const meta = document.createElement('div'); meta.className = 'cmeta';
+      const nm = document.createElement('div'); nm.className = 'cname'; nm.textContent = c.name;
+      const ds = document.createElement('div'); ds.className = 'cdesc'; ds.textContent = c.blurb;
+      meta.appendChild(nm); meta.appendChild(ds);
+      const tick = document.createElement('span'); tick.className = 'tick';
+      b.appendChild(av); b.appendChild(meta); b.appendChild(tick);
+      b.addEventListener('click', () => { soundClick(); setRival(c.id); });
+      box.appendChild(b);
+    }
+  }
+
+  function beginGame(oppId, starter, mode) {
+    cancelTimers();
+    gameToken++;
+    const opp = castById(oppId);
+    opponentId = opp.id; selectedRival = opp.id; lastOpponentId = opp.id; lastStarter = starter === 'rival' ? 'rival' : 'you';
+    game = {
+      board: makeEmptyBoard(), turn: lastStarter === 'rival' ? RIVAL : YOU,
+      winner: null, winLine: [], isDraw: false, moves: 0, thinking: false,
+      history: [], starter: lastStarter, lastAi: null, resigned: false,
+    };
+    screen = 'playing'; resultInfo = null; lastSpeech = null; Voice.clear(); animLock = false; hoverCol = null; ghostEl = null;
+    stats.games++;
+    $('start-screen').classList.add('hidden');
+    $('result-modal').classList.add('hidden');
+    $('help-modal').classList.add('hidden');
+    syncStartPicker();
+    renderAll();
+    say(opp.id, lineFor(opp.id, 'start'));
+    const token = gameToken;
+    if (lastStarter === 'rival') scheduleAiTurn(token, 0);
+    else soundTurnChime();
+    return game;
+  }
+
+  function scheduleAiTurn(token, fallMs) {
+    if (!game || token !== gameToken || isOver()) return;
+    game.thinking = true;
+    updateUI();
+    const cfg = castById(opponentId).ai;
+    const delay = Math.max(cfg.thinkDelay, (fallMs || 0) + 40) + Voice.pace(4500);
+    if (aiTimer) { clearTimeout(aiTimer); timerIds.delete(aiTimer); aiTimer = null; }
+    aiTimer = later(() => { aiTimer = null; aiPlayNow(token); }, delay);
+  }
+
+  function aiPlayNow(token) {
+    if (token !== gameToken || !game || isOver()) return;
+    if (game.turn !== RIVAL) { game.thinking = false; updateUI(); return; }
+    const move = computeAiMove(game.board, opponentId, RIVAL, YOU);
+    game.thinking = false;
+    if (!move) { updateUI(); return; }
+    game.lastAi = { col: move.col, depth: move.depth, nodes: move.nodes, ms: move.ms, score: move.score, reason: move.reason };
+    stats.aiMoves++; stats.lastAi = game.lastAi;
+    animLock = true;
+    const res = applyMove(move.col, RIVAL, { animate: !REDUCED_MOTION, ai: move });
+    if (res.winner || res.isDraw) { animLock = false; updateUI(); return; }
+    later(() => {
+      if (token !== gameToken || !game) return;
+      animLock = false;
+      updateUI();
+      soundTurnChime();
+    }, (res.fallMs || 0) + 30);
+  }
+
+  // Applies a drop to the state + DOM, detects win/draw and handles speech. Returns { ok, row, fallMs, winner, isDraw }.
+  function applyMove(col, player, opts) {
+    opts = opts || {};
+    const board = game.board;
+    const row = landingRow(board, col);
+    if (row < 0) return { ok: false, reason: 'full', row: -1, fallMs: 0 };
+    const beforeYou = immediateWinningCols(board, YOU);
+    const beforeRival = immediateWinningCols(board, RIVAL);
+    board[row][col] = player;
+    game.moves++;
+    game.history.push({ move: game.moves, player: player === YOU ? 'you' : 'rival', col: col, row: row });
+    const fallMs = placeDiscDom(row, col, player, !!opts.animate);
+    if (fallMs > 0) later(() => soundDiscDrop(row, player), Math.max(0, fallMs - 15));
+    else soundDiscDrop(row, player);
+    const line = findWinThrough(board, row, col, player);
+    if (line) {
+      game.winner = player;
+      game.winLine = line.map((x) => [x[0], x[1]]);
+      game.thinking = false; animLock = false;
+      markWinCells(line);
+      finishGame(player, line);
+      updateUI();
+      return { ok: true, row: row, fallMs: fallMs, winner: player, isDraw: false };
+    }
+    if (game.moves >= ROWS * COLS) {
+      game.isDraw = true; game.winLine = []; game.thinking = false; animLock = false;
+      finishGame(null, null);
+      updateUI();
+      return { ok: true, row: row, fallMs: fallMs, winner: null, isDraw: true };
+    }
+    game.turn = 3 - player;
+    // In-character chatter: blocks, forks and threats get their own lines; ordinary drops get a drop line.
+    if (player === RIVAL) {
+      const myThreats = immediateWinningCols(board, RIVAL);
+      if (beforeYou.indexOf(col) >= 0) say(opponentId, lineFor(opponentId, 'block'));
+      else if (myThreats.length >= 2) say(opponentId, lineFor(opponentId, 'fork'));
+      else if (myThreats.length >= 1) say(opponentId, lineFor(opponentId, 'threat'));
+      else say(opponentId, lineFor(opponentId, 'drop'));
+    }   // the player never speaks: no "you" lines
+    updateUI();
+    return { ok: true, row: row, fallMs: fallMs, winner: null, isDraw: false };
+  }
+
+  function recordText(name, rec) {
+    return name + ': 🔥 ' + rec.streak + '-win streak · ' + rec.wins + (rec.wins === 1 ? ' win' : ' wins');
+  }
+
+  function finishGame(winner, line) {
+    const opp = castById(opponentId);
+    resultInfo = null;
+    if (!winner) {
+      const lineTxt = lineFor(opponentId, 'draw');
+      resultInfo = {
+        kind: 'draw', title: 'It’s a draw!', line: lineTxt,
+        sub: 'Full board, no four in a row — no records changed.',
+        flowers: [{ kind: 'star', color: '#f2c14e', size: 52 }, { kind: opp.flower, color: opp.color, size: 52 }],
+      };
+      say(opponentId, lineTxt);
+      soundDraw();
+      stats.results.draw++;
+    } else if (winner === YOU) {
+      recordWin('you');
+      const winTxt = lineFor('you', 'win');
+      const rivalTxt = lineFor(opponentId, 'lose');
+      const rec = getRec('you');
+      resultInfo = {
+        kind: 'you', title: 'You win!', line: rivalTxt,
+        sub: 'You got ' + describeLine(line) + '. ' + recordText('You', rec),
+        flowers: [{ kind: 'star', color: '#f2c14e', size: 68 }],
+      };
+      soundWin(true);
+      stats.results.you++;
+    } else {
+      recordWin(opponentId);
+      const winTxt = lineFor(opponentId, 'win');
+      const rec = getRec(opponentId);
+      resultInfo = {
+        kind: 'rival', title: opp.name + ' wins!', line: winTxt,
+        sub: opp.name + ' got ' + describeLine(line) + '. ' + recordText(opp.name, rec),
+        flowers: [{ kind: opp.flower, color: opp.color, size: 68 }],
+      };
+      say(opponentId, winTxt);
+      soundWin(false);
+      stats.results.rival++;
+    }
+    const token = gameToken;
+    if (resultTimer) { clearTimeout(resultTimer); timerIds.delete(resultTimer); resultTimer = null; }
+    resultTimer = later(() => {
+      resultTimer = null;
+      if (token !== gameToken) return;
+      showResultModal();
+    }, REDUCED_MOTION ? 250 : RESULT_DELAY);
+  }
+
+  function nextStarterAfter(starter) { return starter === 'you' ? 'rival' : 'you'; }
+
+  function showResultModal() {
+    if (!resultInfo) return;
+    screen = 'result';
+    const opp = castById(opponentId);
+    const box = $('result-flower'); box.textContent = '';
+    for (const f of resultInfo.flowers) box.appendChild(makeFlower(f.kind, f.size, f.color));
+    $('result-title').textContent = resultInfo.title;
+    $('result-line').textContent = resultInfo.line;
+    $('result-sub').textContent = resultInfo.sub;
+    const next = nextStarterAfter(lastStarter);
+    $('rematch-note').textContent = 'Rematch: ' + (next === 'you' ? 'you drop first' : opp.name + ' drops first') + ' (the starter alternates).';
+    $('btn-rematch').title = 'Rematch ' + opp.name + ' — ' + (next === 'you' ? 'you start' : opp.name + ' starts');
+    $('result-modal').classList.remove('hidden');
+    updateUI();
+  }
+
+  function rematch() {
+    const opp = lastOpponentId || opponentId;
+    const next = nextStarterAfter(lastStarter);
+    beginGame(opp, next, { rematch: true });
+    return next;
+  }
+
+  function showSetup() {
+    cancelTimers();
+    gameToken++;
+    game = null; screen = 'setup'; resultInfo = null; lastSpeech = null; Voice.clear(); animLock = false; hoverCol = null; ghostEl = null;
+    opponentId = selectedRival;
+    $('result-modal').classList.add('hidden');
+    $('help-modal').classList.add('hidden');
+    $('start-screen').classList.remove('hidden');
+    document.body.classList.remove('game-over', 'has-winner');
+    syncStartPicker();
+    renderAll();
+    renderRecords();
+    try { window.scrollTo(0, 0); } catch (e) {}
+    return { ok: true };
+  }
+
+  function onFullColumn(col) {
+    soundDenied();
+    flashHint('Column ' + (col + 1) + ' is full — pick another column.');
+    for (let r = 0; r < ROWS; r++) {
+      const cell = cellEls[r][col];
+      cell.classList.remove('col-shake'); void cell.offsetWidth; cell.classList.add('col-shake');
+      later(() => cell.classList.remove('col-shake'), 360);
+    }
+  }
+
+  // Human drop (click / keyboard / API). Returns { ok, col, row, winner, isDraw } or { ok:false, reason }.
+  function humanDrop(col) {
+    col = Number(col);
+    if (!Number.isInteger(col) || col < 0 || col >= COLS) return { ok: false, reason: 'bad-column' };
+    if (screen !== 'playing' || !game) return { ok: false, reason: 'not-playing' };
+    if (game.winner || game.isDraw) return { ok: false, reason: 'game-over' };
+    if (game.turn !== YOU) return { ok: false, reason: game.thinking ? 'thinking' : 'not-your-turn' };
+    if (animLock) return { ok: false, reason: 'busy' };
+    if (game.board[0][col] !== EMPTY) { onFullColumn(col); return { ok: false, reason: 'full', col: col }; }
+    const token = gameToken;
+    const res = applyMove(col, YOU, { animate: !REDUCED_MOTION });
+    if (res.winner || res.isDraw) return { ok: true, col: col, row: res.row, winner: res.winner || null, isDraw: !!res.isDraw };
+    scheduleAiTurn(token, res.fallMs || 0);
+    return { ok: true, col: col, row: res.row, winner: null, isDraw: false };
+  }
+
+  // Test helper: force the rival's move right now (skips the thinking delay and animation).
+  function aiMove() {
+    if (screen !== 'playing' || !game) return { ok: false, reason: 'not-playing' };
+    if (game.winner || game.isDraw) return { ok: false, reason: 'game-over' };
+    if (game.turn !== RIVAL) return { ok: false, reason: 'not-rival-turn' };
+    if (aiTimer) { clearTimeout(aiTimer); timerIds.delete(aiTimer); aiTimer = null; }
+    const token = gameToken;
+    const move = computeAiMove(game.board, opponentId, RIVAL, YOU);
+    game.thinking = false;
+    if (!move) { updateUI(); return { ok: false, reason: 'no-move' }; }
+    game.lastAi = { col: move.col, depth: move.depth, nodes: move.nodes, ms: move.ms, score: move.score, reason: move.reason };
+    stats.aiMoves++; stats.lastAi = game.lastAi;
+    animLock = false;
+    const res = applyMove(move.col, RIVAL, { animate: false, ai: move });
+    if (!res.winner && !res.isDraw && token === gameToken) animLock = false;
+    updateUI();
+    return { ok: true, col: move.col, row: res.row, winner: res.winner || null, isDraw: !!res.isDraw, depth: move.depth, nodes: move.nodes, ms: move.ms, score: move.score, bestScore: move.bestScore, reason: move.reason, candidates: move.candidates };
+  }
+
+  function bestMove() {
+    if (!game) {
+      const fresh = makeEmptyBoard();
+      const m = computeAiMove(fresh, opponentId, RIVAL, YOU);
+      return m;
+    }
+    return computeAiMove(game.board, opponentId, RIVAL, YOU);
+  }
+
+  function resignGame() {
+    if (!(screen === 'playing' && game && !game.winner && !game.isDraw)) return { ok: false, reason: 'not-live' };
+    cancelTimers();
+    gameToken++;
+    game.thinking = false; animLock = false; game.winner = RIVAL; game.winLine = []; game.resigned = true;
+    document.body.classList.add('game-over');
+    recordWin(opponentId);
+    const opp = castById(opponentId); const rec = getRec(opponentId);
+    const lineTxt = lineFor(opponentId, 'win');
+    resultInfo = {
+      kind: 'rival', title: opp.name + ' wins!', line: lineTxt,
+      sub: 'You resigned. ' + recordText(opp.name, rec),
+      flowers: [{ kind: opp.flower, color: opp.color, size: 68 }],
+    };
+    say(opponentId, lineTxt);
+    soundDenied();
+    updateUI();
+    const token = gameToken;
+    resultTimer = later(() => { resultTimer = null; if (token === gameToken) showResultModal(); }, REDUCED_MOTION ? 250 : 700);
+    return { ok: true, winner: RIVAL };
+  }
+
+  // Test helper: set board + side to move directly from a 6x7 (or flat 42) array of 0 / 1 / 2.
+  function normCell(v) {
+    if (v === 0 || v === '0' || v === '' || v === null || v === undefined || v === '.' || v === '-' || v === false) return 0;
+    if (v === 1 || v === '1' || v === true) return 1;
+    if (v === 2 || v === '2') return 2;
+    if (typeof v === 'string') {
+      const s = v.trim().toLowerCase();
+      if (s === 'you' || s === 'y' || s === 'x' || s === 'gold' || s === 'star') return 1;
+      if (s === 'rival' || s === 'r' || s === 'o' || s === 'opp' || s === 'opponent') return 2;
+    }
+    return null;
+  }
+  function normTurn(t) {
+    if (t === RIVAL || t === '2' || t === 'rival' || t === 'r' || t === 'o') return RIVAL;
+    return YOU;
+  }
+  function loadPosition(cells, turnArg) {
+    let flat;
+    if (Array.isArray(cells) && cells.length === ROWS && Array.isArray(cells[0])) {
+      if (cells.some((r) => !Array.isArray(r) || r.length !== COLS)) return { ok: false, reason: 'bad-shape' };
+      flat = [].concat(...cells.map((r) => r.slice()));
+    } else if (Array.isArray(cells) && cells.length === ROWS * COLS) {
+      flat = cells.slice();
+    } else return { ok: false, reason: 'bad-shape' };
+    const norm = flat.map(normCell);
+    if (norm.length !== 42 || norm.some((v) => v === null)) return { ok: false, reason: 'bad-values' };
+    const board = [];
+    for (let r = 0; r < ROWS; r++) board.push(norm.slice(r * COLS, (r + 1) * COLS));
+    // gravity check: no disc may float above an empty cell
+    for (let c = 0; c < COLS; c++) {
+      let seenEmpty = false;
+      for (let r = ROWS - 1; r >= 0; r--) {
+        if (board[r][c] === EMPTY) seenEmpty = true;
+        else if (seenEmpty) return { ok: false, reason: 'gravity' };
+      }
+    }
+    cancelTimers();
+    gameToken++;
+    const turn = normTurn(turnArg);
+    game = {
+      board: board, turn: turn, winner: null, winLine: [], isDraw: false,
+      moves: norm.filter((v) => v !== EMPTY).length, thinking: false, history: [],
+      starter: turn === YOU ? 'you' : 'rival', lastAi: null, resigned: false,
+    };
+    screen = 'playing'; resultInfo = null; lastSpeech = null; Voice.clear(); animLock = false; hoverCol = null; ghostEl = null;
+    $('start-screen').classList.add('hidden');
+    $('result-modal').classList.add('hidden');
+    $('help-modal').classList.add('hidden');
+    const existing = scanWin(board);
+    if (existing) { game.winner = existing.player; game.winLine = existing.line; }
+    else if (isBoardFull(board)) game.isDraw = true;
+    renderAll();
+    return { ok: true, turn: game.turn, moves: game.moves, winner: game.winner, winLine: game.winLine.map((x) => [x[0], x[1]]), isDraw: game.isDraw, legalColumns: legalColumns(board) };
+  }
+
+  // ======================================================================
+  // Slow jazzy lobby loop (procedural WebAudio — zero audio files)
+  // ======================================================================
+  const MUSIC_VOL = 0.42;
+  const JAZZ_BPM = 76;
+  const JAZZ_BEAT = 60 / JAZZ_BPM;
+  const JAZZ_SWING = 0.66;
+  const JAZZ_PROG = [
+    { voicing: [50, 53, 57, 60, 64], walk: [38, 41, 45, 48] },
+    { voicing: [43, 47, 53, 57, 64], walk: [43, 47, 50, 53] },
+    { voicing: [48, 52, 55, 59, 62], walk: [36, 40, 43, 47] },
+    { voicing: [45, 48, 52, 55, 59], walk: [45, 43, 40, 38] },
+  ];
+  const JAZZ_MELODY = {
+    4: [[1.66, 76], [2.5, 74], [3.66, 72]],
+    5: [[0.66, 78], [1.66, 74], [2.66, 71]],
+    6: [[1.0, 76], [2.0, 79], [3.0, 76], [3.66, 74]],
+    7: [[0.66, 72], [1.66, 76], [2.66, 74], [3.5, 71]],
+  };
+  let musicEnabled = true;
+  try { musicEnabled = localStorage.getItem('bouquet.music') !== '0'; } catch (e) {}
+  let musicBus = null;
+  let jazzTimer = null;
+  let jazzNextTime = 0;
+  let jazzBar = 0;
+  let jazzSources = [];
+  let jazzStopTimer = null;
+  function jazzFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+  function trackJazz(node) {
+    jazzSources.push(node);
+    node.onended = () => { const i = jazzSources.indexOf(node); if (i >= 0) jazzSources.splice(i, 1); };
+  }
+  function jazzTone(ctx, freq, when, dur, type, vol, cutoff, attack, release) {
+    try {
+      const t0 = Math.max(when, ctx.currentTime + 0.005);
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      const f = ctx.createBiquadFilter();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      f.type = 'lowpass'; f.frequency.value = cutoff; f.Q.value = 0.3;
+      const a = attack || 0.02;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + a);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + (release || 0.25));
+      osc.connect(f); f.connect(g); g.connect(musicBus);
+      osc.start(t0); osc.stop(t0 + dur + (release || 0.25) + 0.05);
+      trackJazz(osc);
+    } catch (e) {}
+  }
+  function jazzNoise(ctx, when, dur, vol, type, freq, q, to) {
+    try {
+      const t0 = Math.max(when, ctx.currentTime + 0.005);
+      const src = ctx.createBufferSource();
+      src.buffer = getNoiseBuffer(ctx);
+      const f = ctx.createBiquadFilter();
+      f.type = type; f.Q.value = q || 0.7;
+      f.frequency.setValueAtTime(freq, t0);
+      if (to) f.frequency.exponentialRampToValueAtTime(Math.max(40, to), t0 + dur);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(f); f.connect(g); g.connect(musicBus);
+      src.start(t0); src.stop(t0 + dur + 0.05);
+      trackJazz(src);
+    } catch (e) {}
+  }
+  function scheduleJazzBar(ctx, startT, barIdx) {
+    const bar = barIdx % 8;
+    const chord = JAZZ_PROG[bar % 4];
+    const beat = JAZZ_BEAT;
+    const at = (b) => startT + b * beat;
+    const voicing = chord.voicing;
+    for (let i = 0; i < voicing.length; i++) {
+      const f = jazzFreq(voicing[i]);
+      jazzTone(ctx, f, at(0) + i * 0.014, 1.35 * beat, 'triangle', 0.028, 1700, 0.03, 0.55);
+      jazzTone(ctx, f, at(0) + i * 0.014, 0.9 * beat, 'sine', 0.012, 900, 0.03, 0.4);
+    }
+    const ansBeat = (bar % 2 === 0) ? 1 + JAZZ_SWING : 2 + JAZZ_SWING;
+    for (let i = 1; i < voicing.length; i++) {
+      jazzTone(ctx, jazzFreq(voicing[i]), at(ansBeat) + i * 0.008, 0.42 * beat, 'triangle', 0.022, 1500, 0.02, 0.35);
+    }
+    for (let b = 0; b < 4; b++) {
+      const f = jazzFreq(chord.walk[b]);
+      jazzTone(ctx, f, at(b), 0.72 * beat, 'triangle', b === 0 ? 0.15 : 0.125, 380, 0.012, 0.22);
+      jazzTone(ctx, f / 2, at(b), 0.72 * beat, 'sine', 0.055, 200, 0.015, 0.2);
+    }
+    for (const b of [0, 1, 1 + JAZZ_SWING, 2, 3, 3 + JAZZ_SWING]) jazzNoise(ctx, at(b), 0.045, 0.032, 'highpass', 5600, 0.6);
+    for (const b of [1, 3]) {
+      jazzNoise(ctx, at(b), 0.11, 0.032, 'bandpass', 1500, 0.7);
+      jazzNoise(ctx, at(b), 0.05, 0.02, 'bandpass', 3200, 0.9);
+    }
+    try {
+      const t0 = at(0);
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(95, t0);
+      osc.frequency.exponentialRampToValueAtTime(48, t0 + 0.12);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.045, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+      osc.connect(g); g.connect(musicBus);
+      osc.start(t0); osc.stop(t0 + 0.2);
+      trackJazz(osc);
+    } catch (e) {}
+    const mel = JAZZ_MELODY[bar];
+    if (mel) {
+      for (const [b, midi] of mel) {
+        const f = jazzFreq(midi);
+        jazzTone(ctx, f, at(b), 0.75 * beat, 'sine', 0.045, 2200, 0.018, 0.55);
+        jazzTone(ctx, f * 2, at(b), 0.45 * beat, 'sine', 0.014, 3000, 0.02, 0.4);
+      }
+    }
+    if (Math.random() < 0.75) jazzNoise(ctx, at(0) + Math.random() * 2 * beat, 0.012, 0.012, 'highpass', 2600, 0.8);
+    if (Math.random() < 0.5) jazzNoise(ctx, at(2) + Math.random() * 2 * beat, 0.012, 0.010, 'highpass', 3000, 0.8);
+  }
+  function scheduleJazz() {
+    const ctx = audioCtx;
+    if (!ctx || !musicBus || !musicEnabled) return;
+    const horizon = ctx.currentTime + 1.0;
+    if (jazzNextTime < ctx.currentTime) jazzNextTime = ctx.currentTime + 0.12;
+    let guard = 0;
+    while (jazzNextTime < horizon && guard < 6) {
+      scheduleJazzBar(ctx, jazzNextTime, jazzBar);
+      jazzNextTime += 4 * JAZZ_BEAT;
+      jazzBar++;
+      guard++;
+    }
+  }
+  function startJazz() {
+    if (!musicEnabled) return;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    if (jazzTimer) return;
+    if (!musicBus || musicBus.context !== ctx) {
+      musicBus = ctx.createGain();
+      musicBus.gain.value = 0.0001;
+      musicBus.connect(ctx.destination);
+    }
+    if (jazzStopTimer) { clearTimeout(jazzStopTimer); jazzStopTimer = null; }
+    try {
+      musicBus.gain.cancelScheduledValues(ctx.currentTime);
+      musicBus.gain.setValueAtTime(0.0001, ctx.currentTime);
+      musicBus.gain.exponentialRampToValueAtTime(MUSIC_VOL, ctx.currentTime + 0.6);
+    } catch (e) {}
+    jazzNextTime = ctx.currentTime + 0.15;
+    jazzBar = 0;
+    scheduleJazz();
+    jazzTimer = setInterval(scheduleJazz, 220);
+  }
+  function stopJazz() {
+    if (jazzTimer) { clearInterval(jazzTimer); jazzTimer = null; }
+    if (musicBus && audioCtx) {
+      try {
+        musicBus.gain.cancelScheduledValues(audioCtx.currentTime);
+        musicBus.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.12);
+      } catch (e) {}
+    }
+    if (jazzStopTimer) clearTimeout(jazzStopTimer);
+    jazzStopTimer = setTimeout(() => {
+      jazzStopTimer = null;
+      if (jazzTimer) return;
+      for (const s of jazzSources.slice()) { try { s.stop(); } catch (e) {} }
+      jazzSources = [];
+    }, 650);
+  }
+  function updateMusicButton() {
+    const b = $('btn-music');
+    if (!b) return;
+    b.textContent = musicEnabled ? 'Music: On' : 'Music: Off';
+    b.setAttribute('aria-pressed', musicEnabled ? 'false' : 'true');
+  }
+
+  // ======================================================================
+  // Wire up static UI
+  // ======================================================================
+  function showHelp() { $('help-modal').classList.remove('hidden'); }
+  function hideHelp() { $('help-modal').classList.add('hidden'); }
+
+  function startWith(opponentIdArg, opts) {
+    const opp = CAST.find((c) => c.id === opponentIdArg);
+    if (!opp) return { ok: false, reason: 'unknown-opponent' };
+    const first = opts && opts.first === 'rival' ? 'rival' : 'you';
+    selectedRival = opp.id;
+    beginGame(opp.id, first, {});
+    return { ok: true, opponent: opp.id, starter: first };
+  }
+
+  function newGameFresh() {
+    ensureAudio(); if (musicEnabled) startJazz();
+    if (screen === 'setup') return { ok: false, reason: 'setup' };
+    return startWith(opponentId, { first: starterPref });
+  }
+
+  function init() {
+    $('brand-badge').appendChild(makeLogo(30));
+    $('start-flower').appendChild(makeLogo(58));
+    $('you-disc').appendChild(makeDiscEl(YOU));
+    buildBoardDom();
+    buildRivalPicker();
+    buildBgPicker();
+    loadRecords();
+    applyBackground(selectedBackground);
+    renderRecords();
+    updateSoundButton();
+    updateMusicButton();
+    syncStartPicker();
+    showSetup();
+  }
+
+  $('btn-sound').addEventListener('click', () => {
+    soundMuted = !soundMuted;
+    try { localStorage.setItem('bouquet.muted', soundMuted ? '1' : '0'); } catch (e) {}
+    updateSoundButton();
+    if (!soundMuted) { ensureAudio(); soundTurnChime(); }
+  });
+  $('btn-music').addEventListener('click', () => {
+    musicEnabled = !musicEnabled;
+    try { localStorage.setItem('bouquet.music', musicEnabled ? '1' : '0'); } catch (e) {}
+    updateMusicButton();
+    if (musicEnabled) { ensureAudio(); startJazz(); } else stopJazz();
+  });
+  $('btn-bg').addEventListener('click', () => {
+    const i = BACKGROUNDS.findIndex((b) => b.id === selectedBackground);
+    const next = BACKGROUNDS[(i + 1) % BACKGROUNDS.length];
+    applyBackground(next.id);
+    soundClick();
+    if (screen === 'playing' && game && !game.winner && !game.isDraw) flashHint('View: ' + next.name, 1400);
+  });
+  document.addEventListener('pointerdown', () => {
+    ensureAudio();
+    if (musicEnabled) startJazz();
+  }, { once: true });
+
+  $('btn-start').addEventListener('click', () => {
+    ensureAudio(); if (musicEnabled) startJazz();
+    soundClick();
+    beginGame(selectedRival, starterPref, {});
+  });
+  for (const b of document.querySelectorAll('#first-picker .opt-btn')) b.addEventListener('click', () => { soundClick(); setFirst(b.dataset.first); });
+  $('btn-new').addEventListener('click', newGameFresh);
+  $('btn-new-game').addEventListener('click', newGameFresh);
+  $('btn-setup').addEventListener('click', () => showSetup());
+  $('btn-resign').addEventListener('click', () => resignGame());
+  $('btn-help').addEventListener('click', showHelp);
+  $('btn-start-help').addEventListener('click', showHelp);
+  $('btn-help-close').addEventListener('click', hideHelp);
+  $('help-modal').addEventListener('click', (e) => { if (e.target === $('help-modal')) hideHelp(); });
+  $('btn-rematch').addEventListener('click', () => { ensureAudio(); if (musicEnabled) startJazz(); rematch(); });
+  $('btn-change').addEventListener('click', () => showSetup());
+
+  // board input: hover preview via mouseover delegation, clicks on arrows or cells
+  dropRow.addEventListener('mouseover', (e) => {
+    const b = e.target.closest ? e.target.closest('.drop-btn') : null;
+    if (!b) return;
+    hoverCol = Number(b.dataset.col);
+    refreshHover();
+  });
+  boardGrid.addEventListener('mouseover', (e) => {
+    const cell = e.target.closest ? e.target.closest('.cell') : null;
+    if (!cell) return;
+    hoverCol = Number(cell.dataset.col);
+    refreshHover();
+  });
+  $('board-velvet').addEventListener('mouseleave', () => { hoverCol = null; refreshHover(); });
+  dropRow.addEventListener('click', (e) => {
+    const b = e.target.closest ? e.target.closest('.drop-btn') : null;
+    if (!b) return;
+    ensureAudio();
+    humanDrop(Number(b.dataset.col));
+  });
+  boardGrid.addEventListener('click', (e) => {
+    const cell = e.target.closest ? e.target.closest('.cell') : null;
+    if (!cell) return;
+    ensureAudio();
+    humanDrop(Number(cell.dataset.col));
+  });
+
+  // keyboard: 1-7 drop, arrows move the column highlight, Enter/Space drops there, Esc closes help
+  document.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const helpOpen = !$('help-modal').classList.contains('hidden');
+    if (e.key === 'Escape') { if (helpOpen) hideHelp(); return; }
+    if (helpOpen) return;
+    if (screen !== 'playing' || !game) return;
+    if (e.key >= '1' && e.key <= '7') { ensureAudio(); humanDrop(Number(e.key) - 1); e.preventDefault(); return; }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      if (!canHumanPlay()) return;
+      const step = e.key === 'ArrowRight' ? 1 : -1;
+      let c = hoverCol == null ? (step > 0 ? -1 : COLS) : hoverCol;
+      for (let i = 0; i < COLS; i++) { c = (c + step + COLS) % COLS; if (game.board[0][c] === EMPTY) break; }
+      hoverCol = c; refreshHover(); e.preventDefault(); return;
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      if (e.target && e.target.closest && e.target.closest('button')) return;
+      if (hoverCol != null && canHumanPlay()) { ensureAudio(); humanDrop(hoverCol); e.preventDefault(); }
+    }
+  });
+
+  // ======================================================================
+  // Public test / integration API
+  // ======================================================================
+  function snapshot() {
+    const g = game;
+    return {
+      screen: screen,
+      opponent: opponentId,
+      game: g ? {
+        board: cloneBoard(g.board),
+        turn: g.turn,
+        legalColumns: legalColumns(g.board),
+        winner: g.winner,
+        winLine: (g.winLine || []).map((x) => [x[0], x[1]]),
+        isDraw: !!g.isDraw,
+        moves: g.moves,
+        thinking: !!g.thinking,
+        history: g.history.map((h) => ({ move: h.move, player: h.player, col: h.col, row: h.row })),
+        starter: g.starter,
+        lastAi: g.lastAi ? { col: g.lastAi.col, depth: g.lastAi.depth, nodes: g.lastAi.nodes, ms: g.lastAi.ms, score: g.lastAi.score, reason: g.lastAi.reason } : null,
+        resigned: !!g.resigned,
+      } : null,
+      animLock: animLock,
+      starterPref: starterPref,
+      selectedRival: selectedRival,
+      selectedBackground: selectedBackground,
+      musicEnabled: musicEnabled,
+      soundMuted: soundMuted,
+      speech: lastSpeech ? { id: lastSpeech.id, text: lastSpeech.text } : null,
+      ui: {
+        startHidden: $('start-screen').classList.contains('hidden'),
+        resultHidden: $('result-modal').classList.contains('hidden'),
+        helpHidden: $('help-modal').classList.contains('hidden'),
+      },
+      records: JSON.parse(JSON.stringify(records.players)),
+      stats: JSON.parse(JSON.stringify(stats)),
+    };
+  }
+
+  window.PetalConnect4 = {
+    getState: snapshot,
+    startWith: startWith,
+    showSetup: showSetup,
+    drop: humanDrop,
+    aiMove: aiMove,
+    bestMove: bestMove,
+    loadPosition: loadPosition,
+    rematch: rematch,
+    resign: resignGame,
+    newGame: newGameFresh,
+    setRival: setRival,
+    setFirst: setFirst,
+    setBackground: applyBackground,
+    showHelp: showHelp,
+    hideHelp: hideHelp,
+    scanWin(board) { return scanWin(board); },
+    simulateMove(board, col, player) { // pure rule helper (no state change)
+      const b = cloneBoard(board); const p = player === RIVAL || player === 'rival' ? RIVAL : YOU;
+      const r = landingRow(b, col); if (r < 0) return { ok: false, reason: 'full' };
+      b[r][col] = p;
+      const line = findWinThrough(b, r, col, p);
+      return { ok: true, row: r, board: b, winner: line ? p : null, winLine: line || [], isDraw: !line && isBoardFull(b) };
+    },
+  };
+
+  init();
+})();
+</script>
+</body>
+</html>

@@ -515,6 +515,91 @@ Proof: SECURITY-REVIEW §8.17.
 
 ---
 
+### D25 - Hangout v1 is loopback-only: static files on the USB bridge, no LAN/Hangout tier yet
+
+**Context (2026-12-28, local/uncommitted):** a local 360-degree room viewer for the phone +
+Cardboard headset is served by the desktop backend at `/hangout` and opened on the phone over USB
+with `adb reverse tcp:3001 tcp:3001` (localhost is a secure context for gyro/mic and nothing is
+exposed on Wi-Fi/LAN).
+
+**Decision:** Hangout is **loopback-only by construction**. The existing remote auth guard already
+answers 401 to non-loopback callers without the token; `hangoutLoopbackOnly` then returns 404 to
+any non-loopback client even WITH a valid token, and allows only GET/HEAD. A token-holding phone
+in phone mode therefore cannot reach Hangout over WireGuard or the home-Wi-Fi door until a proper
+browser auth + certificate-trust design exists (see Lily-Hangout ROADMAP "Future tiers").
+
+- **Allowlist:** only exact static roots are mounted: `/hangout` -> `src/hangout/` (index.html,
+  hangout.js, hangout.css), `/hangout/lib` -> `assets/avatar/lib/` (vendored Three.js; read-only),
+  `/hangout/rooms` -> `assets/hangout/rooms/` (five WebP panoramas). Dotfiles denied, no directory
+  listing, traversal/fallthrough outside the root refused; never exposes `data/`, `tunnel/`,
+  `models/`, `voices/`.
+- **Headers:** CSP `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline';
+  img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none';
+  base-uri 'none'; frame-ancestors 'none'`, `Referrer-Policy: no-referrer`,
+  `Cross-Origin-Resource-Policy: same-origin` on the page/assets. No CDN, no remote fonts, no
+  inline scripts, no telemetry. Room ambience is synthesized live with WebAudio (no audio files,
+  no network); it stays off until the user taps the Ambience button.
+- **Limits:** no auth tier in v1; M1 shows the rooms + look controls + ambience only (Lily's VRM,
+  voice and controller input are M2+). The page is reachable only from the PC itself or through
+  an explicit USB `adb reverse`.
+- **Proof:** security-test D25 checks (remote `/hangout*` -> 401; token-holding LAN client -> 404;
+  loopback -> 200 with CSP; exact file allowlist + traversal/dotfiles/POST refused; Hangout source
+  has no remote URLs; server.js keeps the loopback gate + CSP) and SECURITY-REVIEW section 8.18.
+
+---
+
+### D26 - Chat extras stay local, bounded, content-blind, and behind the same guards
+
+**Context (2026-12-28, local/uncommitted):** the chat window's new extras panel (sparkle button
+under the settings gear) adds sticky notes + open loops + daily routines, Lily's sketchbook
+doodles + doodle picker, keepsakes (Question Jar, replies to her diary, "Our Year with Lily"),
+"Read with me" (document + bookmark) and message timestamps. All of it is optional local data.
+
+**Decision:** every new store lives in `data/` (gitignored) as small JSON files, each with an
+env override so the test suite only ever touches temp files: `notes.json` (`LILY_NOTES_FILE`:
+gentle notes, open loops, routine flags, done log), `sketchbook.json` (`LILY_SKETCH_FILE`:
+allowlisted doodle id + caption), `keepsakes.json` (`LILY_KEEPSAKES_FILE`: jar answers + diary
+replies), `reading.json` (`LILY_READING_FILE`: one document + bookmark). Every route inherits the
+existing auth wall, CSRF origin guard and JSON content-type gate; all inputs are validated and
+capped; logs carry counts/lengths only (F2: never note text, jar answers, diary replies, document
+name or body).
+
+- **Caps:** gentle notes max 40 x 200 chars; open loops max 40 x 200 chars, deduped against open
+  loops; draft clipboard notes keep the existing 100 x 500; sketchbook max 120, caption max 140,
+  id must be in the backend allowlist (13 ids); Question Jar one answer/day (editable), max 1000
+  chars, max 400 days; diary replies keyed by strict `YYYY-MM-DD` date (no path-like keys), max
+  1500 chars, max 800 entries; reading document max 400,000 chars, name max 200 chars, bookmark
+  clamped to the document's chunk count.
+- **Model-output surface (same pattern as D18/F15):** `[LOOP: ...]` in a model reply becomes an
+  open loop (plain text, stripped from the reply, bounded, injected into the system field only on
+  clipboard/agenda-relevant turns). `[DOODLE: id]` becomes a plain `[doodle:id]` token only when
+  `id` is in the allowlist; anything else (including hostile markup or unknown ids) is stripped.
+  The renderer never treats a doodle as markup: it draws one of 13 fixed procedural SVG shapes
+  with `document.createElementNS` from its own table, and the test suite asserts the backend and
+  renderer allowlists stay identical. Diary replies are injected only on diary-flavoured turns in
+  the system field, never in the chat prompt. Residual, documented: these are text-only, bounded,
+  visible prompt-injection channels exactly like the model-writable clipboard.
+- **Renderer defense:** `extras.js`, `doodles.js` and `ambience.js` use DOM APIs + `textContent`
+  only (no `innerHTML`, no `eval`/`new Function`, no remote URLs); the chat CSP is unchanged
+  (`script-src 'self'`); the extras live inside the chat panel - no new desktop windows and
+  nothing added to the right-click menu.
+- **"Our Year with Lily" keepsake:** built in the main process (`src/year-keepsake.js`) from the
+  local data files into one self-contained HTML file (`data/our-year-YYYY.html`); every stored
+  string is HTML-escaped, the page carries CSP `default-src 'none'`, no scripts and no external
+  URLs; it is opened with the default viewer like Open Diary.
+- **Desk prefs:** `settings.extras` (`deskProps`, `pets`, `parallelPlay`) is whitelisted by
+  `normalizeExtras()`; only known prop ids / booleans reach the avatar window through a `desk`
+  command. Chat-exposed preload calls are narrow wrappers (`getExtrasPrefs`, `setExtrasPrefs`,
+  `makeYearKeepsake`); no raw IPC is exposed.
+- **Limits:** some extras are desktop-only (desk props/roommates, Our Year, file extraction for
+  Read with me); phone-side timestamps parity is not done yet; the notes tray shows clipboard
+  notes inside the chat window by design (local visible layer, toggleable).
+- **Proof:** security-test D26 checks (401 wall on all 27 endpoints; bounds/strict validation;
+  CSRF 403 + 415 on all six new write routes; content-blind logs; marker allowlists; year-keepsake
+  XSS escaping; static DOM-safe checks) and SECURITY-REVIEW section 8.18.
+
+---
+
 ## What "done" looks like for privacy
 
 - The app requests the fewest permissions it can get away with.
@@ -522,4 +607,4 @@ Proof: SECURITY-REVIEW §8.17.
 - There is no code path — present or future — that sends your data to a server you don't control.
 - Every decision above is written down, with its why, so it can be reviewed and explained.
 
-*Last updated: 2026-12-27 night (D24 - Docked mode shipped as ONE rebuilt release v0.3.0, versionCode 6, versionName 0.3.0, LilyPocket-0.3.0.apk 20,935,883 B sha256 7ba96273189e3dac... folding the truthfulness fix + KEYone/Android 8.1 pass; interim v0.3.1/v0.3.2 releases pruned: CDC-NCM ncm* tether detection, AOSP TetherSettings deep-link fallback, KEYone paired + hint/deep-link/no-false-Docked verified, KEYone Docked blocked by Windows 10 CDC-NCM driver Code 28; APK scanned clean, installed on KEYone; earlier UI truthfulness fix: onUsbDoorCleared() fail-closed + immediate reconnecting on tether loss, ON_RESUME refresh, blue · Docked only for verified USB door, amber cable-aware waiting hint; airplane-mode USB tethering CONFIRMED working; APK 20,935,879 B scanned clean, on-device tested; earlier v0.3.0 - third encrypted door over USB tethering (blue light); USB-subnet-only scan + pinned cert + default hostname verifier against DNS SAN lily-pc (cert regenerated) + token 2xx before trust; memory-only usbIp; fail-closed fallback to WireGuard/LAN/offline; docked-network.ps1 marks only the RNDIS adapter Private via UAC; no new permissions/endpoints; accepted QoL compromise = manual tethering switch + deep-link to TetherSettings, no root/privileged API/trust-all; live-tested Samsung Android 16 with phone Wi-Fi/data off and PC Wi-Fi off; KEYone untested - SECURITY-REVIEW §8.17; desktop v1.1.0, 78/78 checks; earlier D23 - universal APK + first-run pairing screen (F1 resolved): no token, certificate or PC LAN IP compiled in; user imports the PC's public cert and enters IP + token once; runtime-pinned TLS with hostname verification on, empty default trust anchors; D21 BuildConfig injection removed - SECURITY-REVIEW §8.16; 78/78 checks, APK 20,919,495 B scanned clean; D22 - model weights (Whisper base.en, cu124 PyTorch, chatterbox packages) and the pairing token are created locally by setup-lily.bat helper scripts, never stored in git; .gitignore quote-pattern fix + assets/whisper + assets/luxtts ignored; starter voice now WAV; phone PocketTTS fallback; SECURITY-REVIEW addendum 2026-12-27 late night; 78/78 checks, APK rebuilt + installed; earlier 2026-12-26 evening: phone parity: greeting/nudges ported via Ritual.kt; new token-gated GET /api/memory/fresh (17 endpoints on 401 wall); bundled Lily.vrm (previous avatar model renamed, owner licence flags cleaned) + default voice lily cozy; starter pack ships via .gitignore negations - SECURITY-REVIEW §8.15; D21 F1 publish-gate strip - token rotated + moved to gitignored tunnel/pairing-token.txt; launcher reads it, APK build injects via BuildConfig, repo ships placeholders only - SECURITY-REVIEW §8.14; personality/clipboard windows now served via app:// instead of blocked file:// - bug fix, offline network lock unchanged, no decision changed; desktop Lighting presets + gender-neutral desktop UI copy - UI/setting only, no decision changed; clipboard prompt-leak fix - clipboard notes gated to relevant turns and moved into the model's system field, D18 note, no decision changed; phone clipboard keyboard-layout fix - UI-only, no decision changed; phone persona persistence fix - D12 cache amendment + D19 dual-door note; D20 amendment - tunnel switch + verification + launcher preflight after the live key-mismatch fix; D19 HTTPS phone link; F5 resolved; D20 self-service WireGuard setup helper; D1/D3/D5/D8/D13/D15 amended; hardening pass D14-D18 and dual-path D13 remain). This log grows with the project.*
+*Last updated: 2026-12-28 night (local/uncommitted: D25 Hangout loopback-only v1 + CSP/allowlist, D26 chat extras stores bounded/CSRF-guarded/content-blind + allowlisted doodles, suite 96 checks) ; earlier 2026-12-27 night (D24 - Docked mode shipped as ONE rebuilt release v0.3.0, versionCode 6, versionName 0.3.0, LilyPocket-0.3.0.apk 20,935,883 B sha256 7ba96273189e3dac... folding the truthfulness fix + KEYone/Android 8.1 pass; interim v0.3.1/v0.3.2 releases pruned: CDC-NCM ncm* tether detection, AOSP TetherSettings deep-link fallback, KEYone paired + hint/deep-link/no-false-Docked verified, KEYone Docked blocked by Windows 10 CDC-NCM driver Code 28; APK scanned clean, installed on KEYone; earlier UI truthfulness fix: onUsbDoorCleared() fail-closed + immediate reconnecting on tether loss, ON_RESUME refresh, blue · Docked only for verified USB door, amber cable-aware waiting hint; airplane-mode USB tethering CONFIRMED working; APK 20,935,879 B scanned clean, on-device tested; earlier v0.3.0 - third encrypted door over USB tethering (blue light); USB-subnet-only scan + pinned cert + default hostname verifier against DNS SAN lily-pc (cert regenerated) + token 2xx before trust; memory-only usbIp; fail-closed fallback to WireGuard/LAN/offline; docked-network.ps1 marks only the RNDIS adapter Private via UAC; no new permissions/endpoints; accepted QoL compromise = manual tethering switch + deep-link to TetherSettings, no root/privileged API/trust-all; live-tested Samsung Android 16 with phone Wi-Fi/data off and PC Wi-Fi off; KEYone untested - SECURITY-REVIEW §8.17; desktop v1.1.0, 78/78 checks; earlier D23 - universal APK + first-run pairing screen (F1 resolved): no token, certificate or PC LAN IP compiled in; user imports the PC's public cert and enters IP + token once; runtime-pinned TLS with hostname verification on, empty default trust anchors; D21 BuildConfig injection removed - SECURITY-REVIEW §8.16; 78/78 checks, APK 20,919,495 B scanned clean; D22 - model weights (Whisper base.en, cu124 PyTorch, chatterbox packages) and the pairing token are created locally by setup-lily.bat helper scripts, never stored in git; .gitignore quote-pattern fix + assets/whisper + assets/luxtts ignored; starter voice now WAV; phone PocketTTS fallback; SECURITY-REVIEW addendum 2026-12-27 late night; 78/78 checks, APK rebuilt + installed; earlier 2026-12-26 evening: phone parity: greeting/nudges ported via Ritual.kt; new token-gated GET /api/memory/fresh (17 endpoints on 401 wall); bundled Lily.vrm (previous avatar model renamed, owner licence flags cleaned) + default voice lily cozy; starter pack ships via .gitignore negations - SECURITY-REVIEW §8.15; D21 F1 publish-gate strip - token rotated + moved to gitignored tunnel/pairing-token.txt; launcher reads it, APK build injects via BuildConfig, repo ships placeholders only - SECURITY-REVIEW §8.14; personality/clipboard windows now served via app:// instead of blocked file:// - bug fix, offline network lock unchanged, no decision changed; desktop Lighting presets + gender-neutral desktop UI copy - UI/setting only, no decision changed; clipboard prompt-leak fix - clipboard notes gated to relevant turns and moved into the model's system field, D18 note, no decision changed; phone clipboard keyboard-layout fix - UI-only, no decision changed; phone persona persistence fix - D12 cache amendment + D19 dual-door note; D20 amendment - tunnel switch + verification + launcher preflight after the live key-mismatch fix; D19 HTTPS phone link; F5 resolved; D20 self-service WireGuard setup helper; D1/D3/D5/D8/D13/D15 amended; hardening pass D14-D18 and dual-path D13 remain). This log grows with the project.*

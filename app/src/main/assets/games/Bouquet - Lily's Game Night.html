@@ -1,0 +1,2701 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bouquet — A Lily's Game Night Card Game</title>
+<style>
+  :root {
+    --bg: #0b1018;
+    --cream: #fff9ee;
+    --gold: #f0c56a;
+    --ink: #241c14;
+    --lily: #e3587e; --lily-soft: #ffe2ec; --lily-deep: #7c1f3e;
+    --oren: #e6902e; --oren-soft: #fff0d3; --oren-deep: #7a440b;
+    --ren: #1fa08d; --ren-soft: #d9f5ef; --ren-deep: #0c564b;
+    --iris: #5b7fe0; --iris-soft: #e3eaff; --iris-deep: #243c94;
+    --wild: #8b5cd6; --wild-soft: #f2e9ff; --wild-deep: #45277a;
+  }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--cream);
+    background:
+      radial-gradient(900px 600px at 15% 0%, rgba(240, 170, 90, 0.18), transparent 60%),
+      radial-gradient(700px 500px at 88% 12%, rgba(120, 140, 240, 0.14), transparent 60%),
+      linear-gradient(180deg, #0a111c 0%, #101827 55%, #0a1018 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* subtle rain-on-the-window streaks behind everything */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: 0.35;
+    background-image: repeating-linear-gradient(104deg, transparent 0 26px, rgba(190, 215, 255, 0.045) 26px 27px, transparent 27px 58px);
+    background-size: 100% 220%;
+    animation: rain 14s linear infinite;
+  }
+  @keyframes rain { from { background-position: 0 0; } to { background-position: 0 220%; } }
+  @media (prefers-reduced-motion: reduce) { body::before { animation: none; } .speech.pop { animation: none; } }
+
+  button { font: inherit; color: inherit; }
+  .hidden { display: none !important; }
+
+  #app { position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; min-height: 100vh; }
+
+  /* ---------- header ---------- */
+  #topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-badge { width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe7f0, #e3587e); display: grid; place-items: center; color: #fff; box-shadow: 0 4px 14px rgba(227, 88, 126, 0.4); }
+  .brand h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 25px; letter-spacing: 0.5px; color: #ffe9c9; line-height: 1.05; }
+  .brand p { margin: 1px 0 0; font-size: 11px; color: rgba(255, 249, 238, 0.62); letter-spacing: 0.3px; }
+  .top-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .ghost-btn {
+    background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.16); color: #f7efe2;
+    padding: 6px 11px; border-radius: 9px; cursor: pointer; font-size: 12px; transition: background 0.15s, border-color 0.15s;
+  }
+  .ghost-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.3); }
+  .ghost-btn:disabled { opacity: 0.4; cursor: default; }
+  .primary-btn {
+    background: linear-gradient(135deg, #f6c453, #e99a3a); color: #2b1d0c; border: none; font-weight: 800;
+    padding: 11px 22px; border-radius: 12px; cursor: pointer; font-size: 15px; box-shadow: 0 6px 18px rgba(240, 170, 70, 0.35);
+    transition: transform 0.12s, filter 0.15s;
+  }
+  .primary-btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+  .primary-btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+
+  /* ---------- opponents ---------- */
+  #opponents { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-height: 46px; }
+  .opp {
+    display: flex; align-items: center; gap: 6px; padding: 4px 9px 4px 5px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 12px; transition: all 0.2s; position: relative;
+  }
+  .opp .avatar { width: 30px; height: 30px; border-radius: 50%; background: #1a2433; display: grid; place-items: center; border: 2px solid rgba(255, 255, 255, 0.18); flex: 0 0 auto; }
+  .opp .meta { display: flex; flex-direction: column; line-height: 1.1; }
+  .opp .nm { font-weight: 700; font-size: 12px; color: #fff6e9; }
+  .opp .cnt { font-size: 10px; color: rgba(255, 249, 238, 0.65); }
+  .opp.active { background: rgba(246, 196, 83, 0.22); border-color: #f6c453; box-shadow: 0 0 0 2px rgba(246, 196, 83, 0.25), 0 0 18px rgba(246, 196, 83, 0.25); }
+  .opp.active .cnt::after { content: " · playing…"; color: #ffe3a3; }
+  .opp.bloom { border-color: #ff8a8a; animation: pulseWarn 1.1s ease-in-out infinite; }
+  .opp.bloom .cnt::before { content: "BLOOM! "; color: #ffb3b3; font-weight: 800; }
+  @keyframes pulseWarn { 50% { box-shadow: 0 0 0 4px rgba(255, 120, 120, 0.18); } }
+
+  /* ---------- speech bubble ---------- */
+  #speech {
+    align-self: center; max-width: 680px; display: flex; align-items: center; gap: 8px;
+    background: rgba(12, 18, 28, 0.82); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px;
+    padding: 5px 14px 5px 7px; min-height: 40px; backdrop-filter: blur(4px);
+  }
+  #speech.pop { animation: speechPop 0.25s ease-out; }
+  @keyframes speechPop { from { transform: scale(0.96); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
+  #speech-avatar { width: 28px; height: 28px; border-radius: 50%; background: #1a2433; display: grid; place-items: center; flex: 0 0 auto; border: 1px solid rgba(255, 255, 255, 0.18); }
+  #speech-name { font-size: 11px; color: #f6c453; margin-right: 6px; font-weight: 700; }
+  #speech-text { font-size: 13.5px; color: #fff4e2; }
+
+  /* ---------- table ---------- */
+  #table-wrap { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-height: 250px; }
+  #game-table {
+    width: 100%; border-radius: 34px; padding: 10px;
+    background: linear-gradient(160deg, #6b4727, #3f2916 55%, #2b1b0e);
+    box-shadow: 0 22px 45px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 230, 190, 0.18);
+  }
+  .table-felt {
+    position: relative; border-radius: 26px; min-height: 235px; padding: 14px 16px;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(255, 225, 160, 0.16), transparent 62%),
+      radial-gradient(circle at 50% 50%, #2f6f5c 0%, #235345 55%, #183b31 100%);
+    box-shadow: inset 0 8px 24px rgba(0, 0, 0, 0.4), inset 0 0 0 2px rgba(255, 220, 160, 0.1);
+    overflow: hidden;
+  }
+  .table-felt::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.16;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.4) 0.7px, transparent 0.8px);
+    background-size: 14px 14px;
+  }
+  .pile-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; position: relative; z-index: 1; }
+  .pile-label { font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; color: rgba(255, 244, 220, 0.6); }
+  .deck-btn { position: relative; background: transparent; border: none; cursor: pointer; padding: 6px 8px 10px; border-radius: 12px; }
+  .deck-btn:hover:not(:disabled) .deck-stack { transform: translateY(-3px); }
+  .deck-btn:disabled { cursor: default; }
+  .deck-stack { position: relative; width: 78px; height: 110px; display: block; transition: transform 0.15s; }
+  .deck-stack .mini-back { position: absolute; inset: 0; border-radius: 9px; }
+  .deck-stack .mini-back:nth-child(1) { transform: translate(5px, 5px) rotate(3deg); opacity: 0.7; }
+  .deck-stack .mini-back:nth-child(2) { transform: translate(2px, 2px) rotate(-2deg); opacity: 0.85; }
+  #deck-count { position: absolute; right: -6px; bottom: -2px; background: #16261f; border: 1px solid rgba(255, 255, 255, 0.25); color: #fff2d7; font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 1px 7px; }
+
+  #center-info { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; position: relative; z-index: 1; max-width: 340px; }
+  #turn-banner { font-family: Georgia, serif; font-size: 16px; color: #ffe6bb; text-shadow: 0 2px 6px rgba(0,0,0,0.4); }
+  #status { font-size: 12spx; color: rgba(255, 249, 238, 0.86); min-height: 32px; line-height: 1.35; }
+  #status.flash { color: #ffd7a1; }
+  #table-meta { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 700; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.16); }
+  .pill.color-pill { color: #fff; border-color: rgba(255, 255, 255, 0.35); }
+  .pill.pending-pill { background: rgba(255, 110, 110, 0.25); border-color: rgba(255, 130, 130, 0.55); color: #ffd9d9; }
+
+  #discard-pile { width: 86px; height: 122px; display: flex; align-items: center; justify-content: center; perspective: 600px; }
+  #discard-pile .card { cursor: default; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35); animation: dropIn 0.25s ease-out; }
+  @keyframes dropIn { from { transform: translateY(-16px) rotate(-8deg); opacity: 0.4; } to { transform: none; opacity: 1; } }
+
+  /* ---------- cards ---------- */
+  .card {
+    width: 84px; height: 120px; border-radius: 10px; position: relative; flex: 0 0 auto;
+    padding: 5px 6px; display: flex; flex-direction: column; justify-content: space-between;
+    background: linear-gradient(165deg, #fffdf7, var(--soft, #f3f0e8));
+    border: 2px solid var(--c, #999); color: var(--ink, #222);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    font-family: "Segoe UI", system-ui, sans-serif; text-align: left; user-select: none;
+    transition: transform 0.14s, box-shadow 0.14s, filter 0.14s, opacity 0.14s;
+  }
+  .card::after { content: ""; position: absolute; inset: 3px; border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 6px; pointer-events: none; }
+  .card.suit-lily { --c: var(--lily); --soft: var(--lily-soft); --ink: var(--lily-deep); }
+  .card.suit-oren { --c: var(--oren); --soft: var(--oren-soft); --ink: var(--oren-deep); }
+  .card.suit-ren { --c: var(--ren); --soft: var(--ren-soft); --ink: var(--ren-deep); }
+  .card.suit-iris { --c: var(--iris); --soft: var(--iris-soft); --ink: var(--iris-deep); }
+  .card.suit-wild {
+    --c: var(--wild); --soft: var(--wild-soft); --ink: var(--wild-deep);
+    background: linear-gradient(135deg, #fff7ee 0%, #f5e9ff 30%, #e8f4ff 55%, #fff2dc 80%, #ffe9f2 100%);
+    border-color: #9b6fe0;
+  }
+  .card.suit-wild::after { border-color: rgba(90, 50, 150, 0.25); }
+  .card .corner { display: flex; align-items: center; gap: 2px; font-weight: 800; font-size: 15px; line-height: 1; color: var(--c); }
+  .card .corner.bottom { align-self: flex-end; transform: rotate(180deg); }
+  .card .corner .flower-svg { color: var(--c); }
+  .card .card-center { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+  .card .card-center .flower-svg { color: var(--c); filter: drop-shadow(0 1px 1px rgba(0,0,0,0.12)); }
+  .card .card-label { font-weight: 800; font-size: 20px; line-height: 1; color: var(--ink); letter-spacing: -0.5px; }
+  .card .card-label.act { font-size: 9px; letter-spacing: 0.8px; text-transform: uppercase; padding: 1px 4px; border-radius: 999px; background: var(--c); color: #fff; }
+  .card .card-label.wildlab { font-size: 8.5px; letter-spacing: 0.7px; text-transform: uppercase; text-align: center; color: var(--wild-deep); }
+  .card .corner .flower-svg { width: 14px; height: 14px; }
+
+  .card-back-visual {
+    --c: #e9c87c; background:
+      radial-gradient(circle at 50% 42%, rgba(240, 200, 120, 0.25), transparent 55%),
+      repeating-linear-gradient(45deg, #12392f 0 7px, #174539 7px 14px);
+    border: 2px solid #d7b46a; display: grid; place-items: center; color: #f1d28a;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+  }
+  .card-back-visual::after { border-color: rgba(241, 210, 138, 0.35); inset: 5px; }
+  .mini-back.card-back-visual { width: 78px; height: 110px; }
+
+  #discard-pile .card { width: 86px; height: 122px; }
+
+  /* ---------- hand ---------- */
+  #hand-area { background: rgba(8, 13, 22, 0.55); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 18px; padding: 8px 10px 6px; }
+  .hand-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  #you-info { display: flex; align-items: center; gap: 7px; font-size: 13px; }
+  #you-avatar { width: 28px; height: 28px; border-radius: 50%; background: #1c2434; display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, 0.2); color: #f2c14e; }
+  #hand-count { color: rgba(255, 249, 238, 0.65); font-size: 11.5px; }
+  .hand-buttons { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .action-btn { background: rgba(246, 196, 83, 0.18); border: 1px solid rgba(246, 196, 83, 0.55); color: #ffe9c2; padding: 6px 12px; border-radius: 9px; cursor: pointer; font-size: 12.5px; font-weight: 700; }
+  .action-btn:hover:not(:disabled) { background: rgba(246, 196, 83, 0.3); }
+  .action-btn:disabled { opacity: 0.38; cursor: default; }
+  #hand { display: flex; align-items: flex-end; gap: 7px; overflow-x: auto; padding: 14px 4px 6px; min-height: 142px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.25) transparent; }
+  #hand .card.playable { cursor: pointer; box-shadow: 0 0 0 2px #ffe08a, 0 8px 16px rgba(0, 0, 0, 0.35); }
+  #hand .card.playable:hover { transform: translateY(-12px) rotate(-1deg); box-shadow: 0 0 0 3px #ffe9a8, 0 16px 26px rgba(0, 0, 0, 0.45); }
+  #hand .card.unplayable { filter: grayscale(0.45) brightness(0.78); opacity: 0.66; cursor: not-allowed; }
+  #hand .card.shake { animation: shake 0.28s; }
+  @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+  #hand .card.flash { animation: flashCard 0.4s; }
+  @keyframes flashCard { 50% { box-shadow: 0 0 0 4px #fff1b8, 0 0 24px #ffe08a; } }
+  .hand-empty { color: rgba(255,249,238,0.6); font-size: 13px; padding: 20px 6px; }
+
+  /* ---------- overlays & modals ---------- */
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(4, 8, 14, 0.72); backdrop-filter: blur(5px); overflow-y: auto; }
+  .start-card, .mini-card { width: min(680px, 100%); background: linear-gradient(165deg, #141d2c, #0d1521 70%); border: 1px solid rgba(246, 196, 83, 0.28); border-radius: 22px; padding: 24px 26px; box-shadow: 0 26px 60px rgba(0, 0, 0, 0.55); margin: auto; }
+  .start-title { display: flex; align-items: center; gap: 12px; }
+  .start-title .flower-svg { color: #f6c453; flex: 0 0 auto; }
+  .start-title h2 { margin: 0; font-family: Georgia, serif; font-size: 34px; color: #ffe9c9; letter-spacing: 0.5px; }
+  .start-title p { margin: 2px 0 0; font-size: 12px; color: rgba(255, 249, 238, 0.62); }
+  .start-lede { font-size: 13.5px; line-height: 1.55; color: rgba(255, 249, 238, 0.86); margin: 14px 0 18px; }
+  .start-lede strong { color: #ffe0a8; }
+  .pick-label { font-size: 11.5px; letter-spacing: 0.8px; text-transform: uppercase; color: rgba(255, 249, 238, 0.6); margin-bottom: 8px; display: flex; justify-content: space-between; gap: 8px; }
+  #pick-count { color: #f6c453; text-transform: none; letter-spacing: 0; font-size: 11.5px; }
+  .cast-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-bottom: 18px; }
+  .cast-btn { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); cursor: pointer; text-align: left; transition: all 0.15s; }
+  .cast-btn:hover { background: rgba(255, 255, 255, 0.09); }
+  .cast-btn.on { border-color: rgba(246, 196, 83, 0.65); background: rgba(246, 196, 83, 0.12); }
+  .cast-btn .avatar { width: 36px; height: 36px; border-radius: 50%; background: #1a2433; display: grid; place-items: center; border: 2px solid rgba(255,255,255,0.15); flex: 0 0 auto; }
+  .cast-btn .cname { font-weight: 700; font-size: 13px; color: #fff6e9; }
+  .cast-btn .cdesc { font-size: 10.5px; color: rgba(255, 249, 238, 0.62); line-height: 1.25; }
+  .cast-btn .tick { margin-left: auto; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.3); display: grid; place-items: center; font-size: 11px; color: #1d1408; flex: 0 0 auto; }
+  .cast-btn.on .tick { background: #f6c453; border-color: #f6c453; }
+  .cast-btn.on .tick::after { content: "✓"; font-weight: 900; }
+  .start-footer { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+  .mini-card { width: min(440px, 100%); text-align: center; }
+  .mini-card h3 { margin: 0 0 14px; font-family: Georgia, serif; font-size: 21px; color: #ffe9c9; }
+  .color-choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .color-btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 10px; border-radius: 14px; border: 2px solid var(--c); background: var(--soft); color: var(--ink); font-weight: 800; font-size: 14px; cursor: pointer; transition: transform 0.12s, box-shadow 0.12s; }
+  .color-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35); }
+  .color-btn .flower-svg { color: var(--c); }
+
+  .win-card { width: min(480px, 100%); }
+  .win-flower { display: grid; place-items: center; margin-bottom: 6px; }
+  .win-card h2 { margin: 0 0 6px; font-family: Georgia, serif; font-size: 30px; color: #ffe9c9; }
+  #win-line { font-size: 14px; color: rgba(255, 249, 238, 0.86); margin: 0 0 18px; line-height: 1.45; }
+  .win-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+  .help-card { width: min(560px, 100%); text-align: left; max-height: 86vh; overflow-y: auto; }
+  .help-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .help-head h3 { margin: 0; }
+  .help-card ul { -webkit-user-select: text; user-select: text; margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: rgba(255, 249, 238, 0.86); }
+  .help-card li { margin-bottom: 5px; }
+  .help-card strong { color: #ffe0a8; }
+
+  @media (max-width: 760px) {
+    #app { padding: 8px 8px 10px; }
+    .brand h1 { font-size: 21px; }
+    .brand p { display: none; }
+    .table-felt { grid-template-columns: 1fr; gap: 6px; padding: 10px; min-height: 0; }
+    #center-info { order: -1; max-width: none; }
+    .pile-wrap { flex-direction: row; gap: 10px; }
+    .card { width: 70px; height: 100px; padding: 4px 5px; }
+    .card .card-label { font-size: 17px; }
+    .card .corner { font-size: 13px; }
+    #discard-pile { width: 72px; height: 102px; }
+    #discard-pile .card { width: 72px; height: 102px; }
+    .deck-stack { width: 66px; height: 94px; }
+    .mini-back.card-back-visual { width: 66px; height: 94px; }
+    #hand .card { width: 70px; height: 100px; }
+    #opponents { gap: 4px; }
+    .opp { padding: 3px 7px 3px 4px; }
+    .opp .avatar { width: 25px; height: 25px; }
+    .start-card { padding: 18px 16px; }
+    .start-title h2 { font-size: 28px; }
+  }
+</style>
+<style id="arena-style">
+  /* ===== v2: bigger oval table + star/ring seating, hands visible, card flight, sounds ===== */
+  #opponents { display: none; }
+  #table-wrap { display: block; min-height: 0; flex: 0 0 auto; }
+  #arena { position: relative; width: 100%; max-width: 1180px; margin: 0 auto; height: clamp(470px, 62vh, 660px); }
+  #seats { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+  .seat { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; width: 138px; pointer-events: auto; text-align: center; }
+  .seat-top { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; border-radius: 999px; background: rgba(9, 15, 25, 0.84); border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 5px 14px rgba(0, 0, 0, 0.38); backdrop-filter: blur(4px); transition: all .22s; }
+  .seat .avatar { width: 32px; height: 32px; border-radius: 50%; background: #182233; display: grid; place-items: center; border: 2px solid rgba(255, 255, 255, 0.16); flex: 0 0 auto; }
+  .seat-info { display: flex; flex-direction: column; line-height: 1.12; text-align: left; }
+  .seat-name { font-weight: 800; font-size: 12px; color: #fff7ea; }
+  .seat-count { font-size: 10px; color: rgba(255, 249, 238, 0.68); white-space: nowrap; }
+  .seat-hand { display: flex; justify-content: center; align-items: center; height: 42px; padding-left: 8px; }
+  .mini-hand-card { width: 20px; height: 30px; margin-left: -9px; border-radius: 4px; border: 1.5px solid #d7b46a; background: repeating-linear-gradient(45deg, #12392f 0 4px, #174539 4px 8px); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35); display: grid; place-items: center; color: #f1d28a; flex: 0 0 auto; }
+  .mini-hand-card:first-child { margin-left: 0; }
+  .mini-hand-card .flower-svg { width: 12px; height: 12px; }
+  .seat-more { font-size: 9.5px; font-weight: 800; color: #ffe3a3; margin-left: 4px; }
+  .seat.active .seat-top { border-color: #f6c453; background: rgba(62, 46, 18, 0.92); box-shadow: 0 0 0 2px rgba(246, 196, 83, 0.28), 0 0 22px rgba(246, 196, 83, 0.36); }
+  .seat.active::after { content: "thinking…"; font-size: 9.5px; letter-spacing: 0.4px; color: #ffe3a3; text-shadow: 0 1px 4px #000; }
+  .seat.bloom .seat-top { border-color: #ff8a8a; animation: pulseWarn 1.1s ease-in-out infinite; }
+  .seat.bloom .seat-count::before { content: "BLOOM! "; color: #ffb3b3; font-weight: 800; }
+
+  #game-table { position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%); width: min(780px, 64%); height: min(420px, 60%); min-height: 250px; padding: 11px; border-radius: 50%; z-index: 2; box-shadow: 0 26px 56px rgba(0, 0, 0, 0.55), inset 0 2px 0 rgba(255, 230, 190, 0.2); }
+  #game-table .table-felt { width: 100%; height: 100%; min-height: 0; border-radius: 50%; grid-template-columns: 1fr auto 1fr; padding: 12px 6%; gap: 4px; }
+  #game-table .pile-wrap { transform: translateY(6px); }
+  #game-table #center-info { max-width: 300px; }
+  #game-table #turn-banner { font-size: 17px; }
+  #game-table #status { font-size: 12px; }
+  #game-table .pile-label { font-size: 9.5px; }
+  #game-table #discard-pile { width: 92px; height: 130px; }
+  #game-table #discard-pile .card { width: 92px; height: 130px; animation: none; }
+  #game-table #discard-pile .card.just-landed { animation: landCard 0.28s ease-out; }
+  @keyframes landCard { 0% { transform: scale(1.08) rotate(-4deg); } 60% { transform: scale(0.96) rotate(1.5deg); } 100% { transform: scale(1) rotate(0); } }
+  #game-table .deck-stack { width: 84px; height: 118px; }
+  #game-table .mini-back.card-back-visual { width: 84px; height: 118px; }
+  #game-table .deck-btn { padding: 5px 8px 9px; }
+
+  .flying-card { position: fixed !important; z-index: 80; pointer-events: none; margin: 0 !important; box-shadow: 0 20px 36px rgba(0, 0, 0, 0.5) !important; will-change: transform; }
+  #btn-sound[aria-pressed="true"] { border-color: rgba(255, 120, 120, 0.55); color: #ffd4d4; }
+
+  @media (max-width: 760px) {
+    #arena { height: 520px; }
+    .seat { width: 104px; }
+    .seat-top { padding: 3px 6px 3px 4px; gap: 4px; }
+    .seat .avatar { width: 25px; height: 25px; }
+    .seat-name { font-size: 10.5px; }
+    .seat-count { font-size: 9px; }
+    .seat-hand { height: 30px; padding-left: 6px; }
+    .mini-hand-card { width: 15px; height: 22px; margin-left: -7px; }
+    .mini-hand-card:nth-child(n+5) { display: none; }
+    .mini-hand-card .flower-svg { width: 9px; height: 9px; }
+    #game-table { width: 88%; height: 45%; top: 55%; }
+    #game-table .table-felt { grid-template-columns: 1fr auto 1fr; padding: 8px 4%; gap: 2px; }
+    #game-table #center-info { max-width: 148px; }
+    #game-table #turn-banner { font-size: 13px; }
+    #game-table #status { font-size: 10.5px; min-height: 24px; }
+    #game-table #discard-pile, #game-table #discard-pile .card { width: 62px; height: 89px; }
+    #game-table .deck-stack, #game-table .mini-back.card-back-visual { width: 58px; height: 82px; }
+    #game-table .pile-label { display: none; }
+  }
+</style>
+<style id="bg-records-style">
+  /* ===== v3: scene backgrounds, win streaks / records, whoosh ===== */
+  #bg-layer { position: fixed; inset: 0; z-index: 0; background-color: #0b1018; background-position: center; background-size: cover; background-repeat: no-repeat; transition: background-image 0.35s ease, opacity 0.35s ease; }
+  #bg-layer::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 44%, rgba(8, 13, 22, 0.22) 0%, rgba(5, 9, 15, 0.62) 68%, rgba(3, 6, 11, 0.86) 100%); }
+  #app { z-index: 2; }
+  body::before { z-index: 1; opacity: 0.22; }
+  #start-screen { background: rgba(5, 10, 18, 0.32); backdrop-filter: blur(2px); }
+  #start-screen .start-card { max-height: 93vh; overflow-y: auto; background: linear-gradient(165deg, rgba(21, 30, 46, 0.96), rgba(13, 21, 33, 0.97) 70%); }
+  /* keep the Deal me in button reachable even when the taller 2v2 start card has to scroll */
+  #start-screen .start-footer { position: sticky; bottom: -24px; margin-bottom: -24px; padding: 14px 0 18px; background: linear-gradient(180deg, rgba(15, 23, 36, 0), rgba(14, 22, 34, 0.97) 34%); z-index: 2; }
+  @media (max-width: 760px) { #start-screen .start-footer { bottom: -18px; margin-bottom: -18px; } }
+  .start-card::-webkit-scrollbar { width: 7px; }
+  .start-card::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 4px; }
+
+  .bg-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  .bg-btn { position: relative; padding: 0; height: 76px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.14); background: #0e1622; cursor: pointer; overflow: hidden; color: #fff7ea; transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s; }
+  .bg-btn:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.35); }
+  .bg-btn.active { border-color: #f6c453; box-shadow: 0 0 0 2px rgba(246, 196, 83, 0.28), 0 8px 18px rgba(0, 0, 0, 0.4); }
+  .bg-thumb { position: absolute; inset: 0; background-size: cover; background-position: center; filter: brightness(0.78); }
+  .bg-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 7px 5px; font-size: 10.5px; font-weight: 700; text-align: left; background: linear-gradient(transparent, rgba(4, 8, 14, 0.9)); }
+  .bg-tick { position: absolute; top: 5px; right: 5px; width: 17px; height: 17px; border-radius: 50%; background: #f6c453; color: #2b1d0c; font-size: 11px; font-weight: 900; display: none; place-items: center; }
+  .bg-btn.active .bg-tick { display: grid; }
+  .bg-btn.active .bg-tick::after { content: "✓"; }
+
+  .records-box { margin: 0 0 16px; padding: 9px 11px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); }
+  .records-title { font-size: 11px; letter-spacing: 0.8px; text-transform: uppercase; color: rgba(255, 249, 238, 0.6); margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; }
+  .records-sub { text-transform: none; letter-spacing: 0; font-size: 10.5px; color: rgba(255, 249, 238, 0.45); }
+  .records-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .record-row { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); font-size: 11.5px; color: #fff4e2; }
+  .record-row.hot { border-color: rgba(246, 196, 83, 0.6); background: rgba(246, 196, 83, 0.12); }
+  .record-avatar { width: 24px; height: 24px; border-radius: 50%; background: #182233; display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, 0.15); }
+  .record-name { font-weight: 700; }
+  .record-stats { color: #ffe3a3; font-size: 10.5px; }
+  .records-empty { font-size: 11.5px; color: rgba(255, 249, 238, 0.55); }
+
+  .seat-streak { font-size: 9px; font-weight: 800; color: #ffd27a; background: rgba(0, 0, 0, 0.32); border-radius: 999px; padding: 2px 5px; margin-left: 1px; white-space: nowrap; }
+  .cast-streak { font-size: 10px; color: #ffd27a; font-weight: 700; margin-left: 5px; }
+
+  @media (max-width: 760px) {
+    .bg-picker { grid-template-columns: repeat(2, 1fr); }
+    .bg-btn { height: 64px; }
+  }
+</style>
+<style id="team-style">
+  /* ===== 2v2 team mode: partner picking, partner panel, team chips ===== */
+  .team-mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .team-mode-btn { text-align: left; padding: 8px 11px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); cursor: pointer; color: #fff7ea; transition: all .15s; }
+  .team-mode-btn:hover { background: rgba(255,255,255,.09); }
+  .team-mode-btn.active { border-color: rgba(246,196,83,.65); background: rgba(246,196,83,.12); box-shadow: 0 0 0 2px rgba(246,196,83,.18); }
+  .team-mode-btn[data-tmode="2v2"].active { border-color: rgba(125,224,189,.7); background: rgba(90,200,160,.14); box-shadow: 0 0 0 2px rgba(125,224,189,.18); }
+  .team-mode-btn b { display: block; font-size: 12.5px; color: #fff6e9; margin-bottom: 2px; }
+  .team-mode-btn small { display: block; font-size: 10.5px; color: rgba(255,249,238,.65); line-height: 1.3; }
+  #team-mode-current { color: #f6c453; text-transform: none; letter-spacing: 0; font-size: 11px; }
+  .partner-row { margin-bottom: 12px; }
+  .partner-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+  .partner-btn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 5px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: #fff7ea; cursor: pointer; font-size: 11.5px; font-weight: 700; }
+  .partner-btn:hover { background: rgba(255,255,255,.09); }
+  .partner-btn.active { border-color: #f6c453; background: rgba(246,196,83,.16); box-shadow: 0 0 0 2px rgba(246,196,83,.2); }
+  .partner-btn .avatar { width: 22px; height: 22px; border-radius: 50%; background: #182233; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.16); }
+  .team-chip { display: inline-block; font-size: 9px; font-weight: 800; letter-spacing: .3px; padding: 1px 5px; border-radius: 99px; line-height: 1.35; white-space: nowrap; }
+  .team-chip.partner { background: rgba(246,196,83,.2); border: 1px solid rgba(246,196,83,.6); color: #ffe3a3; }
+  .team-chip.rival { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); color: rgba(255,249,238,.6); }
+  .pill.team-pill { color: #ffe9c2; border-color: rgba(246,196,83,.55); background: rgba(246,196,83,.14); }
+  .seat.partner:not(.active) .seat-top { border-color: rgba(246,196,83,.6); box-shadow: 0 0 0 1px rgba(246,196,83,.25), 0 5px 14px rgba(0,0,0,.38); }
+  #partner-panel { background: rgba(12, 22, 32, 0.78); border: 1px solid rgba(125, 224, 189, 0.35); border-radius: 13px; padding: 6px 9px 7px; margin: 6px 0 2px; }
+  #partner-panel.active-turn { border-color: rgba(125, 224, 189, 0.75); box-shadow: 0 0 0 2px rgba(125, 224, 189, 0.14); }
+  .partner-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: space-between; }
+  #partner-label { font-size: 11.5px; font-weight: 800; color: #d8f6e8; white-space: nowrap; }
+  .partner-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .mini-action { background: rgba(125, 224, 189, 0.14); border: 1px solid rgba(125, 224, 189, 0.55); color: #d9f8ea; padding: 4px 10px; border-radius: 8px; cursor: pointer; font-size: 11.5px; font-weight: 700; }
+  .mini-action:hover:not(:disabled) { background: rgba(125, 224, 189, 0.26); }
+  .mini-action:disabled { opacity: .38; cursor: default; }
+  .mini-action.primary { background: linear-gradient(135deg,#f6c453,#e99a3a); border-color: transparent; color: #2b1d0c; }
+  .mini-action.primary:hover:not(:disabled) { filter: brightness(1.06); background: linear-gradient(135deg,#f6c453,#e99a3a); }
+  .partner-bottom { display: flex; align-items: flex-end; gap: 10px; margin-top: 5px; flex-wrap: wrap; }
+  /* the partner's hand is shown as real face-up mini playing cards (same art as your hand, smaller) */
+  .partner-hand { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; min-height: 66px; flex: 0 1 auto; }
+  .partner-hand .card { width: 46px; height: 64px; padding: 3px 4px; border-radius: 8px; border-width: 2px; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); cursor: default; }
+  .partner-hand .card::after { inset: 2px; border-radius: 5px; }
+  .partner-hand .card .corner { font-size: 10px; gap: 1px; }
+  .partner-hand .card .corner .flower-svg { width: 9px; height: 9px; }
+  .partner-hand .card .card-center { gap: 0; }
+  .partner-hand .card .card-center .flower-svg { width: 19px; height: 19px; }
+  .partner-hand .card .card-label { font-size: 12px; }
+  .partner-hand .card .card-label.act { font-size: 6.5px; padding: 1px 3px; letter-spacing: .3px; }
+  .partner-hand .card .card-label.wildlab { font-size: 6px; letter-spacing: .2px; line-height: 1.05; }
+  .partner-hand .card.clickable { cursor: pointer; box-shadow: 0 0 0 2px rgba(255, 224, 138, .9), 0 4px 10px rgba(0, 0, 0, .4); }
+  .partner-hand .card.clickable:hover { transform: translateY(-4px); }
+  .partner-hand .card.pickable { cursor: pointer; box-shadow: 0 0 0 2px rgba(125, 224, 189, .95), 0 4px 10px rgba(0, 0, 0, .4); }
+  .partner-hand .card.pickable:hover { transform: translateY(-4px); }
+  .partner-hand .card.selected { transform: translateY(-6px); box-shadow: 0 0 0 3px #ffe08a, 0 8px 16px rgba(0, 0, 0, .45); }
+  .partner-empty { font-size: 11.5px; color: rgba(255, 249, 238, .6); padding: 6px 2px; }
+  .partner-hint { font-size: 10.5px; color: rgba(255, 249, 238, 0.62); line-height: 1.3; flex: 1 1 200px; min-width: 160px; align-self: center; padding-bottom: 2px; }
+  #hand .card.selectable { cursor: pointer; box-shadow: 0 0 0 2px #7de0bd, 0 8px 16px rgba(0, 0, 0, 0.35); filter: none; opacity: 1; }
+  #hand .card.selectable:hover { transform: translateY(-8px); }
+  #hand .card.selected { cursor: pointer; box-shadow: 0 0 0 3px #ffe08a, 0 14px 26px rgba(0, 0, 0, 0.45); transform: translateY(-12px) rotate(-1deg); filter: none; opacity: 1; }
+  #hand .card.dimmed { filter: grayscale(0.45) brightness(0.72); opacity: 0.55; cursor: default; }
+  body.mode-2v2 #arena { height: clamp(400px, 50vh, 600px); }
+  @media (max-width: 760px) { .team-mode-row { grid-template-columns: 1fr; } body.mode-2v2 #arena { height: 520px; } }
+</style>
+<style id="view3d-style">
+  /* ===== v5: table views - 2D (classic) -> 3D (elevated) -> 3D POV (standing at the table) =====
+     The game logic and DOM do not change; only the arena's perspective and the table plane do. */
+  #btn-table-view { border-color: rgba(246, 196, 83, 0.45); color: #ffe9c2; }
+  .tv-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .tv-btn { text-align: left; padding: 8px 11px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); cursor: pointer; color: #fff7ea; transition: all .15s; }
+  .tv-btn:hover { background: rgba(255,255,255,.09); }
+  .tv-btn.active { border-color: rgba(246,196,83,.65); background: rgba(246,196,83,.12); box-shadow: 0 0 0 2px rgba(246,196,83,.18); }
+  .tv-btn b { display: block; font-size: 12.5px; color: #fff6e9; margin-bottom: 2px; }
+  .tv-btn small { display: block; font-size: 10.5px; color: rgba(255,249,238,.65); line-height: 1.3; }
+  #tv-current { color: #f6c453; text-transform: none; letter-spacing: 0; font-size: 11px; }
+
+  /* seats: depth scale (JS sets --seat-scale for the current view; 2D stays 1) and a smooth move between views */
+  .seat { transform: translate(-50%, -50%) scale(var(--seat-scale, 1)); transition: left .5s cubic-bezier(.2,.7,.2,1), top .5s cubic-bezier(.2,.7,.2,1), transform .5s cubic-bezier(.2,.7,.2,1); }
+  #game-table { transition: transform .55s cubic-bezier(.2,.7,.2,1); }
+  #center-info { transform-origin: 50% 100%; transition: transform .55s cubic-bezier(.2,.7,.2,1); }
+  @media (prefers-reduced-motion: reduce) { .seat, #game-table, #center-info { transition: none; } }
+
+  /* ---------- shared by both 3D views ---------- */
+  body.view-3d #game-table, body.view-pov #game-table { transform-style: preserve-3d; }
+  body.view-3d #game-table .table-felt, body.view-pov #game-table .table-felt { overflow: visible; transform-style: preserve-3d; }
+  body.view-3d #game-table #discard-pile, body.view-pov #game-table #discard-pile { perspective: none; }
+  /* the wooden slab has thickness: a dark underside sits 26px below the felt plane and peeks out along the near edge */
+  body.view-3d #game-table::before, body.view-pov #game-table::before {
+    content: ""; position: absolute; inset: -1px; border-radius: 50%;
+    background: linear-gradient(180deg, #4a2d15 0%, #2a190c 45%, #150c06 100%);
+    transform: translateZ(-26px);
+  }
+  /* the turn/status panel becomes a little tent card standing on the felt, facing you */
+  body.view-3d #center-info, body.view-pov #center-info {
+    background: rgba(8, 30, 24, 0.82);
+    border: 1px solid rgba(255, 224, 160, 0.26);
+    border-radius: 14px;
+    padding: 8px 14px 10px;
+    box-shadow: 0 16px 26px rgba(0, 0, 0, 0.45);
+  }
+  body.view-3d #game-table .deck-stack, body.view-pov #game-table .deck-stack { filter: drop-shadow(0 10px 7px rgba(0, 0, 0, 0.45)); }
+  body.view-3d #game-table #discard-pile .card, body.view-pov #game-table #discard-pile .card { box-shadow: 0 10px 14px rgba(0, 0, 0, 0.45); }
+
+  /* ---------- 3D: elevated view, tilted table ---------- */
+  body.view-3d { --tv-tilt: 50deg; --tv-scale: 1.12; --tv-shift: 3%; --tv-persp: 1400px; --tv-poy: 30%; --tv-sign-lift: -6px; }
+  /* ---------- 3D POV: standing at your seat, looking down the table ---------- */
+  body.view-pov { --tv-tilt: 58deg; --tv-scale: 1.2; --tv-shift: 8%; --tv-persp: 820px; --tv-poy: 30%; --tv-sign-lift: -30px; }
+  body.view-3d #arena, body.view-pov #arena { perspective: var(--tv-persp); }
+  body.view-3d #arena { perspective-origin: 50% var(--tv-poy); }
+  /* POV: the camera leans a little toward whoever's turn it is (JS sets --pov-ox; 50% = straight ahead) */
+  body.view-pov #arena { perspective-origin: var(--pov-ox, 50%) var(--tv-poy); transition: perspective-origin .6s cubic-bezier(.2,.7,.2,1); }
+  body.view-3d #game-table, body.view-pov #game-table { transform: translate(-50%, -50%) translateY(var(--tv-shift)) rotateX(var(--tv-tilt)) scale(var(--tv-scale)); }
+  body.view-3d #center-info, body.view-pov #center-info { transform: translateY(calc(-50% + var(--tv-sign-lift))) rotateX(calc(var(--tv-tilt) * -1)); }
+
+  /* ---------- 3D POV: your hand is held in front of you (JS sets --fan / --drop per card) ---------- */
+  body.view-pov #hand { padding-top: 32px; padding-bottom: 24px; min-height: 178px; }
+  body.view-pov #hand .card { transform-origin: 50% 150%; transform: rotate(var(--fan, 0deg)) translateY(var(--drop, 0px)); }
+  body.view-pov #hand .card.playable:hover { transform: rotate(var(--fan, 0deg)) translateY(calc(var(--drop, 0px) - 14px)) rotate(-1deg); }
+  body.view-pov #hand .card.selectable:hover { transform: rotate(var(--fan, 0deg)) translateY(calc(var(--drop, 0px) - 9px)); }
+  body.view-pov #hand .card.selected { transform: rotate(var(--fan, 0deg)) translateY(calc(var(--drop, 0px) - 15px)); }
+  body.view-pov #hand .card.shake { animation-name: shakeFan; }
+  @keyframes shakeFan { 25% { transform: rotate(var(--fan, 0deg)) translateX(-4px); } 75% { transform: rotate(var(--fan, 0deg)) translateX(4px); } }
+  /* shorter windows: keep the fanned hand from pushing the page past the bottom edge */
+  @media (max-height: 860px) {
+    body.view-3d #arena, body.view-pov #arena { height: clamp(380px, 56vh, 600px); }
+    body.view-pov #hand { padding-top: 18px; padding-bottom: 10px; min-height: 152px; }
+  }
+  @media (max-width: 760px) {
+    .tv-picker { grid-template-columns: 1fr; }
+    body.view-3d { --tv-tilt: 44deg; --tv-scale: 1.02; --tv-persp: 1100px; --tv-sign-lift: -4px; }
+    body.view-pov { --tv-tilt: 52deg; --tv-scale: 1.12; --tv-shift: 9%; --tv-persp: 680px; --tv-sign-lift: -22px; }
+    body.view-pov #hand { padding-top: 22px; padding-bottom: 14px; min-height: 150px; }
+  }
+</style>
+<style id="lily-phone-fit">#btn-table-view{display:none!important;}body{overflow-x:hidden!important;overscroll-behavior-x:none!important;}#start-screen,.overlay{align-items:flex-start!important;overflow-y:auto!important;}.start-card,#start-screen .start-card,.garage-card,.help-card{max-height:none!important;overflow:visible!important;}body::before{animation:none!important;}*{-webkit-tap-highlight-color:transparent;}</style>
+<script id="lily-phone-force2d">try{["bouquet.tableview","petal.tableview"].forEach(function(k){try{if(localStorage.getItem(k)!==null&&localStorage.getItem(k)!=="2d")localStorage.setItem(k,"2d");}catch(e){}});}catch(e){}</script>
+<script id="lily-phone-lockx">(function(){function fix(){if(window.scrollX)window.scrollTo(0,window.scrollY);}window.addEventListener("scroll",fix,{passive:true});setInterval(fix,500);})();</script>
+</head>
+<body>
+<div id="bg-layer" aria-hidden="true"></div>
+<div id="app">
+  <header id="topbar">
+    <div class="brand">
+      <span class="brand-badge" id="brand-badge" aria-hidden="true"></span>
+      <div>
+        <h1>Bouquet</h1>
+        <p>A Lily's Game Night card game</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btn-table-view" class="ghost-btn" type="button" title="Cycle the table view: 2D, 3D, 3D POV">Table view: 2D</button>
+      <button id="btn-bg" class="ghost-btn" type="button" title="Cycle the room view">View</button>
+      <button id="btn-music" class="ghost-btn" type="button" aria-pressed="false" title="Toggle slow jazz music">Music: On</button>
+      <button id="btn-sound" class="ghost-btn" type="button" aria-pressed="false" title="Toggle card sounds">Sound: On</button>
+      <button id="btn-voice" class="ghost-btn" type="button" aria-pressed="false" title="Toggle character voices">Voice: On</button>
+      <button id="btn-help" class="ghost-btn" type="button">How to play</button>
+      <button id="btn-new" class="ghost-btn" type="button">New table</button>
+    </div>
+  </header>
+
+  <div id="opponents" aria-label="Players at the table" hidden></div>
+
+  <div id="speech" class="hidden" aria-live="polite">
+    <span id="speech-avatar" aria-hidden="true"></span>
+    <div><strong id="speech-name"></strong><span id="speech-text"></span></div>
+  </div>
+
+  <main id="table-wrap">
+    <div id="arena">
+      <div id="seats" aria-label="Players around the table"></div>
+      <div id="game-table">
+        <div class="table-felt">
+          <div class="pile-wrap">
+            <button id="deck" class="deck-btn" type="button" title="Draw a card" aria-label="Draw pile">
+              <span class="deck-stack" id="deck-stack"></span>
+              <span id="deck-count">108</span>
+            </button>
+            <div class="pile-label">Draw</div>
+          </div>
+          <div id="center-info">
+            <div id="turn-banner">Bouquet</div>
+            <div id="status" role="status"></div>
+            <div id="table-meta">
+              <span id="color-pill" class="pill color-pill"></span>
+              <span id="dir-pill" class="pill"></span>
+              <span id="team-pill" class="pill team-pill hidden"></span>
+              <span id="pending-pill" class="pill pending-pill hidden"></span>
+            </div>
+          </div>
+          <div class="pile-wrap">
+            <div id="discard-pile" aria-label="Discard pile"></div>
+            <div class="pile-label">Discard</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <section id="hand-area" aria-label="Your hand">
+    <div class="hand-head">
+      <div id="you-info">
+        <span id="you-avatar" aria-hidden="true"></span>
+        <strong>You</strong>
+        <span id="hand-count"></span>
+      </div>
+      <div class="hand-buttons">
+        <button id="btn-draw" class="action-btn" type="button">Draw card</button>
+        <button id="btn-pass" class="action-btn" type="button" disabled>Pass</button>
+        <button id="btn-sort" class="ghost-btn" type="button">Sort hand</button>
+      </div>
+    </div>
+    <div id="partner-panel" class="hidden" aria-label="Your 2v2 partner">
+      <div class="partner-top">
+        <span id="partner-label">🤝 Partner</span>
+        <div class="partner-actions">
+          <button id="btn-team-swap" class="mini-action" type="button" title="Swap one of your cards with one of your partner's cards — uses your turn">🔄 Swap a card</button>
+          <button id="btn-team-pick" class="mini-action" type="button" title="Take one of your partner's cards into your hand (partner needs 2+ cards) — work together so you can win! Uses your turn">🫳 Pick a card</button>
+          <button id="btn-team-confirm" class="mini-action primary hidden" type="button">Confirm</button>
+          <button id="btn-team-cancel" class="ghost-btn hidden" type="button" style="padding:4px 9px;font-size:11px">Cancel</button>
+        </div>
+      </div>
+      <div class="partner-bottom">
+        <div id="partner-hand" class="partner-hand"></div>
+        <div id="partner-hint" class="partner-hint"></div>
+      </div>
+    </div>
+    <div id="hand" class="hand" aria-label="Your cards"></div>
+  </section>
+</div>
+
+<!-- start screen -->
+<div id="start-screen" class="overlay" role="dialog" aria-modal="true" aria-labelledby="start-title">
+  <div class="start-card">
+    <div class="start-title">
+      <span id="start-flower" aria-hidden="true"></span>
+      <div>
+        <h2 id="start-title">Bouquet</h2>
+        <p>A Lily's Game Night card game — the whole Friends crew is invited.</p>
+      </div>
+    </div>
+    <p class="start-lede">
+      Match the <strong>flower color</strong> or the <strong>number / symbol</strong>. Play a <strong>Bouquet</strong> (wild) to choose a new color, or <strong>+4 Full Bloom</strong> to bury the next player in four cards. Down to your last card? Shout <strong>BLOOM!</strong> 🌸 New: try <strong>2 vs 2 Teams</strong> — pick a partner, swap cards or take a card from each other's hand, and the first team to empty one teammate's hand wins!
+    </p>
+    <div class="pick-label"><span>Game mode</span><span id="team-mode-current"></span></div>
+    <div class="team-mode-row" role="group" aria-label="Game mode">
+      <button type="button" class="team-mode-btn active" data-tmode="ffa"><b>🌸 Free-for-all</b><small>Everyone for themselves — 1 to 6 friends, first to empty their hand wins.</small></button>
+      <button type="button" class="team-mode-btn" data-tmode="2v2"><b>🤝 2 vs 2 Teams</b><small>Pick a partner and face a rival pair. On your turn you can swap a card with your partner or pick a card from their hand — and they can do the same to you!</small></button>
+    </div>
+    <div id="partner-row" class="partner-row hidden">
+      <div class="pick-label"><span>Choose your partner</span><span style="text-transform:none;letter-spacing:0;font-size:11px;color:rgba(255,249,238,.5)">they're on your team</span></div>
+      <div id="partner-picker" class="partner-picker"></div>
+    </div>
+    <div class="pick-label"><span id="cast-label">Choose who sits at your table</span><span id="pick-count"></span></div>
+    <div id="cast-picker" class="cast-picker"></div>
+    <div class="pick-label"><span>Choose a view</span><span id="bg-current"></span></div>
+    <div id="bg-picker" class="bg-picker" role="group" aria-label="Choose a background"></div>
+    <div class="pick-label"><span>Table view</span><span id="tv-current">2D</span></div>
+    <div id="tv-picker" class="tv-picker" role="group" aria-label="Choose a table view">
+      <button type="button" class="tv-btn active" data-tv="2d"><b>2D</b><small>Classic flat table</small></button>
+      <button type="button" class="tv-btn" data-tv="3d"><b>3D</b><small>Elevated view - the table gets depth</small></button>
+      <button type="button" class="tv-btn" data-tv="pov"><b>3D POV</b><small>Stand at the table with your cards in hand</small></button>
+    </div>
+    <div class="records-box">
+      <div class="records-title"><span>Game Night Records</span><span class="records-sub">win streaks &amp; total wins</span></div>
+      <div id="records-list" class="records-list"></div>
+    </div>
+    <div class="start-footer">
+      <button id="btn-start" class="primary-btn" type="button">Deal me in</button>
+      <button id="btn-start-help" class="ghost-btn" type="button">Rules &amp; controls</button>
+    </div>
+  </div>
+</div>
+
+<!-- wild color picker -->
+<div id="color-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose a flower color">
+  <div class="mini-card">
+    <h3>Bouquet! Pick a flower color</h3>
+    <div id="color-choices" class="color-choices"></div>
+  </div>
+</div>
+
+<!-- win screen -->
+<div id="win-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="win-title">
+  <div class="mini-card win-card">
+    <div id="win-flower" class="win-flower" aria-hidden="true"></div>
+    <h2 id="win-title">Winner!</h2>
+    <p id="win-line"></p>
+    <div class="win-actions">
+      <button id="btn-rematch" class="primary-btn" type="button">Rematch</button>
+      <button id="btn-change" class="ghost-btn" type="button">Change table</button>
+    </div>
+  </div>
+</div>
+
+<!-- help modal -->
+<div id="help-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+  <div class="mini-card help-card">
+    <div class="help-head">
+      <h3 id="help-title">How to play Bouquet</h3>
+      <button id="btn-help-close" class="ghost-btn" type="button">Close</button>
+    </div>
+    <ul>
+      <li><strong>Goal:</strong> be the first to play all the cards in your hand.</li>
+      <li><strong>On your turn:</strong> play a card that matches the current <strong>flower color</strong> or the <strong>number/symbol</strong> on the discard pile. Or draw one from the deck — if it's playable you may play it right away, otherwise press <strong>Pass</strong>.</li>
+      <li><strong>Bouquet (wild):</strong> play it any time, then pick the next flower color.</li>
+      <li><strong>+4 Full Bloom (wild):</strong> pick a color and the next player must take four cards — unless they stack another +4!</li>
+      <li><strong>+2:</strong> next player takes two cards — or stacks another +2 on you.</li>
+      <li><strong>Skip / Reverse:</strong> Skip misses a turn; Reverse flips the direction around the table.</li>
+      <li><strong>BLOOM!</strong> When a player has one card left, they shout it automatically. Play the last card to win.</li>
+      <li><strong>🤝 2 vs 2 Teams mode:</strong> choose a partner; the two of you face a pair of rivals, and turns alternate between teams (You → Rival → Partner → Rival). You can see your partner's hand. On your turn, <em>instead of playing or drawing</em>, you may use one team move: <strong>🔄 Swap a card</strong> (pick one of your cards and one of your partner's and exchange them) or <strong>🫳 Pick a card</strong> (take one of your partner's cards into your hand — partner must have 2+ cards; work together so you can win!). Both moves use your turn. Your partner can do exactly the same to you on their turn — take a card from your hand or swap with you — and rival teammates can team up too. They'll usually step in when it helps the team: taking a card off you when you're down to two cards (so you're on BLOOM), swapping you a playable card when your last card is stuck, or making a team move when they've got nothing to play themselves. The first team with a teammate who empties their hand wins, and both teammates get the win!</li>
+      <li><strong>Table view (optional):</strong> the <strong>Table view</strong> button in the top bar cycles <strong>2D</strong> (classic flat table) -&gt; <strong>3D</strong> (elevated view, the table gets depth) -&gt; <strong>3D POV</strong> (you are standing at your seat with your cards fanned in hand, looking across the table). You can also pick one on the start screen; the game plays exactly the same in every view.</li>
+      <li><strong>Colorblind-friendly:</strong> every flower color has its own flower shape, number and symbol too. Cards you can play are glowing; click one to play it.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ======================================================================
+  // Static game data
+  // ======================================================================
+  const SUITS = ['lily', 'oren', 'ren', 'iris'];
+  const SUIT_META = {
+    lily: { name: 'Lily', flower: 'lily', color: '#e3587e' },
+    oren: { name: 'Marigold', flower: 'marigold', color: '#e6902e' },
+    ren: { name: 'Lotus', flower: 'lotus', color: '#1fa08d' },
+    iris: { name: 'Iris', flower: 'iris', color: '#5b7fe0' },
+  };
+  const FLOWER_KIND = { lily: 'lily', oren: 'marigold', ren: 'lotus', iris: 'iris' };
+  const WILD = 'wild';
+
+  const CAST = [
+    {
+      id: 'lily', name: 'Lily', flower: 'lily', color: '#e3587e', suit: 'lily', persona: 'gentle',
+      desc: 'The heart · soft, warm, deceptively calm',
+      lines: {
+        bloom: ['Bloom! …oh, that was close.', 'Bloom. Don’t be mad.'],
+        win: ['Good game, everyone. Tea’s on me.', 'I win… gently.'],
+        draw2: ['Sorry! Two for you.', '+2. Forgive me?'],
+        draw4: ['Full bloom. Sorry.'],
+        skip: ['Skipping you — lovingly.'],
+        reverse: ['Other way now.'],
+        wild: ['Bouquet. Hmm… lily.'],
+        hit: ['Oh, two? That’s okay.', 'Fine, I’ll take them.'],
+        draw: ['Hmm, nothing good.'],
+        teamSwap: ['Here, take this one — I’ll hold your card.', 'A little swap between friends!'],
+        teamPick: ['I’ll borrow this one — for the team!', 'Let me take this one, thank you!'],
+        teamWon: ['We did it together! Yay!', 'Teamwork! Good game, everyone!'],
+      },
+    },
+    {
+      id: 'noah', name: 'Noah', flower: 'clover', color: '#48a067', suit: null, persona: 'calm',
+      desc: 'The quiet builder · low-key, sharp, always counting',
+      lines: {
+        bloom: ['…Bloom.', '…Bloom. I was counting.'],
+        win: ['…I win. Quietly.', '…Good game. Rematch?'],
+        draw2: ['Two.', '…+2. No rush.'],
+        draw4: ['…Full bloom.'],
+        skip: ['Skipped.'],
+        reverse: ['Reverse.'],
+        wild: ['…Bouquet. Green.'],
+        hit: ['…worth it.', '…I’ll take them.'],
+        draw: ['…nothing.'],
+        teamSwap: ['…Swap. This helps you.', '…Take this one. I’ll manage.'],
+        teamPick: ['…I’ll take this one. For the team.', '…This one helps us.'],
+        teamWon: ['…We win. Good team.', '…Good game. Nice teamwork.'],
+      },
+    },
+    {
+      id: 'violet', name: 'Violet', flower: 'violet', color: '#8b5cd6', suit: null, persona: 'dramatic',
+      desc: 'The dramatic rival · big entrance, bigger +4s',
+      lines: {
+        bloom: ['BLOOM! Bow down!', 'BLOOM! Try to keep up.'],
+        win: ['Victory! Naturally.', 'I win. I’m amazing. You all did okay.'],
+        draw2: ['+2? WOW, no fair!', '+2, sweetheart!'],
+        draw4: ['FULL BLOOM! A tragedy for you.'],
+        skip: ['Skipped! Sit down and learn from a star.'],
+        reverse: ['Reverse! We go MY way now.'],
+        wild: ['Bouquet! Purple, obviously.'],
+        hit: ['I have to draw? This is an outrage.'],
+        draw: ['Ugh, nothing?'],
+        teamSwap: ['A trade — I’ll take that burden.', 'A star swap! You’re welcome.'],
+        teamPick: ['I’ll take this one — for the team, of course!', 'A star move! This card is mine now.'],
+        teamWon: ['WE win! Naturally, we’re amazing.', 'Team victory! You may applaud us both.'],
+      },
+    },
+    {
+      id: 'iris', name: 'Iris', flower: 'iris', color: '#5b7fe0', suit: 'iris', persona: 'shark',
+      desc: 'The sweet card shark · “oh, did I win again? sorry~”',
+      lines: {
+        bloom: ['Bloom. …Oh no~', 'Bloom! Did I say that out loud?'],
+        win: ['Oh, did I win again? Sorry~', 'Good game! I got lucky. Again.'],
+        draw2: ['+2. Better luck next round.', 'Two cards, with my compliments.'],
+        draw4: ['Full bloom. How lovely.'],
+        skip: ['Skip. Nothing personal.'],
+        reverse: ['Reverse~ how fun.'],
+        wild: ['Bouquet! Iris blue, please.'],
+        hit: ['…I meant for that to happen.'],
+        draw: ['Hmm, nothing.'],
+        teamSwap: ['A little trade — I’ll take that card.', 'Here, this one’s better for you~'],
+        teamPick: ['I’ll take this one~ for the team.', 'Mine now. Don’t forget to say thank you.'],
+        teamWon: ['Oh, we won? How lovely~', 'Team victory! Lovely teamwork.'],
+      },
+    },
+    {
+      id: 'ren', name: 'Ren', flower: 'lotus', color: '#1fa08d', suit: 'ren', persona: 'zen',
+      desc: 'The zen one · slow, unbothered, quietly deadly',
+      lines: {
+        bloom: ['Bloom. No rush.', 'One left. Tea?'],
+        win: ['The turn comes back around. I win.', 'Good game. Breathe.'],
+        draw2: ['Two. Balance.', '+2. It’s just pixels.'],
+        draw4: ['Full bloom. Take a sip.'],
+        skip: ['Skip. Rest a moment.'],
+        reverse: ['Reverse. Other way.'],
+        wild: ['Bouquet. Lotus green.'],
+        hit: ['More cards. More patience.'],
+        draw: ['Nothing yet. Fine.'],
+        teamSwap: ['A swap. Balance restored.', 'Take this one. The cards find their place.'],
+        teamPick: ['I’ll take this card. The load is lighter shared.', 'This one, for the team. Breathe.'],
+        teamWon: ['The team finds its way. We win.', 'Good game. Good company.'],
+      },
+    },
+    {
+      id: 'oren', name: 'Oren', flower: 'marigold', color: '#e6902e', suit: 'oren', persona: 'chaos',
+      desc: 'The chaotic sunshine · breaks too hard, loves everyone',
+      lines: {
+        bloom: ['BLOOM! Wait, did I say it?', 'BLOOM!! Let’s gooo!'],
+        win: ['WOOOO! SNACKS FOR EVERYONE!', 'I WON?! I mean— yeah, I won!'],
+        draw2: ['+2! Eat it!', 'TWO FOR YOU, LET’S GO!'],
+        draw4: ['FULL BLOOM BABY! FOUR CARDS!'],
+        skip: ['SKIP! Bye-bye!'],
+        reverse: ['REVERSE! Plot twist!'],
+        wild: ['BOUQUET! Marigold — obviously!'],
+        hit: ['FOUR CARDS?! I deserved that.', 'UGH, okay, I’ll take them.'],
+        draw: ['Aw, nothing?!'],
+        teamSwap: ['SWAP! Here, you’ll like this one!', 'TRADE! Teamwork time!'],
+        teamPick: ['I’LL TAKE THIS ONE! FOR THE TEAM!', 'GIMME THAT CARD! TEAM STUFF!'],
+        teamWon: ['WOOOO! TEAM WIN! SNACKS FOR US!', 'WE WON!! HIGH FIVE!!'],
+      },
+    },
+  ];
+
+  const YOU_LINES = {
+    bloom: ['BLOOM!'],
+    win: ['I win! 🎉', 'Good game, y’all!'],
+    draw2: ['+2 for you!', 'Take two!'],
+    draw4: ['Full Bloom — four cards!'],
+    skip: ['Skip!'],
+    reverse: ['Reverse!'],
+    wild: ['Bouquet!'],
+    hit: ['Aw, come on…', 'I’ll take them.'],
+    draw: ['Hmm. Nothing.'],
+    teamSwap: ['Here, take this one — I’ll take yours.', 'Team swap!'],
+    teamPick: ['I’ll take this one — for the team!', 'Teamwork!'],
+    teamWon: ['Team win! 🎉', 'We did it together!'],
+  };
+  const YOU_PROFILE = { id: 'you', name: 'You', flower: 'star', color: '#f2c14e', suit: null, persona: 'human', desc: 'You', lines: YOU_LINES };
+
+  // ======================================================================
+  // DOM helpers (DOM-safe: createElement / createElementNS + textContent)
+  // ======================================================================
+  const $ = (id) => document.getElementById(id);
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  function svg(tag, attrs) {
+    const el = document.createElementNS(SVG_NS, tag);
+    if (attrs) for (const k of Object.keys(attrs)) el.setAttribute(k, attrs[k]);
+    return el;
+  }
+  function makeFlower(kind, size, clr) {
+    const s = svg('svg', { viewBox: '0 0 100 100', width: size, height: size, class: 'flower-svg', 'aria-hidden': 'true', focusable: 'false' });
+    if (clr) s.style.color = clr;
+    const g = svg('g', {});
+    s.appendChild(g);
+    const add = (tag, attrs) => { const el = svg(tag, attrs); g.appendChild(el); return el; };
+    const petal = (d, rot, op) => add('path', { d, fill: 'currentColor', opacity: op == null ? 1 : op, transform: 'rotate(' + rot + ' 50 50)' });
+    if (kind === 'lily') {
+      for (let i = 0; i < 6; i++) petal('M50 50 C41 40 40 25 50 11 C60 25 59 40 50 50 Z', i * 60, i % 2 ? 0.82 : 1);
+      add('circle', { cx: 50, cy: 50, r: 6, fill: '#f6c84c' });
+      for (let i = 0; i < 6; i++) { const a = (i * 60 + 30) * Math.PI / 180; add('circle', { cx: (50 + Math.cos(a) * 11).toFixed(1), cy: (50 + Math.sin(a) * 11).toFixed(1), r: 1.8, fill: '#b8752a' }); }
+    } else if (kind === 'iris') {
+      for (const d of [0, 120, 240]) petal('M50 50 C33 55 22 70 28 87 C43 83 52 68 50 50 Z', d, 0.9);
+      for (const d of [-26, 0, 26]) petal('M50 52 C40 36 42 15 50 9 C58 15 60 36 50 52 Z', d, 1);
+      add('circle', { cx: 50, cy: 50, r: 4.5, fill: '#f6c84c' });
+      add('path', { d: 'M50 50 L50 62', fill: 'none', stroke: '#f6c84c', 'stroke-width': 3, 'stroke-linecap': 'round' });
+    } else if (kind === 'violet' || kind === 'violet-flower') {
+      for (let i = 0; i < 5; i++) add('ellipse', { cx: 50, cy: 25, rx: 14.5, ry: 19, fill: 'currentColor', opacity: i % 2 ? 0.88 : 1, transform: 'rotate(' + (i * 72) + ' 50 50)' });
+      add('circle', { cx: 50, cy: 50, r: 8, fill: '#f6c84c' });
+      add('circle', { cx: 50, cy: 50, r: 3, fill: '#8a5a1a' });
+    } else if (kind === 'lotus') {
+      for (let i = 0; i < 5; i++) petal('M50 52 C35 44 32 24 50 9 C68 24 65 44 50 52 Z', i * 72, 0.82);
+      for (let i = 0; i < 5; i++) { g.appendChild(svg('path', { d: 'M50 52 C37 44 35 28 50 14 C65 28 63 44 50 52 Z', fill: 'currentColor', transform: 'rotate(' + (i * 72 + 36) + ' 50 50) translate(50 50) scale(.58) translate(-50 -50)' })); }
+      add('circle', { cx: 50, cy: 50, r: 5, fill: '#f6c84c' });
+    } else if (kind === 'marigold') {
+      for (let ring = 0; ring < 2; ring++) {
+        for (let i = 0; i < 10; i++) g.appendChild(svg('ellipse', { cx: 50, cy: 50 - (ring ? 22 : 28), rx: ring ? 5 : 6.5, ry: ring ? 11 : 16, fill: 'currentColor', opacity: ring ? 0.95 : 0.8, transform: 'rotate(' + (i * 36 + (ring ? 18 : 0)) + ' 50 50)' }));
+      }
+      add('circle', { cx: 50, cy: 50, r: 9, fill: '#f6c84c' });
+      for (let i = 0; i < 6; i++) { const a = i * 60 * Math.PI / 180; add('circle', { cx: (50 + Math.cos(a) * 4.2).toFixed(1), cy: (50 + Math.sin(a) * 4.2).toFixed(1), r: 1.5, fill: '#b8752a' }); }
+    } else if (kind === 'clover') {
+      for (let i = 0; i < 4; i++) add('ellipse', { cx: 50, cy: 32, rx: 13, ry: 19, fill: 'currentColor', opacity: 0.95, transform: 'rotate(' + (i * 90) + ' 50 50)' });
+      add('circle', { cx: 50, cy: 50, r: 4.5, fill: '#f6c84c' });
+      add('path', { d: 'M50 55 C50 70 54 80 55 92', fill: 'none', stroke: '#3f7a4a', 'stroke-width': 4.5, 'stroke-linecap': 'round' });
+    } else if (kind === 'star') {
+      add('path', { d: 'M50 8 L60 36 L90 38 L66 56 L74 86 L50 69 L26 86 L34 56 L10 38 L40 36 Z', fill: 'currentColor' });
+      add('circle', { cx: 50, cy: 52, r: 6, fill: '#fff3c4' });
+    } else if (kind === 'bouquet') {
+      add('path', { d: 'M50 54 L50 92 M42 60 L36 90 M58 60 L64 90', fill: 'none', stroke: '#3f7a4a', 'stroke-width': 3.5, 'stroke-linecap': 'round' });
+      add('path', { d: 'M50 74 C42 70 38 76 42 82 C47 80 50 76 50 74 Z', fill: '#4f9a5f' });
+      const blooms = [['#ef6f9a', 33, 38], ['#6f8ff0', 67, 38], ['#f3a53c', 50, 24], ['#38b39d', 38, 58], ['#a376e8', 62, 58]];
+      for (const [col, cx, cy] of blooms) {
+        for (let i = 0; i < 5; i++) { const a = i * 72 * Math.PI / 180; g.appendChild(svg('circle', { cx: (cx + Math.cos(a) * 6.5).toFixed(1), cy: (cy + Math.sin(a) * 6.5).toFixed(1), r: 5.5, fill: col })); }
+        add('circle', { cx, cy, r: 3.6, fill: '#ffe08a' });
+      }
+    }
+    return s;
+  }
+  function makeCardBackEl() {
+    const el = document.createElement('div');
+    el.className = 'card card-back-visual';
+    el.appendChild(makeFlower('clover', 48, '#f1d28a'));
+    return el;
+  }
+
+  // ======================================================================
+  // Sound effects (pure WebAudio synthesis - no audio files)
+  // ======================================================================
+  const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let soundMuted = false;
+  try { soundMuted = localStorage.getItem('bouquet.muted') === '1'; } catch (e) {}
+  let audioCtx = null;
+  let noiseBuffer = null;
+
+  function ensureAudio() {
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch (e) { audioCtx = null; return null; }
+  }
+  function getNoiseBuffer(ctx) {
+    if (noiseBuffer && noiseBuffer.sampleRate === ctx.sampleRate) return noiseBuffer;
+    const len = Math.floor(ctx.sampleRate * 0.6);
+    noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return noiseBuffer;
+  }
+  function soundTone(opts) {
+    if (soundMuted) return;
+    const ctx = ensureAudio(); if (!ctx) return;
+    try {
+      const { freq, to = null, dur = 0.12, type = 'sine', vol = 0.18, dest = null, delay = 0 } = opts;
+      const t0 = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(Math.max(20, freq), t0);
+      if (to) osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + Math.min(0.02, dur * 0.25));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g); g.connect(dest || ctx.destination);
+      osc.start(t0); osc.stop(t0 + dur + 0.05);
+    } catch (e) {}
+  }
+  function soundNoise(opts) {
+    if (soundMuted) return;
+    const ctx = ensureAudio(); if (!ctx) return;
+    try {
+      const { dur = 0.1, vol = 0.2, freq = 1600, to = null, q = 0.8, type = 'bandpass', delay = 0 } = opts;
+      const t0 = ctx.currentTime + delay;
+      const src = ctx.createBufferSource();
+      src.buffer = getNoiseBuffer(ctx);
+      const f = ctx.createBiquadFilter();
+      f.type = type; f.Q.value = q;
+      f.frequency.setValueAtTime(Math.max(40, freq), t0);
+      if (to) f.frequency.exponentialRampToValueAtTime(Math.max(40, to), t0 + dur);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(f); f.connect(g); g.connect(ctx.destination);
+      src.start(t0); src.stop(t0 + dur + 0.05);
+    } catch (e) {}
+  }
+  // A card being placed on the felt: airy flick + crisp tick + soft table thump.
+  function soundCardSlap() {
+    soundNoise({ dur: 0.085, vol: 0.30, freq: 2400, to: 700, q: 0.7, type: 'bandpass' });
+    soundNoise({ dur: 0.035, vol: 0.17, freq: 4200, to: 2400, q: 1.1, type: 'highpass', delay: 0.012 });
+    soundTone({ freq: 155, to: 62, dur: 0.09, type: 'sine', vol: 0.20 });
+  }
+  // Sliding a card off the deck.
+  function soundDraw() {
+    soundNoise({ dur: 0.16, vol: 0.16, freq: 1700, to: 5200, q: 0.6, type: 'bandpass' });
+    soundNoise({ dur: 0.06, vol: 0.10, freq: 3200, to: 1600, q: 0.9, type: 'bandpass', delay: 0.12 });
+  }
+  // Distinct cues for special cards.
+  function soundSpecial(type) {
+    if (type === 'draw2') {
+      soundTone({ freq: 740, dur: 0.10, type: 'triangle', vol: 0.16, to: 560 });
+      soundTone({ freq: 560, dur: 0.18, type: 'triangle', vol: 0.16, to: 420, delay: 0.09 });
+      soundNoise({ dur: 0.16, vol: 0.13, freq: 700, to: 220, q: 0.8, delay: 0.04 });
+    } else if (type === 'wild4') {
+      [523.25, 440, 392, 329.6].forEach((f, i) => soundTone({ freq: f, dur: 0.14, type: 'triangle', vol: 0.15, delay: i * 0.075 }));
+      soundTone({ freq: 115, to: 55, dur: 0.24, type: 'sine', vol: 0.18, delay: 0.05 });
+      soundNoise({ dur: 0.28, vol: 0.10, freq: 300, to: 1400, q: 0.8, delay: 0.08 });
+    } else if (type === 'wild') {
+      [880, 1108.7, 1318.5, 1760].forEach((f, i) => soundTone({ freq: f, dur: 0.14, type: 'sine', vol: 0.11, delay: i * 0.055 }));
+      soundNoise({ dur: 0.2, vol: 0.08, freq: 3200, to: 5200, q: 0.9, type: 'highpass' });
+    } else if (type === 'skip') {
+      soundTone({ freq: 660, to: 300, dur: 0.14, type: 'sine', vol: 0.17 });
+    } else if (type === 'reverse') {
+      soundTone({ freq: 300, to: 760, dur: 0.16, type: 'triangle', vol: 0.16 });
+      soundNoise({ dur: 0.16, vol: 0.10, freq: 500, to: 1600, q: 0.8, delay: 0.02 });
+    } else if (type === 'bloom') {
+      [1046.5, 1318.5, 1568].forEach((f, i) => soundTone({ freq: f, dur: 0.16, type: 'sine', vol: 0.10, delay: i * 0.06 }));
+    } else if (type === 'win') {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => soundTone({ freq: f, dur: 0.30, type: 'triangle', vol: 0.16, delay: i * 0.13 }));
+      soundTone({ freq: 1046.5, dur: 0.5, type: 'sine', vol: 0.09, delay: 0.52 });
+      soundNoise({ dur: 0.5, vol: 0.06, freq: 2600, to: 5200, q: 0.7, type: 'bandpass', delay: 0.4 });
+    } else if (type === 'stacked') {
+      soundTone({ freq: 440, dur: 0.08, type: 'square', vol: 0.08 });
+      soundTone({ freq: 660, dur: 0.12, type: 'square', vol: 0.08, delay: 0.07 });
+    }
+  }
+  function updateSoundButton() {
+    const b = $('btn-sound');
+    if (!b) return;
+    b.textContent = soundMuted ? 'Sound: Off' : 'Sound: On';
+    b.setAttribute('aria-pressed', soundMuted ? 'true' : 'false');
+  }
+  // A card being flicked from a hand/seat through the air ("fwip!")
+  function soundCardWhoosh() {
+    soundNoise({ dur: 0.20, vol: 0.20, freq: 650, to: 2700, q: 0.9, type: 'bandpass' });
+    soundNoise({ dur: 0.13, vol: 0.11, freq: 2300, to: 900, q: 0.7, type: 'bandpass', delay: 0.055 });
+    soundNoise({ dur: 0.03, vol: 0.09, freq: 5200, to: 3200, q: 1.2, type: 'highpass', delay: 0.008 });
+  }
+
+  // ======================================================================
+  // Scene backgrounds + win streaks / records (saved in localStorage)
+  // ======================================================================
+  const BACKGROUNDS = [
+    { id: 'rainy-loft', name: 'Rainy Loft', file: 'Bouquet-backgrounds/rainy-loft.webp' },
+    { id: 'moonlit-conservatory', name: 'Moonlit Conservatory', file: 'Bouquet-backgrounds/moonlit-conservatory.webp' },
+    { id: 'fireside-cabin', name: 'Fireside Cabin', file: 'Bouquet-backgrounds/fireside-cabin.webp' },
+    { id: 'blossom-garden', name: 'Blossom Garden', file: 'Bouquet-backgrounds/blossom-garden.webp' },
+  ];
+  let selectedBackground = 'rainy-loft';
+  try {
+    const savedBg = localStorage.getItem('bouquet.background');
+    if (BACKGROUNDS.some((b) => b.id === savedBg)) selectedBackground = savedBg;
+  } catch (e) {}
+  function applyBackground(id) {
+    const bg = BACKGROUNDS.find((b) => b.id === id) || BACKGROUNDS[0];
+    selectedBackground = bg.id;
+    const layer = $('bg-layer');
+    if (layer) layer.style.backgroundImage = 'url("' + bg.file + '")';
+    try { localStorage.setItem('bouquet.background', bg.id); } catch (e) {}
+    const cur = $('bg-current');
+    if (cur) cur.textContent = bg.name;
+    const box = $('bg-picker');
+    if (box) for (const btn of box.querySelectorAll('.bg-btn')) btn.classList.toggle('active', btn.dataset.bg === bg.id);
+  }
+  function buildBgPicker() {
+    const box = $('bg-picker');
+    if (!box) return;
+    box.textContent = '';
+    for (const bg of BACKGROUNDS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'bg-btn' + (bg.id === selectedBackground ? ' active' : '');
+      b.dataset.bg = bg.id;
+      b.title = 'Background: ' + bg.name;
+      const th = document.createElement('span');
+      th.className = 'bg-thumb';
+      th.style.backgroundImage = 'url("' + bg.file + '")';
+      b.appendChild(th);
+      const nm = document.createElement('span');
+      nm.className = 'bg-name';
+      nm.textContent = bg.name;
+      b.appendChild(nm);
+      const tick = document.createElement('span');
+      tick.className = 'bg-tick';
+      b.appendChild(tick);
+      b.addEventListener('click', () => applyBackground(bg.id));
+      box.appendChild(b);
+    }
+  }
+
+  const RECORD_KEY = 'bouquet.records.v1';
+  let records = { players: {} };
+  function loadRecords() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(RECORD_KEY) || 'null');
+      if (raw && raw.players && typeof raw.players === 'object') records = { players: raw.players };
+    } catch (e) { records = { players: {} }; }
+  }
+  function saveRecords() {
+    try { localStorage.setItem(RECORD_KEY, JSON.stringify(records)); } catch (e) {}
+  }
+  function getRec(id) {
+    const r = records.players[id];
+    return {
+      wins: r && Number.isFinite(Number(r.wins)) ? Math.max(0, Number(r.wins)) : 0,
+      streak: r && Number.isFinite(Number(r.streak)) ? Math.max(0, Number(r.streak)) : 0,
+    };
+  }
+  function recordWin(id) {
+    for (const k of Object.keys(records.players)) {
+      if (k !== id && records.players[k]) records.players[k].streak = 0;
+    }
+    const cur = getRec(id);
+    records.players[id] = { wins: cur.wins + 1, streak: cur.streak + 1 };
+    saveRecords();
+    renderRecords();
+  }
+  function renderRecords() {
+    const box = $('records-list');
+    if (!box) return;
+    box.textContent = '';
+    const entries = [{ id: 'you', name: 'You', flower: 'star', color: '#f2c14e' }].concat(CAST.map((c) => ({ id: c.id, name: c.name, flower: c.flower, color: c.color })));
+    const winners = entries.map((e) => ({ e, rec: getRec(e.id) })).filter((x) => x.rec.wins > 0)
+      .sort((a, b) => (b.rec.streak - a.rec.streak) || (b.rec.wins - a.rec.wins));
+    if (!winners.length) {
+      const hint = document.createElement('div');
+      hint.className = 'records-empty';
+      hint.textContent = 'No wins yet — deal a game and start a streak!';
+      box.appendChild(hint);
+      return;
+    }
+    for (const w of winners) {
+      const row = document.createElement('div');
+      row.className = 'record-row' + (w.rec.streak > 0 ? ' hot' : '');
+      const av = document.createElement('span');
+      av.className = 'record-avatar';
+      av.appendChild(makeFlower(w.e.flower, 16, w.e.color));
+      const nm = document.createElement('span');
+      nm.className = 'record-name';
+      nm.textContent = w.e.name;
+      const st = document.createElement('span');
+      st.className = 'record-stats';
+      st.textContent = (w.rec.streak > 0 ? '🔥 ' + w.rec.streak + ' streak · ' : '') + w.rec.wins + (w.rec.wins === 1 ? ' win' : ' wins');
+      row.appendChild(av);
+      row.appendChild(nm);
+      row.appendChild(st);
+      box.appendChild(row);
+    }
+  }
+
+  // ======================================================================
+  // Game state
+  // ======================================================================
+  let players = [];
+  let deck = [];
+  let discard = [];
+  let current = 0;
+  let dir = 1;
+  let pendingDraw = 0;
+  let pendingType = null;
+  let currentColor = 'lily';
+  let started = false;
+  let winner = null;
+  let turnToken = 0;
+  let drawnThisTurn = false;
+  let drawnCardId = null;
+  let pendingWild = null;     // { player, card } while human picks a color
+  let lastSpeech = null;      // { id, text }
+  let gameNumber = 0;
+  let selectedCast = new Set(CAST.map((c) => c.id));
+  let lastCastUsed = [];
+  let cardSeq = 0;
+  let animating = false;      // true while a card is flying to the discard pile
+  let lastDiscardShownId = null;
+  // ---- 2v2 team mode state ----
+  let teamMode = 'ffa';       // 'ffa' | '2v2'
+  let partnerId = 'lily';     // chosen partner in setup / the active partner in a 2v2 game
+  let lastTeamMode = 'ffa', lastTeamId = 'lily';
+  let teamAction = null;      // human partner move in progress: { type: 'swap' | 'pick', myCardId, partnerCardId }
+  try { const tm = localStorage.getItem('bouquet.teammode'); if (tm === '2v2' || tm === 'ffa') teamMode = tm; } catch (e) {}
+  // ---- table views: '2d' (classic flat table) | '3d' (elevated) | 'pov' (standing at your seat) ----
+  const VIEW_ORDER = ['2d', '3d', 'pov'];
+  const VIEW_LABEL = { '2d': '2D', '3d': '3D', 'pov': '3D POV' };
+  let tableView = '2d';
+  try { const tv = localStorage.getItem('bouquet.tableview'); if (VIEW_ORDER.indexOf(tv) >= 0) tableView = tv; } catch (e) {}
+  function setTableView(mode) {
+    if (VIEW_ORDER.indexOf(mode) < 0) return;
+    tableView = mode;
+    try { localStorage.setItem('bouquet.tableview', mode); } catch (e) {}
+    document.body.classList.remove('view-2d', 'view-3d', 'view-pov');
+    document.body.classList.add('view-' + mode);
+    const b = $('btn-table-view'); if (b) b.textContent = 'Table view: ' + VIEW_LABEL[mode];
+    const cur = $('tv-current');
+    if (cur) cur.textContent = VIEW_LABEL[mode] + (mode === 'pov' ? ' - standing at the table' : mode === '3d' ? ' - elevated view' : ' - classic flat table');
+    document.querySelectorAll('.tv-btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.tv === mode));
+    if (started) { renderOpponents(); renderHand(); }
+    updatePovLean();
+  }
+  // 3D POV: the camera leans a little toward whoever's turn it is (like turning your head at the table); 50% = straight ahead on your own turn
+  function updatePovLean() {
+    const arena = $('arena'); if (!arena) return;
+    const p = players[current];
+    if (tableView !== 'pov' || !started || winner || !p || p.human) { arena.style.setProperty('--pov-ox', '50%'); return; }
+    const seat = document.querySelector('.seat[data-player-id="' + p.id + '"]');
+    const l = seat ? parseFloat(seat.style.left) : 50;
+    arena.style.setProperty('--pov-ox', (50 + Math.max(-34, Math.min(34, l - 50)) * 0.3).toFixed(1) + '%');
+  }
+  function is2v2() { return teamMode === '2v2'; }
+  function partnerOf(p) { if (!is2v2() || !p) return null; return players.find((q) => q !== p && q.team === p.team) || null; }
+  function teammatesOf(p) { return is2v2() ? players.filter((q) => q.team === p.team) : [p]; }
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+  function makeCard(suit, type, rank) {
+    return { id: 'c' + (++cardSeq), suit, type, rank: rank == null ? null : rank };
+  }
+  function buildDeck() {
+    const d = [];
+    for (const suit of SUITS) {
+      d.push(makeCard(suit, 'number', 0));
+      for (let r = 1; r <= 9; r++) { d.push(makeCard(suit, 'number', r)); d.push(makeCard(suit, 'number', r)); }
+      for (let k = 0; k < 2; k++) { d.push(makeCard(suit, 'skip')); d.push(makeCard(suit, 'reverse')); d.push(makeCard(suit, 'draw2')); }
+    }
+    for (let k = 0; k < 4; k++) { d.push(makeCard(WILD, 'wild')); d.push(makeCard(WILD, 'wild4')); }
+    return d;
+  }
+  function topCard() { return discard[discard.length - 1]; }
+  function currentPlayer() { return players[current]; }
+  function sortHand(p) {
+    const suitOrder = { lily: 0, oren: 1, ren: 2, iris: 3, wild: 4 };
+    const typeOrder = { number: 0, skip: 1, reverse: 2, draw2: 3, wild: 4, wild4: 5 };
+    p.hand.sort((a, b) => {
+      const s = (suitOrder[a.suit] - suitOrder[b.suit]);
+      if (s) return s;
+      const t = (typeOrder[a.type] - typeOrder[b.type]);
+      if (t) return t;
+      return ((a.rank == null ? 0 : a.rank) - (b.rank == null ? 0 : b.rank));
+    });
+  }
+  function canPlay(card) {
+    if (pendingDraw > 0) {
+      if (pendingType === 'draw2') return card.type === 'draw2';
+      if (pendingType === 'draw4') return card.type === 'wild4';
+      return false;
+    }
+    const top = topCard();
+    if (!top) return true;
+    if (card.suit === WILD) return true;
+    if (card.suit === currentColor) return true;
+    if (card.type === 'number' && top.type === 'number' && card.rank === top.rank) return true;
+    if (card.type !== 'number' && card.type === top.type) return true;
+    return false;
+  }
+  function pickLine(p, key) {
+    if (!p || !p.lines || !p.lines[key] || !p.lines[key].length) return null;
+    const arr = p.lines[key];
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+/*__VOICE_ENGINE_START__*/
+  const Voice = (function () {
+    const GAME = 'bouquet';
+    const MAP = {"iris":{"Bloom. …Oh no":["bouquet__bloom__0__463a7fe9d3",1800],"Bloom! Did I say that out loud?":["bouquet__bloom__1__ba17cd191a",2560],"Oh, did I win again? Sorry":["bouquet__win__0__e5c7a090b9",2400],"Good game! I got lucky. Again.":["bouquet__win__1__5c8ce668c7",2480],"+2. Better luck next round.":["bouquet__draw2__0__c485ba3f95",2720],"Two cards, with my compliments.":["bouquet__draw2__1__a41b98d7f4",2520],"Full bloom. How lovely.":["bouquet__draw4__0__199a991828",1960],"Skip. Nothing personal.":["bouquet__skip__0__c4fd2ab412",2160],"Reverse how fun.":["bouquet__reverse__0__96ea1c43b8",1560],"Bouquet! Iris blue, please.":["bouquet__wild__0__9614447d73",2480],"…I meant for that to happen.":["bouquet__hit__0__c1987d59b2",1600],"Hmm, nothing.":["bouquet__draw__0__0f06dcd193",1200],"A little trade, I’ll take that card.":["bouquet__teamSwap__0__abb6fa4038",2600],"Here, this one’s better for you":["bouquet__teamSwap__1__2d6ce570fd",2040],"I’ll take this one for the team.":["bouquet__teamPick__0__f4c02b09cf",1680],"Mine now. Don’t forget to say thank you.":["bouquet__teamPick__1__72327f18fa",2560],"Oh, we won? How lovely":["bouquet__teamWon__0__45ad75b16b",2200],"Team victory! Lovely teamwork.":["bouquet__teamWon__1__2900209ed1",2280]},"lily":{"Bloom! …oh, that was close.":["bouquet__bloom__0__4524417ce2",2400],"Bloom. Don’t be mad.":["bouquet__bloom__1__867dfa5432",2120],"Good game, everyone. Tea’s on me.":["bouquet__win__0__619eecefe6",2480],"I win… gently.":["bouquet__win__1__e9fe4ba57f",1720],"Sorry! Two for you.":["bouquet__draw2__0__80b01b179e",1920],"+2. Forgive me?":["bouquet__draw2__1__8a60e50ee7",1960],"Full bloom. Sorry.":["bouquet__draw4__0__863880d391",1560],"Skipping you, lovingly.":["bouquet__skip__0__5b2cc5d6ba",1640],"Other way now.":["bouquet__reverse__0__ad35d84c23",1200],"Bouquet. Hmm… lily.":["bouquet__wild__0__5b4daf9342",2840],"Oh, two? That’s okay.":["bouquet__hit__0__1c4b93293a",1680],"Fine, I’ll take them.":["bouquet__hit__1__89d17b0513",1680],"Hmm, nothing good.":["bouquet__draw__0__7cc95aa66f",1480],"Here, take this one, I’ll hold your card.":["bouquet__teamSwap__0__5f053e065d",2640],"A little swap between friends!":["bouquet__teamSwap__1__20b8783071",2200],"I’ll borrow this one, for the team!":["bouquet__teamPick__0__0c35dfd66e",2000],"Let me take this one, thank you!":["bouquet__teamPick__1__1f64be42b9",1960],"We did it together! Yay!":["bouquet__teamWon__0__27fae378ff",2400],"Teamwork! Good game, everyone!":["bouquet__teamWon__1__39c6cd12e2",2080]},"noah":{"…Bloom.":["bouquet__bloom__0__44ad3550d5",800],"…Bloom. I was counting.":["bouquet__bloom__1__6ca9394075",1560],"…I win. Quietly.":["bouquet__win__0__a22bbcc0f7",2360],"…Good game. Rematch?":["bouquet__win__1__ecf38b97c8",1840],"Two.":["bouquet__draw2__0__55691f9051",680],"…+2. No rush.":["bouquet__draw2__1__d1fe1353ec",2680],"…Full bloom.":["bouquet__draw4__0__b66ab26ffe",1680],"Skipped.":["bouquet__skip__0__3f9fd5d3e2",840],"Reverse.":["bouquet__reverse__0__4eb672290c",920],"…Bouquet. Green.":["bouquet__wild__0__42d58fd7c3",1640],"…worth it.":["bouquet__hit__0__3aa39aa0ed",920],"…I’ll take them.":["bouquet__hit__1__75e0ca8edb",1080],"…nothing.":["bouquet__draw__0__9bbcc38ad5",1040],"…Swap. This helps you.":["bouquet__teamSwap__0__2b80e5cf7d",2080],"…Take this one. I’ll manage.":["bouquet__teamSwap__1__33ca9eb444",1960],"…I’ll take this one. For the team.":["bouquet__teamPick__0__90056a9e1c",2640],"…This one helps us.":["bouquet__teamPick__1__d5b97e0f26",1800],"…We win. Good team.":["bouquet__teamWon__0__a27faf4758",1960],"…Good game. Nice teamwork.":["bouquet__teamWon__1__69bcc231b9",2040]},"oren":{"BLOOM! Wait, did I say it?":["bouquet__bloom__0__8df5394d03",2480],"BLOOM!! Let’s gooo!":["bouquet__bloom__1__9afe4a607c",2760],"WOOOO! SNACKS FOR EVERYONE!":["bouquet__win__0__547ec603de",2760],"I WON?! I mean— yeah, I won!":["bouquet__win__1__c58215a205",2720],"+2! Eat it!":["bouquet__draw2__0__55d23a3cd0",1800],"TWO FOR YOU, LET’S GO!":["bouquet__draw2__1__69f80fc316",2240],"FULL BLOOM BABY! FOUR CARDS!":["bouquet__draw4__0__9053453bb0",2880],"SKIP! Bye-bye!":["bouquet__skip__0__da9af40e23",2000],"REVERSE! Plot twist!":["bouquet__reverse__0__4389dd46c7",2160],"BOUQUET! Marigold, obviously!":["bouquet__wild__0__4b00ca3e3f",3160],"FOUR CARDS?! I deserved that.":["bouquet__hit__0__6c39408538",2480],"UGH, okay, I’ll take them.":["bouquet__hit__1__058a5fbd68",2640],"Aw, nothing?!":["bouquet__draw__0__766b1645ac",1240],"SWAP! Here, you’ll like this one!":["bouquet__teamSwap__0__3bdc9b97e2",2360],"TRADE! Teamwork time!":["bouquet__teamSwap__1__423328e43c",2080],"I’LL TAKE THIS ONE! FOR THE TEAM!":["bouquet__teamPick__0__55a2b1766d",3120],"GIMME THAT CARD! TEAM STUFF!":["bouquet__teamPick__1__106a4b92e9",2440],"WOOOO! TEAM WIN! SNACKS FOR US!":["bouquet__teamWon__0__d43967efa7",3520],"WE WON!! HIGH FIVE!!":["bouquet__teamWon__1__f2dc8c5332",2480]},"ren":{"Bloom. No rush.":["bouquet__bloom__0__3fee79224d",1960],"One left. Tea?":["bouquet__bloom__1__a589895a8c",1600],"The turn comes back around. I win.":["bouquet__win__0__96ee998247",2520],"Good game. Breathe.":["bouquet__win__1__429aedb156",1800],"Two. Balance.":["bouquet__draw2__0__0b428aa776",1680],"+2. It’s just pixels.":["bouquet__draw2__1__c908630e1c",2440],"Full bloom. Take a sip.":["bouquet__draw4__0__681dfb66a5",1840],"Skip. Rest a moment.":["bouquet__skip__0__5d7525876c",1840],"Reverse. Other way.":["bouquet__reverse__0__bdf988507c",1880],"Bouquet. Lotus green.":["bouquet__wild__0__eb32b0b5f9",2040],"More cards. More patience.":["bouquet__hit__0__867695bdda",2280],"Nothing yet. Fine.":["bouquet__draw__0__44d0597a7b",1400],"A swap. Balance restored.":["bouquet__teamSwap__0__8c9dc586d2",2200],"Take this one. The cards find their place.":["bouquet__teamSwap__1__671b14365d",3000],"I’ll take this card. The load is lighter shared.":["bouquet__teamPick__0__5781642635",2920],"This one, for the team. Breathe.":["bouquet__teamPick__1__36f071881f",2120],"The team finds its way. We win.":["bouquet__teamWon__0__7ea755c3f6",2600],"Good game. Good company.":["bouquet__teamWon__1__21f02f1942",2000]},"violet":{"BLOOM! Bow down!":["bouquet__bloom__0__87b3213279",2360],"BLOOM! Try to keep up.":["bouquet__bloom__1__567872265f",2400],"Victory! Naturally.":["bouquet__win__0__1ea894cbf6",2080],"I win. I’m amazing. You all did okay.":["bouquet__win__1__83df808b2b",3320],"+2? WOW, no fair!":["bouquet__draw2__0__bdccf2a06d",2720],"+2, sweetheart!":["bouquet__draw2__1__c4809c85f1",1840],"FULL BLOOM! A tragedy for you.":["bouquet__draw4__0__b00e6717d7",2880],"Skipped! Sit down and learn from a star.":["bouquet__skip__0__9ac07f4110",2760],"Reverse! We go MY way now.":["bouquet__reverse__0__eb90d43ec5",2600],"Bouquet! Purple, obviously.":["bouquet__wild__0__0f9a8d69fb",2560],"I have to draw? This is an outrage.":["bouquet__hit__0__4b89fea500",2920],"Ugh, nothing?":["bouquet__draw__0__65487c1cf2",1600],"A trade, I’ll take that burden.":["bouquet__teamSwap__0__b8c2ce4f8e",2320],"A star swap! You’re welcome.":["bouquet__teamSwap__1__e50ab62cd7",2360],"I’ll take this one, for the team, of course!":["bouquet__teamPick__0__867241d712",2440],"A star move! This card is mine now.":["bouquet__teamPick__1__ef3163f0cd",2720],"WE win! Naturally, we’re amazing.":["bouquet__teamWon__0__6b9bef1e82",3120],"Team victory! You may applaud us both.":["bouquet__teamWon__1__4ac9a95c82",3120],"O cards, O fate, O velvet table!":["bouquet__poem__0__c014a88924",2880],"A gasp, a bow, a rose in hand —":["bouquet__poem__1__fa14196032",3040],"the curtain falls, the crowd applauds,":["bouquet__poem__2__c8716a656e",2720],"and darlings, obviously, I win.":["bouquet__poem__3__9966a48d51",2520]}};
+    const clean = (s) => String(s == null ? '' : s)
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
+      .replace(/~/g, '')
+      .replace(/\s+—\s+/g, ', ')
+      .replace(/\s+-\s+/g, ', ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    let enabled = true; try { enabled = localStorage.getItem('lily.voice') !== '0'; } catch (e) {}
+    const queue = []; let active = null; let gen = 0;
+    function spk(id) { const c = String(id == null ? '' : id).toLowerCase(); return c === 'host' ? 'assistant' : c; }
+    function lookup(id, text) {
+      const m = MAP[spk(id)]; if (!m) return null;
+      return m[clean(text)] || null;
+    }
+    function estMs(text) { return Math.max(1300, Math.min(5200, 700 + clean(text).length * 45)); }
+    function updateBtn() {
+      const b = document.getElementById('btn-voice'); if (!b) return;
+      b.textContent = enabled ? 'Voice: On' : 'Voice: Off';
+      b.setAttribute('aria-pressed', enabled ? 'false' : 'true');
+      b.title = 'Toggle character voices (saved for every game)';
+    }
+    function initBtn() {
+      const b = document.getElementById('btn-voice'); if (!b || b.dataset.wired) return; b.dataset.wired = '1';
+      updateBtn();
+      b.addEventListener('click', () => {
+        enabled = !enabled; try { localStorage.setItem('lily.voice', enabled ? '1' : '0'); } catch (e) {}
+        updateBtn();
+        if (!enabled && active) {
+          const a = active; a.finished = true; clearTimeout(a.timer);
+          try { if (a.audio) a.audio.pause(); } catch (e) {}
+          active = null; const g = gen;
+          setTimeout(() => { if (g === gen) pump(); }, 60);
+        }
+      });
+    }
+    function pump() {
+      if (active || !queue.length) return;
+      const it = queue.shift(); const myGen = gen; active = it;
+      try { it.show(); } catch (e) { console.error('voice show error', e); }
+      const hit = enabled ? lookup(it.id, it.text) : null;
+      const est = it.hold || estMs(it.text);
+      const dur = hit ? Math.max(400, hit[1] || est) : est;
+      it.endsAt = Date.now() + dur;
+      let done = false;
+      const finish = (delay) => {
+        if (done || myGen !== gen || it.finished) return; done = true; it.finished = true; clearTimeout(it.timer);
+        if (it.audio) { try { it.audio.onended = null; it.audio.onerror = null; it.audio.pause(); } catch (e) {} }
+        active = null;
+        setTimeout(() => { if (myGen === gen) pump(); }, delay == null ? 140 : delay);
+      };
+      const holdRest = () => { const left = Math.max(0, it.endsAt - Date.now()); it.timer = setTimeout(() => finish(140), left); };
+      if (hit) {
+        try {
+          const a = new Audio('voiceclips/' + spk(it.id) + '/' + GAME + '/' + hit[0] + '.ogg');
+          it.audio = a; a.preload = 'auto';
+          a.addEventListener('ended', () => finish(140));
+          a.addEventListener('error', holdRest);
+          const pr = a.play();
+          if (pr && pr.catch) pr.catch(holdRest);
+          it.timer = setTimeout(() => finish(0), dur + 5000);
+        } catch (e) { holdRest(); }
+      } else {
+        it.timer = setTimeout(() => finish(140), est);
+      }
+    }
+    // One speaker at a time: lines are queued (bubble + clip together). A speaker's not-yet-started line is replaced by their newer line, so a fast game never talks over itself.
+    function say(id, text, show, hold) {
+      if (!text || spk(id) === 'you') return;   // the player never speaks: no "You" bubbles/queued holds
+      for (let i = queue.length - 1; i >= 0; i--) if (queue[i].id === id) queue.splice(i, 1);
+      queue.push({ id: id, text: text, show: show || function () {}, hold: hold || 0 });
+      while (queue.length > 4) queue.shift();
+      pump();
+    }
+    function clear() {
+      gen++; queue.length = 0;
+      if (active) { const a = active; a.finished = true; clearTimeout(a.timer); try { if (a.audio) a.audio.pause(); } catch (e) {} active = null; }
+    }
+    function remainingMs() {
+      let ms = 0;
+      if (active) ms += Math.max(0, active.endsAt - Date.now());
+      for (let i = 0; i < queue.length; i++) ms += (queue[i].hold || estMs(queue[i].text));
+      return ms;
+    }
+    // How long an AI should hold its horses so it does not talk over the line(s) still playing (caps the wait so the game never stalls).
+    function pace(cap) { const c = cap == null ? 4000 : cap; return Math.min(c, Math.round(remainingMs())); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initBtn); else initBtn();
+    return { say: say, clear: clear, remainingMs: remainingMs, pace: pace, speaking: function () { return !!active; }, pending: function () { return queue.length; }, clean: clean, lookup: lookup };
+  })();
+  /*__VOICE_ENGINE_END__*/
+/*__POEM_EASTER_EGG_START__*/
+  (function () {
+    var POET = 'violet', LINES = ["O cards, O fate, O velvet table!", "A gasp, a bow, a rose in hand —", "the curtain falls, the crowd applauds,", "and darlings, obviously, I win."], busy = false, clicks = [];
+    function next(i) {
+      if (i >= LINES.length) { busy = false; return; }
+      say(POET, LINES[i]);
+      var wait = function () {
+        if (Voice.speaking() || Voice.pending() > 0) { setTimeout(wait, 170); return; }
+        setTimeout(function () { next(i + 1); }, 320);
+      };
+      setTimeout(wait, 200);
+    }
+    function recite() { if (busy) return false; busy = true; next(0); return true; }
+    function wire() {
+      var el = document.querySelector('#topbar .brand h1') || document.querySelector('#topbar .brand');
+      if (!el) return;
+      el.addEventListener('click', function () {
+        var now = Date.now(); clicks.push(now); clicks = clicks.filter(function (t) { return now - t < 2800; });
+        if (clicks.length >= 5) { clicks = []; recite(); }
+      });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+    window.__poemEgg = { poet: POET, recite: recite, lines: LINES.slice(), busy: function () { return busy; } };
+  })();
+  /*__POEM_EASTER_EGG_END__*/
+function sayNow(id, text) {
+    if (!text) return;
+    lastSpeech = { id, text };
+    renderSpeech();
+  }
+  function say(id, text) {
+    Voice.say(id, text, function () { sayNow(id, text); });
+  }
+  function findPlayer(id) { return players.find((p) => p.id === id) || null; }
+
+  // ======================================================================
+  // Starting / dealing
+  // ======================================================================
+  function startGame(castIds, mode, partner) {
+    turnToken++;
+    teamMode = mode === '2v2' ? '2v2' : 'ffa';
+    if (partner) partnerId = partner;
+    teamAction = null; animating = false; statusLock = null;
+    lastTeamMode = teamMode; lastTeamId = partnerId;
+    document.body.classList.toggle('mode-2v2', teamMode === '2v2');
+    gameNumber++;
+    started = true; winner = null; pendingWild = null; pendingDraw = 0; pendingType = null; dir = 1; drawnThisTurn = false; drawnCardId = null; lastSpeech = null; Voice.clear(); animating = false; lastDiscardShownId = null;
+    document.querySelectorAll('.flying-card').forEach((el) => el.remove());
+    if (teamMode === '2v2') {
+      const partnerProfile = CAST.find((x) => x.id === partnerId) || CAST.find((x) => x.id === castIds[0]) || CAST[0];
+      partnerId = partnerProfile.id;
+      const opps = castIds.filter((id) => id !== partnerProfile.id).map((id) => CAST.find((x) => x.id === id)).filter(Boolean).slice(0, 2);
+      for (const c of CAST) { if (opps.length >= 2) break; if (c.id !== partnerProfile.id && !opps.some((o) => o.id === c.id)) opps.push(c); }
+      lastCastUsed = [opps[0].id, partnerProfile.id, opps[1].id];
+      // turn order alternates teams: You -> Rival -> Partner -> Rival
+      players = [
+        Object.assign({ human: true, hand: [], team: 0 }, YOU_PROFILE),
+        Object.assign({ human: false, hand: [], team: 1 }, opps[0]),
+        Object.assign({ human: false, hand: [], team: 0 }, partnerProfile),
+        Object.assign({ human: false, hand: [], team: 1 }, opps[1]),
+      ];
+    } else {
+      lastCastUsed = castIds.slice();
+      players = [Object.assign({ human: true, hand: [] }, YOU_PROFILE)];
+      for (const id of castIds) {
+        const c = CAST.find((x) => x.id === id);
+        if (c) players.push(Object.assign({ human: false, hand: [] }, c));
+      }
+    }
+    deck = shuffle(buildDeck());
+    discard = [];
+    for (let round = 0; round < 7; round++) for (const p of players) p.hand.push(deck.pop());
+    // find a non-wild starting card; skipped wilds go to the bottom
+    let initial = null;
+    for (let guard = 0; guard < 200 && deck.length; guard++) {
+      const c = deck.pop();
+      if (c.suit !== WILD) { initial = c; break; }
+      deck.unshift(c);
+    }
+    if (!initial) initial = makeCard('lily', 'number', 7);
+    discard.push(initial);
+    currentColor = initial.suit === WILD ? 'lily' : initial.suit; // (wild never chosen as initial here)
+    current = 0; // you start
+    for (const p of players) sortHand(p);
+    $('start-screen').classList.add('hidden');
+    $('win-modal').classList.add('hidden');
+    $('color-modal').classList.add('hidden');
+    $('help-modal').classList.add('hidden');
+    render();
+    if (teamMode === '2v2') setStatus('Your turn — play a card, draw, or team up with ' + partnerOf(players[0]).name + '.');
+    else setStatus('Your turn — play a card or draw.');
+  }
+
+  // ======================================================================
+  // Core moves
+  // ======================================================================
+  function drawOne() {
+    if (!deck.length) {
+      const top = discard.pop();
+      const rest = discard;
+      discard = top ? [top] : [];
+      deck = shuffle(rest);
+    }
+    return deck.pop();
+  }
+  function chooseColorFor(p) {
+    const counts = { lily: 0, oren: 0, ren: 0, iris: 0 };
+    for (const c of p.hand) if (c.suit !== WILD && counts[c.suit] != null) counts[c.suit]++;
+    let best = SUITS[Math.floor(Math.random() * SUITS.length)];
+    let bestN = -1;
+    const order = shuffle(SUITS.slice());
+    for (const s of order) { if (counts[s] > bestN) { bestN = counts[s]; best = s; } }
+    return best;
+  }
+  function chooseAiCard(p, playable) {
+    if (pendingDraw > 0) return playable[0]; // stacking a draw card is always good
+    const aggressive = p.persona === 'chaos' || p.persona === 'dramatic';
+    const careful = p.persona === 'calm' || p.persona === 'zen' || p.persona === 'shark';
+    const score = (c) => {
+      let s = 0;
+      if (c.type === 'number') s = 2;
+      else if (c.type === 'skip' || c.type === 'reverse') s = 3;
+      else if (c.type === 'draw2') s = aggressive ? 8 : 5;
+      else if (c.type === 'wild') s = careful ? 1 : 1.5;
+      else if (c.type === 'wild4') s = aggressive ? 9 : 2;
+      const same = p.hand.filter((x) => x.suit === c.suit && x.suit !== WILD).length;
+      s += Math.min(same, 4) * 0.6;
+      return s + Math.random() * 0.8;
+    };
+    return playable.slice().sort((a, b) => score(b) - score(a))[0];
+  }
+  function cardDisplayName(card) {
+    if (card.type === 'number') return SUIT_META[card.suit].name + ' ' + card.rank;
+    if (card.type === 'draw2') return '+2';
+    if (card.type === 'wild4') return '+4 Full Bloom';
+    if (card.type === 'wild') return 'Bouquet';
+    if (card.type === 'skip') return 'Skip';
+    if (card.type === 'reverse') return 'Reverse';
+    return 'card';
+  }
+  // Human-like pacing: every friend takes a few moments to think (about +1.5 s
+  // slower than v2, always under 6.5 s so nobody waits forever).
+  function aiThinkDelay(p) {
+    const base = { gentle: 4100, calm: 4500, dramatic: 3400, shark: 3600, zen: 4800, chaos: 2800 }[p.persona] || 3900;
+    return Math.round(Math.max(2300, Math.min(6400, base + (Math.random() * 1800 - 600))));
+  }
+  // Play = a quick flight animation of the card from the player to the discard pile,
+  // a card-slap sound on landing, then landCard() applies the rules.
+  function playCard(p, card, chosenColor) {
+    if (animating || winner) return;
+    const hi = p.hand.findIndex((c) => c.id === card.id);
+    if (hi < 0) return;
+    let srcRect = null;
+    if (p.human) {
+      const el = document.querySelector('#hand .card[data-card-id="' + card.id + '"]');
+      if (el) srcRect = el.getBoundingClientRect();
+    } else {
+      const seat = document.querySelector('.seat[data-player-id="' + p.id + '"] .seat-top');
+      if (seat) srcRect = seat.getBoundingClientRect();
+    }
+    const destEl = $('discard-pile');
+    const destRect = destEl.getBoundingClientRect();
+    p.hand.splice(hi, 1);
+    sortHand(p);
+    turnToken++;
+    animating = true;
+    drawnThisTurn = false;
+    drawnCardId = null;
+    pendingWild = null;
+    soundCardWhoosh(); // card leaves the hand/seat: real "fwip" through the air
+    renderOpponents();
+    renderHand();
+    setStatus((p.human ? 'You play ' : p.name + ' plays ') + cardDisplayName(card) + '…');
+    const fly = makeCardEl(card, false);
+    fly.classList.add('flying-card');
+    if (!srcRect) srcRect = { left: destRect.left, top: destRect.top, width: 84, height: 120 };
+    fly.style.left = srcRect.left + 'px';
+    fly.style.top = srcRect.top + 'px';
+    fly.style.width = srcRect.width + 'px';
+    fly.style.height = srcRect.height + 'px';
+    document.body.appendChild(fly);
+    const fromX = srcRect.left + srcRect.width / 2;
+    const fromY = srcRect.top + srcRect.height / 2;
+    const toX = destRect.left + destRect.width / 2;
+    const toY = destRect.top + destRect.height / 2;
+    const dx = toX - fromX;
+    const dy = toY - fromY;
+    const rot = (Math.random() * 26 - 13).toFixed(1);
+    const flightMs = REDUCED_MOTION ? 140 : 500;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      if (fly.parentNode) fly.remove();
+      landCard(p, card, chosenColor);
+    };
+    if (fly.animate && !REDUCED_MOTION) {
+      const anim = fly.animate([
+        { transform: 'translate(0px, 0px) scale(1) rotate(0deg)', offset: 0 },
+        { transform: 'translate(' + Math.round(dx * 0.5) + 'px, ' + Math.round(dy * 0.5 - 46) + 'px) scale(1.08) rotate(' + (rot * 0.5) + 'deg)', offset: 0.55 },
+        { transform: 'translate(' + Math.round(dx) + 'px, ' + Math.round(dy) + 'px) scale(0.92) rotate(' + rot + 'deg)', offset: 1 }
+      ], { duration: flightMs, easing: 'cubic-bezier(.22,.72,.3,1)', fill: 'forwards' });
+      anim.onfinish = () => setTimeout(finish, 150);
+      setTimeout(finish, flightMs + 900); // safety fallback
+    } else {
+      setTimeout(finish, flightMs);
+    }
+  }
+  function landCard(p, card, chosenColor) {
+    if (winner) return;
+    const wasStacking = pendingDraw > 0;
+    discard.push(card);
+    if (card.suit === WILD) currentColor = chosenColor || chooseColorFor(p);
+    else currentColor = card.suit;
+    let extraSkip = 0;
+    let lineKey = null;
+    if (card.type === 'draw2') { pendingDraw += 2; pendingType = 'draw2'; lineKey = 'draw2'; }
+    else if (card.type === 'wild4') { pendingDraw += 4; pendingType = 'draw4'; lineKey = 'draw4'; }
+    else if (card.type === 'skip') { extraSkip = 1; lineKey = 'skip'; }
+    else if (card.type === 'reverse') {
+      if (players.length > 2) { dir *= -1; } else { extraSkip = 1; }
+      lineKey = 'reverse';
+    }
+    else if (card.type === 'wild') { lineKey = 'wild'; }
+    // landing sounds: real-ish card slap first, then the special cue if it was a power card
+    soundCardSlap();
+    if (lineKey && lineKey !== 'bloom') setTimeout(() => soundSpecial(lineKey), REDUCED_MOTION ? 0 : 70);
+    if (wasStacking && (card.type === 'draw2' || card.type === 'wild4')) {
+      // stacked draw cards get an extra little "stack" chime
+      setTimeout(() => soundSpecial('stacked'), 130);
+    }
+    if (p.hand.length === 0) { endGame(p); return; }
+    if (p.hand.length === 1) {
+      lineKey = 'bloom';
+      setTimeout(() => soundSpecial('bloom'), 120);
+    }
+    if (lineKey && !p.human) say(p.id, pickLine(p, lineKey) || '…');
+    render();
+    setStatus((p.human ? 'You played ' : p.name + ' played ') + cardDisplayName(card) + '.');
+    const pause = REDUCED_MOTION ? 90 : 340;
+    setTimeout(() => {
+      if (winner) return;
+      advance(1 + extraSkip);
+    }, pause);
+  }
+  function drawPendingFor(p) {
+    if (animating) return;
+    const n = pendingDraw;
+    for (let i = 0; i < n; i++) p.hand.push(drawOne());
+    sortHand(p);
+    pendingDraw = 0;
+    pendingType = null;
+    drawnThisTurn = false;
+    drawnCardId = null;
+    if (!p.human) say(p.id, pickLine(p, 'hit') || '…');
+    soundDraw();
+    turnToken++;
+    const token = turnToken;
+    animating = true;
+    renderOpponents();
+    renderHand();
+    renderTable();
+    setStatus((p.human ? 'You draw ' : p.name + ' draws ') + n + ' card' + (n === 1 ? '' : 's') + '…');
+    setTimeout(() => {
+      if (token !== turnToken || winner) return;
+      animating = false;
+      advance(1);
+    }, REDUCED_MOTION ? 90 : 520);
+  }
+  function advance(steps) {
+    if (winner) return;
+    animating = false;
+    teamAction = null;
+    const n = players.length;
+    current = ((current + dir * (steps % n)) % n + n) % n;
+    drawnThisTurn = false;
+    drawnCardId = null;
+    turnToken++;
+    render();
+    const p = currentPlayer();
+    if (!p.human) {
+      const token = turnToken;
+      setTimeout(() => aiTurn(token), aiThinkDelay(p) + Voice.pace(2600));
+    } else {
+      if (pendingDraw > 0) setStatus('You have +' + pendingDraw + ' waiting — play a ' + (pendingType === 'draw2' ? '+2' : '+4') + ' to stack, or draw ' + pendingDraw + '.');
+      else if (is2v2()) setStatus('Your turn — play a card, draw, or team up with ' + partnerOf(p).name + '.');
+      else setStatus('Your turn — play a card or draw.');
+    }
+  }
+  // 2v2: both teammates get the win (and everyone else's streak resets)
+  function recordTeamWin(ids) {
+    for (const k of Object.keys(records.players)) { if (!ids.includes(k) && records.players[k]) records.players[k].streak = 0; }
+    for (const id of ids) { const cur = getRec(id); records.players[id] = { wins: cur.wins + 1, streak: cur.streak + 1 }; }
+    saveRecords(); renderRecords();
+  }
+  function endGame(p) {
+    winner = p;
+    animating = false; teamAction = null;
+    turnToken++;
+    const mates = teammatesOf(p);
+    if (teamMode === '2v2') recordTeamWin(mates.map((x) => x.id)); else recordWin(p.id);
+    let line = pickLine(p, 'win') || 'Good game!';
+    let title;
+    if (teamMode === '2v2') {
+      const mate = mates.find((x) => x !== p);
+      const weWon = mates.some((x) => x.human);
+      if (weWon) {
+        const other = mate ? (mate.human ? 'You' : mate.name) : '';
+        title = p.human ? ('Team You & ' + (mate ? mate.name : 'Partner') + ' win! 🎉') : ('Team ' + p.name + ' & You win! 🎉');
+        const mateLine = mate ? pickLine(mate, 'teamWon') : null;
+        if (mateLine) line = line + ' ' + mateLine;
+      } else {
+        title = mates.map((x) => x.name).join(' & ') + ' win!';
+      }
+    } else {
+      title = p.human ? 'You win! 🎉' : p.name + ' wins!';
+    }
+    if (!p.human) say(p.id, pickLine(p, 'win') || 'Good game!');
+    render();
+    soundSpecial('win');
+    $('win-flower').textContent = '';
+    $('win-flower').appendChild(makeFlower(p.flower, 64, p.color));
+    $('win-title').textContent = title;
+    $('win-line').textContent = line;
+    $('win-modal').classList.remove('hidden');
+  }
+
+  // ======================================================================
+  // Human actions
+  // ======================================================================
+  function humanTurn() {
+    return started && !winner && !animating && players[current] && players[current].human && !pendingWild;
+  }
+  function attemptPlay(cardId) {
+    if (!humanTurn() || teamAction) return;
+    const p = currentPlayer();
+    const card = p.hand.find((c) => c.id === cardId);
+    if (!card) return;
+    if (drawnThisTurn && card.id !== drawnCardId) {
+      flashStatus('You can only play the card you just drew — or press Pass.');
+      return;
+    }
+    if (!canPlay(card)) {
+      flashStatus('That card doesn’t match the color or symbol. Try another or draw.');
+      const el = document.querySelector('#hand .card[data-card-id="' + card.id + '"]');
+      if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+      return;
+    }
+    if (card.suit === WILD) {
+      pendingWild = { player: p, card };
+      openColorModal();
+      return;
+    }
+    playCard(p, card, null);
+  }
+  function humanDraw() {
+    if (!humanTurn() || teamAction) return;
+    const p = currentPlayer();
+    if (pendingDraw > 0) { drawPendingFor(p); return; }
+    if (drawnThisTurn) return;
+    const c = drawOne();
+    p.hand.push(c);
+    sortHand(p);
+    drawnThisTurn = true;
+    drawnCardId = c.id;
+    soundDraw();
+    render();
+    if (canPlay(c)) {
+      setStatus('You drew a playable card — click it to play it, or press Pass.');
+      const el = document.querySelector('#hand .card[data-card-id="' + c.id + '"]');
+      if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+    } else {
+      setStatus('You drew a card that can’t be played — press Pass.');
+    }
+  }
+  function humanPass() {
+    if (!humanTurn() || teamAction || !drawnThisTurn || pendingDraw > 0) return;
+    drawnThisTurn = false;
+    drawnCardId = null;
+    advance(1);
+  }
+  function openColorModal() {
+    const box = $('color-choices');
+    box.textContent = '';
+    for (const suit of SUITS) {
+      const meta = SUIT_META[suit];
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'color-btn';
+      b.style.setProperty('--c', meta.color);
+      b.style.setProperty('--soft', 'var(--' + suit + '-soft)');
+      b.style.setProperty('--ink', 'var(--' + suit + '-deep)');
+      b.appendChild(makeFlower(meta.flower, 32, meta.color));
+      const sp = document.createElement('span');
+      sp.textContent = meta.name;
+      b.appendChild(sp);
+      b.addEventListener('click', () => chooseWildColor(suit));
+      box.appendChild(b);
+    }
+    $('color-modal').classList.remove('hidden');
+    render();
+  }
+  function chooseWildColor(suit) {
+    if (!pendingWild) { $('color-modal').classList.add('hidden'); return; }
+    const pw = pendingWild;
+    pendingWild = null;
+    $('color-modal').classList.add('hidden');
+    playCard(pw.player, pw.card, suit);
+  }
+
+  // ======================================================================
+  // 2v2 team moves: swap a card with your partner, or pick a card from them
+  // ======================================================================
+  function canTeamActionStart() {
+    return is2v2() && started && !winner && !animating && !pendingWild && humanTurn() && pendingDraw === 0 && !drawnThisTurn;
+  }
+  function startTeamAction(type) {
+    if (!canTeamActionStart()) { flashStatus('Team moves are for the start of your turn, before drawing.'); return; }
+    const me = players[0], partner = partnerOf(me); if (!partner) return;
+    if (type === 'pick' && partner.hand.length < 2) { flashStatus(partner.name + ' needs at least 2 cards for you to pick one.'); return; }
+    if (type === 'swap' && (!partner.hand.length || !me.hand.length)) return;
+    teamAction = { type, myCardId: null, partnerCardId: null };
+    soundDraw();
+    render();
+  }
+  function cancelTeamAction() { if (!teamAction || animating) return; teamAction = null; render(); }
+  function selectMyTeamCard(cardId) {
+    if (!teamAction) return;
+    const me = players[0]; const partner = partnerOf(me);
+    if (teamAction.type !== 'swap') { flashStatus('Pick one of ' + partner.name + '’s cards to take, or Cancel.'); return; }
+    if (!me.hand.some((c) => c.id === cardId)) return;
+    teamAction.myCardId = teamAction.myCardId === cardId ? null : cardId;
+    render();
+  }
+  function selectPartnerTeamCard(cardId) {
+    if (!teamAction) { flashStatus('Press “Swap a card” or “Pick a card” first.'); return; }
+    const partner = partnerOf(players[0]); if (!partner || !partner.hand.some((c) => c.id === cardId)) return;
+    teamAction.partnerCardId = teamAction.partnerCardId === cardId ? null : cardId;
+    render();
+  }
+  function confirmTeamAction() {
+    if (!teamAction || animating) return;
+    const me = players[0], partner = partnerOf(me); if (!partner) return;
+    if (teamAction.type === 'swap') {
+      if (!teamAction.myCardId || !teamAction.partnerCardId) { flashStatus('Pick one of your cards and one of ' + partner.name + '’s cards first.'); return; }
+      executeTeamSwap(me, partner, teamAction.myCardId, teamAction.partnerCardId);
+    } else {
+      if (!teamAction.partnerCardId) { flashStatus('Pick one of ' + partner.name + '’s cards first.'); return; }
+      executeTeamPick(me, partner, teamAction.partnerCardId);
+    }
+  }
+  function executeTeamSwap(actor, target, actorCardId, targetCardId) {
+    if (winner || animating) return;
+    const ai = actor.hand.findIndex((c) => c.id === actorCardId), ti = target.hand.findIndex((c) => c.id === targetCardId);
+    if (ai < 0 || ti < 0) return;
+    const aCard = actor.hand[ai], tCard = target.hand[ti];
+    actor.hand.splice(ai, 1, tCard); target.hand.splice(ti, 1, aCard);
+    sortHand(actor); sortHand(target);
+    finishTeamAction(actor, target, { type: 'swap', actorCard: aCard, targetCard: tCard });
+  }
+  function executeTeamPick(actor, target, targetCardId) {
+    if (winner || animating) return;
+    if (target.hand.length < 2) return; // never empty a hand with a pick — someone has to play their last card!
+    const ti = target.hand.findIndex((c) => c.id === targetCardId); if (ti < 0) return;
+    const card = target.hand.splice(ti, 1)[0];
+    actor.hand.push(card); sortHand(actor);
+    finishTeamAction(actor, target, { type: 'pick', actorCard: null, targetCard: card });
+  }
+  function finishTeamAction(actor, target, info) {
+    teamAction = null; animating = true; drawnThisTurn = false; drawnCardId = null; pendingWild = null;
+    turnToken++;
+    ensureAudio();
+    soundDraw(); setTimeout(() => soundSpecial('stacked'), REDUCED_MOTION ? 0 : 160);
+    const actorName = actor.human ? 'You' : actor.name, targetPoss = target.human ? 'your' : target.name + '’s';
+    const teamMsg = info.type === 'swap'
+      ? actorName + ' swapped ' + cardDisplayName(info.actorCard) + ' with ' + targetPoss + ' ' + cardDisplayName(info.targetCard) + '!'
+      : actorName + ' took ' + targetPoss + ' ' + cardDisplayName(info.targetCard) + ' — teamwork! ' + (target.hand.length === 1 ? (target.human ? 'You are at BLOOM!' : target.name + ' is at BLOOM!') : '');
+    if (info.type === 'pick' && target.hand.length === 1) setTimeout(() => { if (!winner) { soundSpecial('bloom'); if (!target.human) say(target.id, pickLine(target, 'bloom') || 'Bloom!'); } }, REDUCED_MOTION ? 0 : 220);
+    const actorLine = pickLine(actor, info.type === 'swap' ? 'teamSwap' : 'teamPick');
+    if (actorLine) say(actor.id, actorLine);
+    render();
+    // keep the "who swapped/took what" callout on screen for a couple of seconds (the next renderStatus would otherwise wipe it instantly)
+    announceStatus(teamMsg, 2300);
+    const token = turnToken;
+    setTimeout(() => { if (token !== turnToken || winner) return; advance(1); }, REDUCED_MOTION ? 140 : 600);
+  }
+  // AI teammate heuristic: when an AI has no playable card, it may set up its partner instead of drawing
+  function aiTryTeamMove(p) {
+    if (!is2v2()) return false;
+    const partner = partnerOf(p); if (!partner || !partner.hand.length) return false;
+    // 1) Pick: if partner is sitting on exactly 2 cards, take one off them so they hit BLOOM (we keep at least 1 card too)
+    if (partner.hand.length === 2 && p.hand.length >= 2) {
+      const dead = partner.hand.filter((c) => !canPlay(c));
+      const choices = dead.length ? dead : partner.hand;
+      const chosen = choices[Math.floor(Math.random() * choices.length)];
+      executeTeamPick(p, partner, chosen.id);
+      return true;
+    }
+    // 2) Swap: if partner has nothing playable, hand them one of ours and take a dead card off them
+    if (p.hand.length >= 2) {
+      const partnerHasPlayable = partner.hand.some((c) => canPlay(c));
+      if (!partnerHasPlayable) {
+        const gifts = p.hand.filter((c) => canPlay(c));
+        if (gifts.length) {
+          const cost = (c) => c.type === 'number' ? 1 + (c.rank || 0) * 0.1 : c.type === 'wild' ? 8 : c.type === 'wild4' ? 12 : 5;
+          const gift = gifts.slice().sort((a, b) => cost(a) - cost(b))[0];
+          const deadCards = partner.hand.filter((c) => !canPlay(c));
+          const take = (deadCards.length ? deadCards : partner.hand).slice().sort((a, b) => (b.rank || 0) - (a.rank || 0))[0];
+          executeTeamSwap(p, partner, gift.id, take.id);
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+  // 2v2 team spirit: even when the AI CAN play a card, it may first make a move on its partner's hand when it clearly helps the team.
+  // This is how your partner swaps or picks with YOU: they'll take a card off you when you're on 2 cards (setting up your BLOOM),
+  // or swap you one of their playable cards when your last card is stuck. Rival teammates do the same to each other.
+  function aiTryProactiveTeamMove(p) {
+    if (!is2v2()) return false;
+    const partner = partnerOf(p); if (!partner || !partner.hand.length) return false;
+    const giftCost = (c) => c.type === 'number' ? 1 + (c.rank || 0) * 0.1 : c.type === 'wild' ? 8 : c.type === 'wild4' ? 12 : 5;
+    // A) teammate is on 2 cards: take one off them so they're on their last card (BLOOM) — only when we have cards to spare
+    if (partner.hand.length === 2 && p.hand.length >= 3) {
+      const dead = partner.hand.filter((c) => !canPlay(c));
+      const choices = dead.length ? dead : partner.hand;
+      const chosen = choices[Math.floor(Math.random() * choices.length)];
+      executeTeamPick(p, partner, chosen.id);
+      return true;
+    }
+    // B) teammate is stuck on their last card: swap them one of our playable cards so they can BLOOM on their next turn
+    if (partner.hand.length === 1 && !canPlay(partner.hand[0]) && p.hand.length >= 2) {
+      const gifts = p.hand.filter((c) => canPlay(c));
+      if (gifts.length) {
+        const gift = gifts.slice().sort((a, b) => giftCost(a) - giftCost(b))[0];
+        executeTeamSwap(p, partner, gift.id, partner.hand[0].id);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // ======================================================================
+  // AI turn
+  // ======================================================================
+  function aiTurn(token) {
+    if (token !== turnToken || !started || winner || animating) return;
+    const p = players[current];
+    if (!p || p.human) return;
+    if (pendingDraw > 0) {
+      const stack = p.hand.find((c) => canPlay(c));
+      if (stack) {
+        const col = stack.suit === WILD ? chooseColorFor(p) : null;
+        playCard(p, stack, col);
+        return;
+      }
+      drawPendingFor(p);
+      return;
+    }
+    const playable = p.hand.filter((c) => canPlay(c));
+    if (playable.length) {
+      // 2v2: even with a card to play, set the teammate up first when it clearly helps (they're one card from BLOOM, or stuck on their last card)
+      if (aiTryProactiveTeamMove(p)) return;
+      const card = chooseAiCard(p, playable);
+      const col = card.suit === WILD ? chooseColorFor(p) : null;
+      playCard(p, card, col);
+      return;
+    }
+    // 2v2: no playable card — maybe set up the partner with a pick or swap first
+    if (aiTryTeamMove(p)) return;
+    // no playable card: draw one, think about it for a moment, maybe play it
+    const c = drawOne();
+    p.hand.push(c);
+    sortHand(p);
+    soundDraw();
+    render();
+    setTimeout(() => {
+      if (token !== turnToken || !started || winner || animating) return;
+      if (canPlay(c)) {
+        const col = c.suit === WILD ? chooseColorFor(p) : null;
+        playCard(p, c, col);
+      } else {
+        if (!p.human) say(p.id, pickLine(p, 'draw') || pickLine(p, 'hit') || '…');
+        advance(1);
+      }
+    }, 700 + Math.random() * 600);
+  }
+
+  // ======================================================================
+  // Rendering
+  // ======================================================================
+  function cornerLabel(card) {
+    if (card.type === 'number') return String(card.rank);
+    if (card.type === 'skip') return '⊘';
+    if (card.type === 'reverse') return '⇄';
+    if (card.type === 'draw2') return '+2';
+    if (card.type === 'wild') return '✿';
+    if (card.type === 'wild4') return '+4';
+    return '?';
+  }
+  function cardLabel(card) {
+    if (card.type === 'number') return { text: String(card.rank), cls: '' };
+    if (card.type === 'skip') return { text: 'Skip', cls: 'act' };
+    if (card.type === 'reverse') return { text: 'Reverse', cls: 'act' };
+    if (card.type === 'draw2') return { text: '+2', cls: 'act' };
+    if (card.type === 'wild') return { text: 'Bouquet\npick color', cls: 'wildlab' };
+    if (card.type === 'wild4') return { text: 'Full Bloom\n+4', cls: 'wildlab' };
+    return { text: '', cls: '' };
+  }
+  function makeCardEl(card, interactive) {
+    const el = document.createElement(interactive ? 'button' : 'div');
+    if (interactive) el.type = 'button';
+    el.className = 'card ' + (card.suit === WILD ? 'suit-wild' : 'suit-' + card.suit);
+    el.dataset.cardId = card.id;
+    const flowerKind = card.suit === WILD ? 'bouquet' : FLOWER_KIND[card.suit];
+    const cornerTop = document.createElement('div');
+    cornerTop.className = 'corner';
+    const cl1 = document.createElement('span');
+    cl1.textContent = cornerLabel(card);
+    cornerTop.appendChild(cl1);
+    cornerTop.appendChild(makeFlower(flowerKind, 14));
+    el.appendChild(cornerTop);
+    const center = document.createElement('div');
+    center.className = 'card-center';
+    center.appendChild(makeFlower(flowerKind, card.suit === WILD ? 46 : 42));
+    const labInfo = cardLabel(card);
+    const lab = document.createElement('div');
+    lab.className = 'card-label ' + labInfo.cls;
+    if (labInfo.cls === 'wildlab') {
+      const parts = labInfo.text.split('\n');
+      parts.forEach((t, idx) => { if (idx) lab.appendChild(document.createElement('br')); lab.appendChild(document.createTextNode(t)); });
+    } else lab.textContent = labInfo.text;
+    center.appendChild(lab);
+    el.appendChild(center);
+    const cornerBot = document.createElement('div');
+    cornerBot.className = 'corner bottom';
+    const cl2 = document.createElement('span');
+    cl2.textContent = cornerLabel(card);
+    cornerBot.appendChild(cl2);
+    cornerBot.appendChild(makeFlower(flowerKind, 14));
+    el.appendChild(cornerBot);
+    if (interactive) {
+      el.setAttribute('aria-label', (card.suit === WILD ? 'Bouquet wild card' : SUIT_META[card.suit].name + ' ' + labInfo.text) + ', ' + card.type);
+    }
+    return el;
+  }
+
+  // Seats sit on an arc around the far side of the table. 2D is the original layout; 3D keeps the
+  // arc but scales seats by depth (far = smaller, sides = nearer); 3D POV puts them on the far side
+  // of the table you are standing at, with the same depth scaling.
+  function seatPosition(posIndex, count) {
+    if (count <= 1) {
+      if (tableView === 'pov') return { left: 50, top: 7, scale: 0.84 };
+      if (tableView === '3d') return { left: 50, top: 11, scale: 0.9 };
+      return { left: 50, top: 13, scale: 1 };
+    }
+    const half = count === 2 ? 56 : count === 3 ? 85 : count === 4 ? 88 : count === 5 ? 92 : 98;
+    const a = (270 + (-half + 2 * half * (posIndex / (count - 1)))) * Math.PI / 180;
+    const cs = Math.cos(a), sn = Math.sin(a);
+    // sn is -1 for the seat straight across the table (farthest) and ~-0.09 for the two side seats (nearest)
+    if (tableView === 'pov') return { left: 50 + 44 * cs, top: 32 + 26 * sn, scale: 0.84 + 0.24 * (sn + 1) };
+    if (tableView === '3d') return { left: 50 + 43 * cs, top: 50 + 40 * sn, scale: 0.9 + 0.13 * (sn + 1) };
+    return { left: 50 + 42 * cs, top: 47 + 40 * sn, scale: 1 };
+  }
+  function renderOpponents() {
+    const box = $('seats');
+    box.textContent = '';
+    if (!started || !players.length) return;
+    const count = players.length - 1;
+    for (let i = 1; i < players.length; i++) {
+      const p = players[i];
+      const seat = document.createElement('div');
+      const isPartner = is2v2() && p.team === players[0].team;
+      seat.className = 'seat' + (i === current && !winner ? ' active' : '') + (p.hand.length === 1 && !winner ? ' bloom' : '') + (isPartner ? ' partner' : '');
+      seat.dataset.playerId = p.id;
+      const pos = seatPosition(i - 1, count);
+      seat.style.left = pos.left.toFixed(2) + '%';
+      seat.style.top = pos.top.toFixed(2) + '%';
+      seat.style.setProperty('--seat-scale', (pos.scale == null ? 1 : pos.scale).toFixed(3));
+      const topRow = document.createElement('div');
+      topRow.className = 'seat-top';
+      const av = document.createElement('span');
+      av.className = 'avatar';
+      av.appendChild(makeFlower(p.flower, 24, p.color));
+      topRow.appendChild(av);
+      const info = document.createElement('span');
+      info.className = 'seat-info';
+      const nm = document.createElement('span');
+      nm.className = 'seat-name';
+      nm.textContent = p.name;
+      const cnt = document.createElement('span');
+      cnt.className = 'seat-count';
+      cnt.textContent = p.hand.length + (p.hand.length === 1 ? ' card' : ' cards');
+      info.appendChild(nm);
+      info.appendChild(cnt);
+      topRow.appendChild(info);
+      if (is2v2()) {
+        const chip = document.createElement('span');
+        chip.className = 'team-chip ' + (isPartner ? 'partner' : 'rival');
+        chip.textContent = isPartner ? '🤝 Partner' : 'Rival';
+        chip.title = isPartner ? 'Your partner — their hand is shown face-up under your cards' : 'Opponent team';
+        topRow.appendChild(chip);
+      }
+      const srec = getRec(p.id);
+      if (srec.streak > 0) {
+        const fl = document.createElement('span');
+        fl.className = 'seat-streak';
+        fl.textContent = '🔥' + srec.streak;
+        topRow.appendChild(fl);
+      }
+      seat.appendChild(topRow);
+      const hand = document.createElement('div');
+      hand.className = 'seat-hand';
+      const shown = Math.min(p.hand.length, 8);
+      for (let k = 0; k < shown; k++) {
+        const mini = document.createElement('span');
+        mini.className = 'mini-hand-card';
+        mini.appendChild(makeFlower('clover', 12, '#f1d28a'));
+        hand.appendChild(mini);
+      }
+      if (p.hand.length > shown) {
+        const more = document.createElement('span');
+        more.className = 'seat-more';
+        more.textContent = '+' + (p.hand.length - shown);
+        hand.appendChild(more);
+      }
+      seat.appendChild(hand);
+      box.appendChild(seat);
+    }
+  }
+  function renderSpeech() {
+    const box = $('speech');
+    if (!lastSpeech) { box.classList.add('hidden'); return; }
+    const p = findPlayer(lastSpeech.id);
+    box.classList.remove('hidden');
+    $('speech-avatar').textContent = '';
+    if (p) $('speech-avatar').appendChild(makeFlower(p.flower, 22, p.color));
+    $('speech-name').textContent = p ? p.name : '';
+    $('speech-text').textContent = lastSpeech.text;
+    box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
+  }
+  function setStatus(text, flash) {
+    const el = $('status');
+    el.textContent = text || '';
+    el.classList.toggle('flash', !!flash);
+  }
+  let flashTimer = null;
+  let statusLock = null; // a sticky callout (e.g. a 2v2 team move) that renderStatus keeps on screen until it expires
+  function announceStatus(text, ms) {
+    statusLock = text; setStatus(text, true);
+    if (flashTimer) clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => { if (statusLock === text) { statusLock = null; renderStatus(); } }, ms || 2300);
+  }
+  function flashStatus(text) {
+    statusLock = null;
+    setStatus(text, true);
+    if (flashTimer) clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => { if (statusEl.textContent === text) renderStatus(); }, 1700);
+  }
+  function renderStatus() {
+    if (!started) { statusLock = null; setStatus(''); return; }
+    if (statusLock) { setStatus(statusLock, true); return; }
+    if (winner) { setStatus('Game over — ' + (winner.human ? 'you win!' : winner.name + ' wins!')); return; }
+    const p = currentPlayer();
+    if (!p) { setStatus(''); return; }
+    if (p.human) {
+      if (pendingWild) { setStatus('Pick a flower color for your Bouquet.'); return; }
+      const partner = partnerOf(p);
+      if (teamAction) {
+        if (teamAction.type === 'swap') setStatus('Team swap — pick one of your cards and one of ' + partner.name + '’s cards, then Confirm.');
+        else setStatus('Pick one of ' + partner.name + '’s cards to take into your hand, then Confirm.');
+        return;
+      }
+      if (pendingDraw > 0) { setStatus('You have +' + pendingDraw + ' waiting — play a ' + (pendingType === 'draw2' ? '+2' : '+4') + ' to stack, or draw ' + pendingDraw + '.'); return; }
+      if (drawnThisTurn) { setStatus('You drew a card — play it if you can, or press Pass.'); return; }
+      if (is2v2() && partner) setStatus('Your turn — play a card, draw, or team up with ' + partner.name + '.');
+      else setStatus('Your turn — play a card or draw.');
+    } else {
+      const partner = partnerOf(p);
+      if (is2v2() && partner) setStatus(p.name + ' is thinking… (teammate: ' + (partner.human ? 'you' : partner.name) + ')');
+      else setStatus(p.name + ' is thinking…');
+    }
+  }
+  function renderTable() {
+    $('deck-count').textContent = String(deck.length);
+    const stack = $('deck-stack');
+    if (!stack.childNodes.length) {
+      for (let i = 0; i < 3; i++) { const b = makeCardBackEl(); b.classList.add('mini-back'); stack.appendChild(b); }
+    }
+    const pile = $('discard-pile');
+    pile.textContent = '';
+    const top = topCard();
+    if (top) {
+      const cardEl = makeCardEl(top, false);
+      if (top.id !== lastDiscardShownId) cardEl.classList.add('just-landed');
+      pile.appendChild(cardEl);
+      lastDiscardShownId = top.id;
+    } else {
+      lastDiscardShownId = null;
+    }
+    const meta = SUIT_META[currentColor];
+    const cp = $('color-pill');
+    cp.textContent = '';
+    if (meta) {
+      cp.appendChild(makeFlower(meta.flower, 16, meta.color));
+      const sp = document.createElement('span');
+      sp.textContent = meta.name + ' color';
+      cp.appendChild(sp);
+      cp.style.borderColor = meta.color;
+      cp.style.background = 'rgba(0,0,0,0.35)';
+    } else cp.textContent = '';
+    $('dir-pill').textContent = dir === 1 ? '↻ Clockwise' : '↺ Counter-clockwise';
+    const tp = $('team-pill');
+    if (is2v2() && players[0]) { const pt = partnerOf(players[0]); tp.classList.remove('hidden'); tp.textContent = '🤝 Team: You + ' + (pt ? pt.name : 'Partner'); }
+    else { tp.classList.add('hidden'); tp.textContent = ''; }
+    const pp = $('pending-pill');
+    if (pendingDraw > 0) {
+      pp.classList.remove('hidden');
+      pp.textContent = 'Stack +' + pendingDraw + ' waiting (' + (pendingType === 'draw2' ? '+2' : '+4') + ')';
+    } else pp.classList.add('hidden');
+  }
+  function renderHand() {
+    const handEl = $('hand');
+    handEl.textContent = '';
+    const me = players[0];
+    if (!me) { return; }
+    $('hand-count').textContent = '· ' + me.hand.length + (me.hand.length === 1 ? ' card — BLOOM!' : ' cards');
+    const myTurn = humanTurn();
+    if (!me.hand.length) {
+      const empty = document.createElement('div');
+      empty.className = 'hand-empty';
+      empty.textContent = 'No cards left — nice!';
+      handEl.appendChild(empty);
+    }
+    const fanN = me.hand.length, fanMid = (fanN - 1) / 2;
+    for (let ci = 0; ci < fanN; ci++) {
+      const card = me.hand[ci];
+      const el = makeCardEl(card, true);
+      // 3D POV uses these to fan the cards like a hand held in front of you (2D / 3D ignore them)
+      const off = ci - fanMid;
+      el.style.setProperty('--fan', (off * 2.1).toFixed(2) + 'deg');
+      el.style.setProperty('--drop', Math.min(18, off * off * 0.9).toFixed(1) + 'px');
+      if (teamAction) {
+        if (teamAction.type === 'swap') {
+          el.classList.add('selectable');
+          if (teamAction.myCardId === card.id) el.classList.add('selected');
+          el.addEventListener('click', () => selectMyTeamCard(card.id));
+        } else {
+          el.classList.add('dimmed');
+          el.addEventListener('click', () => selectMyTeamCard(card.id)); // explains to pick from the partner's hand
+        }
+      } else {
+        const playableNow = myTurn && canPlay(card) && (!drawnThisTurn || card.id === drawnCardId);
+        el.classList.add(playableNow ? 'playable' : 'unplayable');
+        if (playableNow) el.addEventListener('click', () => attemptPlay(card.id));
+        else el.addEventListener('click', () => attemptPlay(card.id)); // still clicks to explain with shake
+      }
+      handEl.appendChild(el);
+    }
+    $('btn-draw').textContent = pendingDraw > 0 ? 'Draw ' + pendingDraw : 'Draw card';
+    $('btn-draw').disabled = !myTurn || !!teamAction || (pendingDraw === 0 && drawnThisTurn);
+    $('btn-pass').disabled = !myTurn || !!teamAction || pendingDraw > 0 || !drawnThisTurn;
+  }
+  // 2v2 partner panel: the partner's hand is face-up, and on your turn you can swap or pick a card with them
+  function renderPartnerPanel() {
+    const panel = $('partner-panel');
+    if (!panel) return;
+    if (!started || !is2v2() || winner || !players[0]) { panel.classList.add('hidden'); return; }
+    const me = players[0], partner = partnerOf(me);
+    if (!partner) { panel.classList.add('hidden'); return; }
+    panel.classList.remove('hidden');
+    const canStart = canTeamActionStart();
+    panel.classList.toggle('active-turn', canStart && !teamAction);
+    $('partner-label').textContent = '🤝 Partner: ' + partner.name + ' · ' + partner.hand.length + (partner.hand.length === 1 ? ' card — BLOOM!' : ' cards');
+    // the partner's hand: real face-up mini cards (clickable while a Swap/Pick team move is being set up)
+    const handBox = $('partner-hand'); handBox.textContent = '';
+    for (const card of partner.hand) {
+      const b = makeCardEl(card, !!teamAction);
+      if (teamAction) {
+        b.classList.add(teamAction.type === 'pick' ? 'pickable' : 'clickable');
+        if (teamAction.partnerCardId === card.id) b.classList.add('selected');
+        b.addEventListener('click', () => selectPartnerTeamCard(card.id));
+      }
+      handBox.appendChild(b);
+    }
+    if (!partner.hand.length) { const em = document.createElement('span'); em.className = 'partner-empty'; em.textContent = 'No cards'; handBox.appendChild(em); }
+    const btnSwap = $('btn-team-swap'), btnPick = $('btn-team-pick'), btnConfirm = $('btn-team-confirm'), btnCancel = $('btn-team-cancel');
+    if (teamAction) {
+      btnSwap.classList.add('hidden'); btnPick.classList.add('hidden'); btnConfirm.classList.remove('hidden'); btnCancel.classList.remove('hidden');
+      btnConfirm.disabled = teamAction.type === 'swap' ? !(teamAction.myCardId && teamAction.partnerCardId) : !teamAction.partnerCardId;
+      const chosen = teamAction.partnerCardId ? partner.hand.find((c) => c.id === teamAction.partnerCardId) : null;
+      btnConfirm.textContent = teamAction.type === 'swap' ? 'Confirm swap' : (chosen ? 'Take ' + cardDisplayName(chosen) : 'Take card');
+      $('partner-hint').textContent = teamAction.type === 'swap'
+        ? 'Pick one of your cards (teal glow) and one of ' + partner.name + '’s cards, then Confirm. Uses your turn.'
+        : 'Pick one of ' + partner.name + '’s cards to take into your hand — partner drops to ' + (partner.hand.length - 1) + ' card' + (partner.hand.length - 1 === 1 ? '' : 's') + '. Uses your turn.';
+    } else {
+      btnSwap.classList.remove('hidden'); btnPick.classList.remove('hidden'); btnConfirm.classList.add('hidden'); btnCancel.classList.add('hidden');
+      btnSwap.disabled = !(canStart && partner.hand.length >= 1 && me.hand.length >= 1);
+      btnPick.disabled = !(canStart && partner.hand.length >= 2);
+      let hint;
+      if (!humanTurn()) hint = 'Watch ' + partner.name + '’s hand — you two can swap or pick cards on your turn.';
+      else if (drawnThisTurn || pendingDraw > 0) hint = 'Finish your normal turn first — team moves are for the start of your turn.';
+      else if (partner.hand.length < 2) hint = 'Swap a card with ' + partner.name + ' (picking needs them to have 2+ cards).';
+      else hint = 'Team moves use your turn: Swap a card, or Pick one of ' + partner.name + '’s cards — work together so you can win!';
+      $('partner-hint').textContent = hint;
+    }
+  }
+  function render() {
+    if (!started) {
+      $('seats').textContent = '';
+      $('speech').classList.add('hidden');
+      $('hand').textContent = '';
+      $('discard-pile').textContent = '';
+      $('hand-count').textContent = '';
+      $('partner-panel').classList.add('hidden');
+      $('team-pill').classList.add('hidden');
+      lastDiscardShownId = null;
+      return;
+    }
+    renderOpponents();
+    updatePovLean();
+    renderSpeech();
+    renderTable();
+    renderHand();
+    renderPartnerPanel();
+    renderStatus();
+    $('turn-banner').textContent = winner ? 'Game over' : (players[current] && players[current].human ? 'Your turn' : (players[current] ? players[current].name + '’s turn' : 'Bouquet'));
+  }
+
+  // ======================================================================
+  // Start screen + overlays
+  // ======================================================================
+  // 2v2 setup helpers: selectedCast holds the partner + exactly 2 opponents while 2v2 is chosen
+  function normaliseTeamSetup() {
+    if (!CAST.some((c) => c.id === partnerId)) partnerId = CAST[0].id;
+    selectedCast.add(partnerId);
+    const others = CAST.filter((c) => c.id !== partnerId && selectedCast.has(c.id)).map((c) => c.id);
+    while (others.length > 2) { const drop = others.pop(); selectedCast.delete(drop); }
+    for (const c of CAST) {
+      if (others.length >= 2) break;
+      if (c.id !== partnerId && !others.includes(c.id)) { selectedCast.add(c.id); others.push(c.id); }
+    }
+  }
+  function setPartner(id) {
+    if (!CAST.some((c) => c.id === id)) return;
+    const prev = partnerId; partnerId = id;
+    if (teamMode === '2v2') {
+      selectedCast.add(id);
+      if (prev && prev !== id) selectedCast.add(prev); // the old partner becomes an opponent (if room)
+      normaliseTeamSetup();
+    }
+    updatePicker();
+  }
+  function setTeamMode(mode) {
+    teamMode = mode === '2v2' ? '2v2' : 'ffa';
+    try { localStorage.setItem('bouquet.teammode', teamMode); } catch (e) {}
+    document.body.classList.toggle('mode-2v2', teamMode === '2v2');
+    if (teamMode === '2v2') { if (!CAST.some((c) => c.id === partnerId)) partnerId = 'lily'; selectedCast.add(partnerId); normaliseTeamSetup(); }
+    updatePicker();
+  }
+  function updatePicker() {
+    const picker = $('cast-picker');
+    picker.textContent = '';
+    const team = teamMode === '2v2';
+    $('team-mode-current').textContent = team ? '🤝 2 vs 2 Teams' : '🌸 Free-for-all';
+    for (const btn of document.querySelectorAll('.team-mode-btn')) btn.classList.toggle('active', btn.dataset.tmode === teamMode);
+    $('partner-row').classList.toggle('hidden', !team);
+    $('cast-label').textContent = team ? 'Choose your opponents · pick 2' : 'Choose who sits at your table';
+    // partner chips (2v2 only)
+    const pp = $('partner-picker');
+    pp.textContent = '';
+    if (team) {
+      for (const c of CAST) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'partner-btn' + (c.id === partnerId ? ' active' : ''); b.setAttribute('aria-pressed', c.id === partnerId ? 'true' : 'false');
+        const av = document.createElement('span'); av.className = 'avatar'; av.appendChild(makeFlower(c.flower, 16, c.color)); b.appendChild(av);
+        b.appendChild(document.createTextNode(c.name));
+        b.addEventListener('click', () => setPartner(c.id));
+        pp.appendChild(b);
+      }
+    }
+    for (const c of CAST) {
+      if (team && c.id === partnerId) continue; // your partner is chosen above, not from the opponent list
+      const on = selectedCast.has(c.id);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cast-btn' + (on ? ' on' : '');
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const av = document.createElement('span');
+      av.className = 'avatar';
+      av.appendChild(makeFlower(c.flower, 26, c.color));
+      b.appendChild(av);
+      const txt = document.createElement('span');
+      const nm = document.createElement('span');
+      nm.className = 'cname';
+      nm.style.display = 'block';
+      nm.textContent = c.name;
+      const recNow = getRec(c.id);
+      if (recNow.streak > 0) {
+        const fl = document.createElement('span');
+        fl.className = 'cast-streak';
+        fl.textContent = '🔥 ' + recNow.streak;
+        nm.appendChild(fl);
+      }
+      const ds = document.createElement('span');
+      ds.className = 'cdesc';
+      ds.style.display = 'block';
+      ds.textContent = c.desc;
+      txt.appendChild(nm); txt.appendChild(ds);
+      b.appendChild(txt);
+      const tick = document.createElement('span');
+      tick.className = 'tick';
+      b.appendChild(tick);
+      b.addEventListener('click', () => {
+        if (team) {
+          if (selectedCast.has(c.id)) return; // exactly two opponents: click another friend to swap one in
+          const opps = CAST.filter((x) => x.id !== partnerId && selectedCast.has(x.id)).map((x) => x.id);
+          if (opps.length >= 2) selectedCast.delete(opps[0]);
+          selectedCast.add(c.id);
+        } else {
+          if (selectedCast.has(c.id)) selectedCast.delete(c.id); else selectedCast.add(c.id);
+        }
+        updatePicker();
+      });
+      picker.appendChild(b);
+    }
+    const n = selectedCast.size;
+    if (team) {
+      const oppN = CAST.filter((c) => c.id !== partnerId && selectedCast.has(c.id)).length;
+      const pt = CAST.find((c) => c.id === partnerId);
+      $('pick-count').textContent = '🤝 ' + (pt ? pt.name : 'Partner') + ' + you vs ' + oppN + ' opponents';
+      $('btn-start').disabled = oppN !== 2;
+    } else {
+      $('pick-count').textContent = n + (n === 1 ? ' friend' : ' friends') + ' + you';
+      $('btn-start').disabled = n < 1;
+    }
+  }
+  function showStartScreen() {
+    started = false; winner = null; turnToken++; animating = false; teamAction = null;
+    document.body.classList.remove('mode-2v2');
+    document.querySelectorAll('.flying-card').forEach((el) => el.remove());
+    $('win-modal').classList.add('hidden');
+    $('color-modal').classList.add('hidden');
+    $('help-modal').classList.add('hidden');
+    $('start-screen').classList.remove('hidden');
+    updatePicker();
+    render();
+  }
+  function showHelp() {
+    $('help-modal').classList.remove('hidden');
+  }
+  function hideHelp() {
+    $('help-modal').classList.add('hidden');
+  }
+
+  // ======================================================================
+  // Wire up static UI
+  // ======================================================================
+  $('brand-badge').appendChild(makeFlower('bouquet', 28));
+  $('start-flower').appendChild(makeFlower('bouquet', 58));
+  $('you-avatar').appendChild(makeFlower('star', 20));
+  updateSoundButton();
+  $('btn-sound').addEventListener('click', () => {
+    soundMuted = !soundMuted;
+    try { localStorage.setItem('bouquet.muted', soundMuted ? '1' : '0'); } catch (e) {}
+    updateSoundButton();
+    if (!soundMuted) { ensureAudio(); soundSpecial('bloom'); }
+  });
+  $('btn-music').addEventListener('click', () => {
+    musicEnabled = !musicEnabled;
+    try { localStorage.setItem('bouquet.music', musicEnabled ? '1' : '0'); } catch (e) {}
+    updateMusicButton();
+    if (musicEnabled) { ensureAudio(); startJazz(); } else stopJazz();
+  });
+  $('btn-table-view').addEventListener('click', () => {
+    const next = VIEW_ORDER[(VIEW_ORDER.indexOf(tableView) + 1) % VIEW_ORDER.length];
+    setTableView(next);
+    if (started && !winner) flashStatus('Table view: ' + VIEW_LABEL[next]);
+    else if (started && winner) setStatus('Table view: ' + VIEW_LABEL[next] + '.');
+  });
+  document.querySelectorAll('.tv-btn').forEach((btn) => btn.addEventListener('click', () => setTableView(btn.dataset.tv)));
+  $('btn-bg').addEventListener('click', () => {
+    const i = BACKGROUNDS.findIndex((b) => b.id === selectedBackground);
+    const next = BACKGROUNDS[(i + 1) % BACKGROUNDS.length];
+    applyBackground(next.id);
+    if (started && !winner) flashStatus('View: ' + next.name);
+    else if (started && winner) setStatus('View: ' + next.name);
+  });
+  document.addEventListener('pointerdown', () => {
+    ensureAudio();
+    if (musicEnabled) startJazz();
+  }, { once: true });
+  $('btn-start').addEventListener('click', () => {
+    ensureAudio();
+    if (musicEnabled) startJazz();
+    if (teamMode === '2v2') {
+      const partnerP = CAST.find((c) => c.id === partnerId) || CAST[0];
+      const opps = CAST.filter((c) => c.id !== partnerP.id && selectedCast.has(c.id)).map((c) => c.id).slice(0, 2);
+      if (opps.length !== 2) return;
+      startGame([opps[0], partnerP.id, opps[1]], '2v2', partnerP.id);
+    } else {
+      const ids = CAST.filter((c) => selectedCast.has(c.id)).map((c) => c.id);
+      if (!ids.length) return;
+      startGame(ids, 'ffa');
+    }
+  });
+  document.querySelectorAll('.team-mode-btn').forEach((btn) => btn.addEventListener('click', () => setTeamMode(btn.dataset.tmode)));
+  $('btn-team-swap').addEventListener('click', () => startTeamAction('swap'));
+  $('btn-team-pick').addEventListener('click', () => startTeamAction('pick'));
+  $('btn-team-confirm').addEventListener('click', confirmTeamAction);
+  $('btn-team-cancel').addEventListener('click', cancelTeamAction);
+  $('btn-new').addEventListener('click', showStartScreen);
+  $('btn-help').addEventListener('click', showHelp);
+  $('btn-start-help').addEventListener('click', showHelp);
+  $('btn-help-close').addEventListener('click', hideHelp);
+  $('help-modal').addEventListener('click', (e) => { if (e.target === $('help-modal')) hideHelp(); });
+  $('btn-rematch').addEventListener('click', () => { ensureAudio(); if (musicEnabled) startJazz(); $('win-modal').classList.add('hidden'); startGame(lastCastUsed.length ? lastCastUsed : CAST.map((c) => c.id), lastTeamMode, lastTeamId); });
+  $('btn-change').addEventListener('click', showStartScreen);
+  $('deck').addEventListener('click', humanDraw);
+  $('btn-draw').addEventListener('click', humanDraw);
+  $('btn-pass').addEventListener('click', humanPass);
+  $('btn-sort').addEventListener('click', () => {
+    if (players[0]) { sortHand(players[0]); render(); }
+  });
+
+  // ======================================================================
+  // Slow jazzy lobby loop (procedural WebAudio — zero audio files)
+  // ======================================================================
+  const MUSIC_VOL = 0.42;
+  const JAZZ_BPM = 76;
+  const JAZZ_BEAT = 60 / JAZZ_BPM;
+  const JAZZ_SWING = 0.66; // swung off-beat 8th
+  // ii - V - I - vi in C major with cozy lounge voicings + walking bass lines
+  const JAZZ_PROG = [
+    { voicing: [50, 53, 57, 60, 64], walk: [38, 41, 45, 48] }, // Dm9  / D2 F2 A2 C3
+    { voicing: [43, 47, 53, 57, 64], walk: [43, 47, 50, 53] }, // G13  / G2 B2 D3 F3
+    { voicing: [48, 52, 55, 59, 62], walk: [36, 40, 43, 47] }, // Cmaj9 / C2 E2 G2 B2
+    { voicing: [45, 48, 52, 55, 59], walk: [45, 43, 40, 38] }, // Am9  / A2 G2 E2 D2
+  ];
+  const JAZZ_MELODY = {
+    4: [[1.66, 76], [2.5, 74], [3.66, 72]],
+    5: [[0.66, 78], [1.66, 74], [2.66, 71]],
+    6: [[1.0, 76], [2.0, 79], [3.0, 76], [3.66, 74]],
+    7: [[0.66, 72], [1.66, 76], [2.66, 74], [3.5, 71]],
+  };
+  let musicEnabled = true;
+  try { musicEnabled = localStorage.getItem('bouquet.music') !== '0'; } catch (e) {}
+  let musicBus = null;
+  let jazzTimer = null;
+  let jazzNextTime = 0;
+  let jazzBar = 0;
+  let jazzSources = [];
+  let jazzStopTimer = null;
+  function jazzFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+  function trackJazz(node) {
+    jazzSources.push(node);
+    node.onended = () => {
+      const i = jazzSources.indexOf(node);
+      if (i >= 0) jazzSources.splice(i, 1);
+    };
+  }
+  function jazzTone(ctx, freq, when, dur, type, vol, cutoff, attack, release) {
+    try {
+      const t0 = Math.max(when, ctx.currentTime + 0.005);
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      const f = ctx.createBiquadFilter();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      f.type = 'lowpass'; f.frequency.value = cutoff; f.Q.value = 0.3;
+      const a = attack || 0.02;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + a);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + (release || 0.25));
+      osc.connect(f); f.connect(g); g.connect(musicBus);
+      osc.start(t0); osc.stop(t0 + dur + (release || 0.25) + 0.05);
+      trackJazz(osc);
+    } catch (e) {}
+  }
+  function jazzNoise(ctx, when, dur, vol, type, freq, q, to) {
+    try {
+      const t0 = Math.max(when, ctx.currentTime + 0.005);
+      const src = ctx.createBufferSource();
+      src.buffer = getNoiseBuffer(ctx);
+      const f = ctx.createBiquadFilter();
+      f.type = type; f.Q.value = q || 0.7;
+      f.frequency.setValueAtTime(freq, t0);
+      if (to) f.frequency.exponentialRampToValueAtTime(Math.max(40, to), t0 + dur);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(f); f.connect(g); g.connect(musicBus);
+      src.start(t0); src.stop(t0 + dur + 0.05);
+      trackJazz(src);
+    } catch (e) {}
+  }
+  function scheduleJazzBar(ctx, startT, barIdx) {
+    const bar = barIdx % 8;
+    const chord = JAZZ_PROG[bar % 4];
+    const beat = JAZZ_BEAT;
+    const at = (b) => startT + b * beat;
+    // Rhodes-ish comping: soft chord on beat 1, syncopated answer on later beats
+    const voicing = chord.voicing;
+    for (let i = 0; i < voicing.length; i++) {
+      const f = jazzFreq(voicing[i]);
+      jazzTone(ctx, f, at(0) + i * 0.014, 1.35 * beat, 'triangle', 0.028, 1700, 0.03, 0.55);
+      jazzTone(ctx, f, at(0) + i * 0.014, 0.9 * beat, 'sine', 0.012, 900, 0.03, 0.4);
+    }
+    const ansBeat = (bar % 2 === 0) ? 1 + JAZZ_SWING : 2 + JAZZ_SWING;
+    for (let i = 1; i < voicing.length; i++) {
+      jazzTone(ctx, jazzFreq(voicing[i]), at(ansBeat) + i * 0.008, 0.42 * beat, 'triangle', 0.022, 1500, 0.02, 0.35);
+    }
+    // Walking upright bass (one round note per beat)
+    for (let b = 0; b < 4; b++) {
+      const f = jazzFreq(chord.walk[b]);
+      jazzTone(ctx, f, at(b), 0.72 * beat, 'triangle', b === 0 ? 0.15 : 0.125, 380, 0.012, 0.22);
+      jazzTone(ctx, f / 2, at(b), 0.72 * beat, 'sine', 0.055, 200, 0.015, 0.2);
+    }
+    // Swing ride cymbal pattern: ding, ding-da-ding, ding-da-ding
+    for (const b of [0, 1, 1 + JAZZ_SWING, 2, 3, 3 + JAZZ_SWING]) {
+      jazzNoise(ctx, at(b), 0.045, 0.032, 'highpass', 5600, 0.6);
+    }
+    // Brushed snare / hi-hat foot on 2 and 4
+    for (const b of [1, 3]) {
+      jazzNoise(ctx, at(b), 0.11, 0.032, 'bandpass', 1500, 0.7);
+      jazzNoise(ctx, at(b), 0.05, 0.02, 'bandpass', 3200, 0.9);
+    }
+    // Soft kick feathering on 1 (very quiet, just warmth)
+    try {
+      const t0 = at(0);
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(95, t0);
+      osc.frequency.exponentialRampToValueAtTime(48, t0 + 0.12);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.045, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+      osc.connect(g); g.connect(musicBus);
+      osc.start(t0); osc.stop(t0 + 0.2);
+      trackJazz(osc);
+    } catch (e) {}
+    // Sparse vibraphone-ish melody in the second half of the 8-bar loop
+    const mel = JAZZ_MELODY[bar];
+    if (mel) {
+      for (const [b, midi] of mel) {
+        const f = jazzFreq(midi);
+        jazzTone(ctx, f, at(b), 0.75 * beat, 'sine', 0.045, 2200, 0.018, 0.55);
+        jazzTone(ctx, f * 2, at(b), 0.45 * beat, 'sine', 0.014, 3000, 0.02, 0.4);
+      }
+    }
+    // Tiny vinyl dust ticks
+    if (Math.random() < 0.75) jazzNoise(ctx, at(0) + Math.random() * 2 * beat, 0.012, 0.012, 'highpass', 2600, 0.8);
+    if (Math.random() < 0.5) jazzNoise(ctx, at(2) + Math.random() * 2 * beat, 0.012, 0.010, 'highpass', 3000, 0.8);
+  }
+  function scheduleJazz() {
+    const ctx = audioCtx;
+    if (!ctx || !musicBus || !musicEnabled) return;
+    const horizon = ctx.currentTime + 1.0;
+    if (jazzNextTime < ctx.currentTime) jazzNextTime = ctx.currentTime + 0.12;
+    let guard = 0;
+    while (jazzNextTime < horizon && guard < 6) {
+      scheduleJazzBar(ctx, jazzNextTime, jazzBar);
+      jazzNextTime += 4 * JAZZ_BEAT;
+      jazzBar++;
+      guard++;
+    }
+  }
+  function startJazz() {
+    if (!musicEnabled) return;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    if (!musicBus || musicBus.context !== ctx) {
+      musicBus = ctx.createGain();
+      musicBus.gain.value = 0.0001;
+      musicBus.connect(ctx.destination);
+    }
+    if (jazzStopTimer) { clearTimeout(jazzStopTimer); jazzStopTimer = null; }
+    if (jazzTimer) { // already running; gently restore volume
+      try {
+        musicBus.gain.cancelScheduledValues(ctx.currentTime);
+        musicBus.gain.setTargetAtTime(MUSIC_VOL, ctx.currentTime, 0.25);
+      } catch (e) {}
+      return;
+    }
+    try {
+      musicBus.gain.cancelScheduledValues(ctx.currentTime);
+      musicBus.gain.setValueAtTime(0.0001, ctx.currentTime);
+      musicBus.gain.exponentialRampToValueAtTime(MUSIC_VOL, ctx.currentTime + 0.6);
+    } catch (e) {}
+    jazzNextTime = ctx.currentTime + 0.15;
+    jazzBar = 0;
+    scheduleJazz();
+    jazzTimer = setInterval(scheduleJazz, 220);
+  }
+  function stopJazz() {
+    if (jazzTimer) { clearInterval(jazzTimer); jazzTimer = null; }
+    if (musicBus && audioCtx) {
+      try {
+        musicBus.gain.cancelScheduledValues(audioCtx.currentTime);
+        musicBus.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.12);
+      } catch (e) {}
+    }
+    if (jazzStopTimer) clearTimeout(jazzStopTimer);
+    jazzStopTimer = setTimeout(() => {
+      jazzStopTimer = null;
+      if (jazzTimer) return;
+      for (const s of jazzSources.slice()) { try { s.stop(); } catch (e) {} }
+      jazzSources = [];
+    }, 650);
+  }
+  function updateMusicButton() {
+    const b = $('btn-music');
+    if (!b) return;
+    b.textContent = musicEnabled ? 'Music: On' : 'Music: Off';
+    b.setAttribute('aria-pressed', musicEnabled ? 'false' : 'true');
+  }
+
+  // Start screen shows first
+  loadRecords();
+  buildBgPicker();
+  applyBackground(selectedBackground);
+  setTableView(tableView);
+  renderRecords();
+  updateSoundButton();
+  // returning players: if 2 vs 2 was the last mode chosen, start from a valid 2v2 setup (partner + exactly 2 opponents)
+  if (teamMode === '2v2') { selectedCast.add(partnerId); normaliseTeamSetup(); }
+  document.body.classList.toggle('mode-2v2', teamMode === '2v2');
+  updateMusicButton();
+  updatePicker();
+  render();
+
+  // Small debug/integration surface (used by tests; future Lily integration can reuse)
+  function handSnap(hand) { return hand ? hand.map((c) => ({ id: c.id, suit: c.suit, type: c.type, rank: c.rank })) : []; }
+  window.Bouquet = {
+    getState() {
+      const partner = players[0] ? partnerOf(players[0]) : null;
+      return {
+        started, winner: winner ? winner.name : null, current: players[current] ? players[current].name : null,
+        teamMode, partnerId, partner: partner ? partner.name : null,
+        teamAction: teamAction ? { type: teamAction.type, myCardId: teamAction.myCardId, partnerCardId: teamAction.partnerCardId } : null,
+        dir, pendingDraw, pendingType, currentColor, deck: deck.length, discard: discard.length,
+        players: players.map((p) => ({ name: p.name, human: !!p.human, cards: p.hand.length, team: p.team == null ? null : p.team })),
+        hand: handSnap(players[0] ? players[0].hand : []),
+        partnerHand: handSnap(partner ? partner.hand : []),
+        top: topCard() || null, drawnThisTurn, pendingWild: !!pendingWild, animating, soundMuted,
+        musicEnabled, background: selectedBackground, teamModeSetup: teamMode, selectedCast: [...selectedCast],
+        tableView, tableViews: VIEW_ORDER.slice(),
+        records: JSON.parse(JSON.stringify(records.players)),
+      };
+    },
+    setTableView(mode) { setTableView(mode); return tableView; },
+    cycleTableView() { const next = VIEW_ORDER[(VIEW_ORDER.indexOf(tableView) + 1) % VIEW_ORDER.length]; setTableView(next); return tableView; },
+    startWith(ids, mode, partner) {
+      teamMode = mode === '2v2' ? '2v2' : 'ffa';
+      if (partner) partnerId = partner;
+      selectedCast = new Set(ids);
+      if (teamMode === '2v2') { if (!CAST.some((c) => c.id === partnerId)) partnerId = ids[0]; selectedCast.add(partnerId); normaliseTeamSetup(); }
+      document.body.classList.toggle('mode-2v2', teamMode === '2v2');
+      updatePicker(); startGame(ids, teamMode, partnerId);
+    },
+    endCurrentTurn() { /* test helper: force pass if human drew */ humanPass(); },
+    setMode(mode) { setTeamMode(mode); },
+    setPartner(id) { setPartner(id); },
+    startTeamSwap() { startTeamAction('swap'); },
+    startTeamPick() { startTeamAction('pick'); },
+    selectMyCard(id) { selectMyTeamCard(id); },
+    selectPartnerCard(id) { selectPartnerTeamCard(id); },
+    confirmTeam() { confirmTeamAction(); },
+    cancelTeam() { cancelTeamAction(); },
+  };
+})();
+</script>
+</body>
+</html>

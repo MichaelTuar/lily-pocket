@@ -1,0 +1,1076 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bingo Night - A Lily's Game Night</title>
+<style>
+  :root { --cream:#fff9ee; --gold:#f0c56a; --ink:#241c14; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--cream);
+    background: radial-gradient(900px 600px at 15% 0%, rgba(240,170,90,.18), transparent 60%), radial-gradient(700px 500px at 88% 12%, rgba(120,140,240,.14), transparent 60%), linear-gradient(180deg,#0a111c 0%,#101827 55%,#0a1018 100%);
+    min-height: 100vh; overflow-x: hidden;
+  }
+  #bg-layer { position: fixed; inset: 0; z-index: 0; background-color: #0b1018; background-position: center; background-size: cover; background-repeat: no-repeat; transition: background-image .35s ease; }
+  #bg-layer::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 44%, rgba(8,13,22,.26) 0%, rgba(5,9,15,.68) 68%, rgba(3,6,11,.88) 100%); }
+  body::before { content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: .2; background-image: repeating-linear-gradient(104deg, transparent 0 26px, rgba(190,215,255,.05) 26px 27px, transparent 27px 58px); background-size: 100% 220%; animation: rain 14s linear infinite; }
+  @keyframes rain { from { background-position: 0 0; } to { background-position: 0 220%; } }
+  @media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
+  button { font: inherit; color: inherit; } .hidden { display: none !important; }
+  #app { position: relative; z-index: 2; max-width: 1320px; margin: 0 auto; padding: 8px 14px 10px; display: flex; flex-direction: column; gap: 7px; min-height: 100vh; }
+  #topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-badge { width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe9c9, #e0638e); display: grid; place-items: center; color: #fff; box-shadow: 0 4px 14px rgba(224,99,142,.4); flex: 0 0 auto; }
+  .brand h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 25px; letter-spacing: .5px; color: #ffe9c9; line-height: 1.05; }
+  .brand p { margin: 1px 0 0; font-size: 11px; color: rgba(255,249,238,.62); letter-spacing: .3px; }
+  .top-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .ghost-btn { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); color: #f7efe2; padding: 6px 11px; border-radius: 9px; cursor: pointer; font-size: 12px; transition: background .15s, border-color .15s; }
+  .ghost-btn:hover:not(:disabled) { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.3); }
+  .ghost-btn:disabled { opacity: .4; cursor: default; }
+  .ghost-btn[aria-pressed="true"] { border-color: rgba(255,120,120,.55); color: #ffd4d4; }
+  .primary-btn { background: linear-gradient(135deg,#f6c453,#e99a3a); color: #2b1d0c; border: none; font-weight: 800; padding: 11px 22px; border-radius: 12px; cursor: pointer; font-size: 15px; box-shadow: 0 6px 18px rgba(240,170,70,.35); transition: transform .12s, filter .15s; }
+  .primary-btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+  .primary-btn:disabled { opacity: .45; cursor: default; transform: none; filter: grayscale(.35); }
+  #speech { align-self: center; max-width: 780px; display: flex; align-items: center; gap: 8px; background: rgba(12,18,28,.84); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 4px 14px 4px 7px; min-height: 36px; backdrop-filter: blur(4px); }
+  #speech.pop { animation: speechPop .25s ease-out; }
+  @keyframes speechPop { from { transform: scale(.96); opacity: .4; } to { transform: scale(1); opacity: 1; } }
+  #speech-avatar { width: 27px; height: 27px; border-radius: 50%; background: #1a2433; display: grid; place-items: center; flex: 0 0 auto; border: 1px solid rgba(255,255,255,.18); overflow: hidden; }
+  #speech-name { font-size: 11px; color: #f6c453; margin-right: 6px; font-weight: 700; }
+  #speech-text { font-size: 13px; color: #fff4e2; }
+
+  /* ---------- game layout ---------- */
+  #gamefield { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) 332px; gap: 12px; align-items: start; justify-content: center; width: 100%; max-width: 1322px; margin: 0 auto; }
+  #left-col { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
+  #card-shell { position: relative; padding: 10px; border-radius: 22px; background: linear-gradient(160deg,#6b4727,#3f2916 55%,#2b1b0e); box-shadow: 0 22px 46px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,230,190,.18); }
+  #bingo-card { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: min(430px, 100%); background: #0c1722; border-radius: 14px; padding: 7px; }
+  .bhead { height: 40px; border-radius: 9px; display: grid; place-items: center; font-family: Georgia, serif; font-weight: 900; font-size: 26px; color: #fff8ec; text-shadow: 0 2px 0 rgba(0,0,0,.35); letter-spacing: 1px; }
+  .bhead.c0 { background: linear-gradient(150deg,#7d9bf5,#3d5bc9); } .bhead.c1 { background: linear-gradient(150deg,#f385a6,#d44870); }
+  .bhead.c2 { background: linear-gradient(150deg,#4fc7b3,#178f7d); } .bhead.c3 { background: linear-gradient(150deg,#f6b25e,#e0862e); }
+  .bhead.c4 { background: linear-gradient(150deg,#b08cf0,#7d52cf); }
+  .bcell { position: relative; aspect-ratio: 1 / 1; border-radius: 11px; border: 2px solid rgba(255,255,255,.12); background: linear-gradient(170deg,#fffdf7,#efe5d2); color: #2b2418; font-family: Georgia, serif; font-weight: 800; font-size: clamp(20px, 3.1vw, 34px); display: grid; place-items: center; cursor: default; transition: transform .12s, box-shadow .15s, background .15s, border-color .15s; padding: 0; }
+  .bcell.free { background: linear-gradient(160deg,#ffe9a8,#f6c453); color: #5a3c08; font-size: 12px; letter-spacing: .5px; text-transform: uppercase; font-family: "Segoe UI", sans-serif; font-weight: 900; }
+  .bcell.called { border-color: #f6c453; box-shadow: 0 0 0 2px rgba(246,196,83,.35), 0 0 16px rgba(246,196,83,.3); }
+  .bcell.manual { cursor: pointer; background: linear-gradient(170deg,#fff3c9,#f3d98f); animation: cellPulse 1.1s ease-in-out infinite; }
+  @keyframes cellPulse { 50% { box-shadow: 0 0 0 4px rgba(246,196,83,.55), 0 0 22px rgba(255,210,100,.55); } }
+  .bcell.daubed { color: #fffaf0; border-color: rgba(255,255,255,.55); background: linear-gradient(160deg,#2f8f7c,#1f5c52); box-shadow: inset 0 2px 0 rgba(255,255,255,.22), 0 4px 10px rgba(0,0,0,.3); text-shadow: 0 2px 0 rgba(0,0,0,.3); }
+  .bcell.daubed.c0 { background: linear-gradient(160deg,#6f8ff0,#3b56bd); } .bcell.daubed.c1 { background: linear-gradient(160deg,#ec7c9e,#c8426a); }
+  .bcell.daubed.c2 { background: linear-gradient(160deg,#3fb8a4,#157f6f); } .bcell.daubed.c3 { background: linear-gradient(160deg,#f0a44a,#cf7922); }
+  .bcell.daubed.c4 { background: linear-gradient(160deg,#a27fe6,#7248c4); }
+  .bcell.daubed::before { content: ""; position: absolute; inset: 5px; border-radius: 8px; border: 2px dashed rgba(255,255,255,.5); pointer-events: none; }
+  .bcell.win { box-shadow: 0 0 0 3px #ffe08a, 0 0 22px rgba(255,224,138,.85); animation: winGlow 1s ease-in-out infinite; }
+  @keyframes winGlow { 50% { box-shadow: 0 0 0 5px #fff1bd, 0 0 30px rgba(255,224,138,1); } }
+  .bcell.shake { animation: cellShake .28s; }
+  @keyframes cellShake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+  #card-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 2px; width: min(446px, 100%); padding: 0 3px; font-size: 11px; color: rgba(255,249,238,.65); }
+  #you-progress { color: #ffe3a3; font-weight: 700; }
+  #daub-hint { font-size: 10.5px; color: rgba(255,249,238,.55); }
+
+  /* rivals strip */
+  #rivals-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; }
+  .rival-card { background: rgba(9,15,25,.82); border: 1px solid rgba(255,255,255,.13); border-radius: 14px; padding: 6px 7px 7px; width: 132px; box-shadow: 0 8px 18px rgba(0,0,0,.28); transition: border-color .15s, box-shadow .15s; }
+  .rival-card.close { border-color: rgba(246,196,83,.75); box-shadow: 0 0 0 2px rgba(246,196,83,.2), 0 0 16px rgba(246,196,83,.25); }
+  .rival-card.winner { border-color: #ffe08a; box-shadow: 0 0 0 2px rgba(255,224,138,.45), 0 0 22px rgba(255,224,138,.45); }
+  .rival-head { display: flex; align-items: center; gap: 5px; margin-bottom: 5px; }
+  .rival-head .avatar { width: 22px; height: 22px; border-radius: 50%; background: #182233; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.16); flex: 0 0 auto; }
+  .rival-name { font-weight: 800; font-size: 11.5px; color: #fff7ea; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rival-away { margin-left: auto; font-size: 9.5px; font-weight: 800; color: #9fe6b6; white-space: nowrap; }
+  .rival-card.close .rival-away { color: #ffe08a; }
+  .mini-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+  .mcell { aspect-ratio: 1 / 1; border-radius: 4px; background: rgba(255,255,255,.07); color: rgba(255,249,238,.62); font-size: 8px; font-weight: 700; display: grid; place-items: center; line-height: 1; }
+  .mcell.free { background: rgba(246,196,83,.22); color: #ffe08a; }
+  .mcell.marked { background: linear-gradient(160deg,#3b8f7c,#1f5f55); color: #fff8ea; box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); }
+  .mcell.goalcell { outline: 1px solid rgba(255,224,138,.35); }
+  .mcell.win { background: #ffd76a; color: #3a2708; }
+
+  /* caller panel */
+  #caller-panel { display: flex; flex-direction: column; gap: 8px; }
+  .panel-box { background: rgba(9,15,25,.84); border: 1px solid rgba(255,255,255,.13); border-radius: 16px; padding: 10px 11px; box-shadow: 0 8px 18px rgba(0,0,0,.28); }
+  .panel-label { font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase; color: rgba(255,249,238,.55); margin-bottom: 5px; }
+  .caller-top { display: flex; align-items: center; gap: 11px; }
+  #ball-big { width: 112px; height: 112px; border-radius: 50%; flex: 0 0 auto; background: radial-gradient(circle at 34% 28%, #ffffff, #d9d3c4 45%, #a59c88); color: #221a10; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 0 -8px 14px rgba(0,0,0,.28), 0 10px 22px rgba(0,0,0,.45); border: 5px solid #fffdf6; position: relative; }
+  #ball-big.pop { animation: ballPop .42s cubic-bezier(.2,.9,.3,1.25); }
+  @keyframes ballPop { 0% { transform: scale(.55) rotate(-14deg); opacity: .3; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+  #ball-letter { position: absolute; top: 11px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-family: Georgia, serif; font-weight: 900; font-size: 21px; color: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.3); }
+  #ball-num { font-family: Georgia, serif; font-weight: 900; font-size: 42px; line-height: 1; margin-top: 18px; }
+  #ball-big.empty #ball-num { font-size: 28px; color: rgba(34,26,16,.5); margin-top: 0; }
+  #ball-big.empty #ball-letter { display: none; }
+  .caller-info { flex: 1; min-width: 0; }
+  #pattern-name { font-family: Georgia, serif; font-size: 20px; font-weight: 800; color: #ffe9c9; line-height: 1.1; }
+  #pattern-desc { font-size: 11px; color: rgba(255,249,238,.68); line-height: 1.35; margin-top: 3px; }
+  #calls-count { font-size: 11px; color: #ffe3a3; font-weight: 700; margin-top: 6px; }
+  #call-status { font-size: 11px; color: rgba(255,249,238,.75); line-height: 1.35; margin-top: 3px; }
+  #history-box .panel-label { display: flex; justify-content: space-between; }
+  #call-history { display: flex; gap: 5px; flex-wrap: wrap; min-height: 34px; align-items: center; }
+  .bchip { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; font-family: Georgia, serif; font-weight: 800; font-size: 11px; color: #fff; border: 2px solid rgba(255,255,255,.75); box-shadow: 0 3px 6px rgba(0,0,0,.3); }
+  .bchip.latest { transform: scale(1.1); box-shadow: 0 0 0 2px #ffe08a, 0 4px 10px rgba(0,0,0,.4); }
+  .bchip.s0, #ball-letter.s0, #goal-mini .gcell.s0 { background: #4a67d8; } .bchip.s1, #ball-letter.s1 { background: #d84a74; } .bchip.s2, #ball-letter.s2 { background: #199784; }
+  .bchip.s3, #ball-letter.s3 { background: #de8a2f; } .bchip.s4, #ball-letter.s4 { background: #8359d6; }
+  .history-empty { font-size: 11px; color: rgba(255,249,238,.45); }
+  #pattern-box { display: flex; align-items: center; gap: 10px; }
+  #goal-mini { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; width: 66px; flex: 0 0 auto; }
+  #goal-mini .gcell { aspect-ratio: 1 / 1; border-radius: 3px; background: rgba(255,255,255,.1); }
+  #goal-mini .gcell.on { background: linear-gradient(160deg,#f6c453,#e99a3a); box-shadow: 0 0 6px rgba(246,196,83,.45); }
+  #pattern-help { font-size: 10.5px; color: rgba(255,249,238,.62); line-height: 1.35; }
+  #pattern-help b { color: #ffe0a8; }
+  .keyrow { display: inline-block; padding: 1px 5px; border-radius: 5px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); font-size: 10.5px; color: #fff6e9; margin: 0 1px; }
+
+  /* ---------- overlays ---------- */
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(4,8,14,.72); backdrop-filter: blur(5px); overflow-y: auto; }
+  #setup-screen { background: rgba(5,10,18,.34); backdrop-filter: blur(2px); }
+  .start-card, .mini-card { background: linear-gradient(165deg, rgba(21,30,46,.97), rgba(13,21,33,.98) 70%); border: 1px solid rgba(246,196,83,.28); border-radius: 22px; box-shadow: 0 26px 60px rgba(0,0,0,.55); margin: auto; }
+  .start-card { width: min(900px, 100%); padding: 20px 24px; max-height: 96vh; overflow-y: auto; }
+  .start-title { display: flex; align-items: center; gap: 12px; }
+  .start-title .flower-svg { color: #8fe0a2; flex: 0 0 auto; }
+  .start-title h2 { margin: 0; font-family: Georgia, serif; font-size: 33px; color: #ffe9c9; letter-spacing: .5px; }
+  .start-title p { margin: 2px 0 0; font-size: 12px; color: rgba(255,249,238,.62); }
+  .start-lede { font-size: 13px; line-height: 1.5; color: rgba(255,249,238,.86); margin: 10px 0 12px; }
+  .start-lede strong { color: #ffe0a8; }
+  .pick-label { font-size: 11px; letter-spacing: .8px; text-transform: uppercase; color: rgba(255,249,238,.6); margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; }
+  #pick-count, #bg-current, #pattern-current, #speed-current { color: #f6c453; text-transform: none; letter-spacing: 0; font-size: 11px; }
+  .cast-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 11px; }
+  .cast-btn { display: flex; align-items: center; gap: 8px; padding: 5px 9px; border-radius: 11px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); cursor: pointer; text-align: left; transition: all .15s; }
+  .cast-btn:hover { background: rgba(255,255,255,.09); }
+  .cast-btn.on { border-color: rgba(246,196,83,.65); background: rgba(246,196,83,.12); }
+  .cast-btn .avatar { width: 30px; height: 30px; border-radius: 50%; background: #1a2433; display: grid; place-items: center; border: 2px solid rgba(255,255,255,.15); flex: 0 0 auto; }
+  .cast-btn .cname { font-weight: 700; font-size: 12.5px; color: #fff6e9; }
+  .cast-btn .cdesc { font-size: 10px; color: rgba(255,249,238,.62); line-height: 1.25; }
+  .cast-btn .tick { margin-left: auto; width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.3); display: grid; place-items: center; font-size: 11px; color: #1d1408; flex: 0 0 auto; }
+  .cast-btn.on .tick { background: #f6c453; border-color: #f6c453; }
+  .cast-btn.on .tick::after { content: "✓"; font-weight: 900; }
+  .cast-streak { font-size: 10px; color: #ffd27a; font-weight: 700; margin-left: 4px; }
+  .pattern-picker { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
+  .pat-btn { padding: 8px 8px 9px; border-radius: 12px; border: 2px solid rgba(255,255,255,.13); background: rgba(255,255,255,.04); cursor: pointer; text-align: center; color: #fff7ea; transition: all .15s; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .pat-btn:hover { border-color: rgba(255,255,255,.34); background: rgba(255,255,255,.08); }
+  .pat-btn.active { border-color: #f6c453; box-shadow: 0 0 0 2px rgba(246,196,83,.25); background: rgba(246,196,83,.1); }
+  .pat-mini { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; width: 58px; }
+  .pat-mini i { aspect-ratio: 1 / 1; border-radius: 2.5px; background: rgba(255,255,255,.12); display: block; }
+  .pat-mini i.on { background: linear-gradient(160deg,#f6c453,#e99a3a); }
+  .pat-btn b { font-size: 11.5px; color: #fff6e9; display: block; line-height: 1.15; }
+  .pat-btn small { font-size: 9.5px; color: rgba(255,249,238,.58); line-height: 1.25; display: block; }
+  .speed-row { display: flex; align-items: center; gap: 8px; margin-bottom: 11px; flex-wrap: wrap; }
+  .speed-label { font-size: 11px; letter-spacing: .8px; text-transform: uppercase; color: rgba(255,249,238,.6); margin-right: 2px; }
+  .speed-btn { padding: 6px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); cursor: pointer; font-size: 12px; color: #fff7ea; transition: all .15s; }
+  .speed-btn:hover { background: rgba(255,255,255,.09); }
+  .speed-btn.active { border-color: rgba(246,196,83,.65); background: rgba(246,196,83,.14); box-shadow: 0 0 0 2px rgba(246,196,83,.16); font-weight: 700; }
+  .daub-toggle-row { display: flex; align-items: center; gap: 8px; margin-bottom: 11px; padding: 7px 10px; border-radius: 11px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); cursor: pointer; }
+  .daub-toggle-row input { width: 16px; height: 16px; accent-color: #f6c453; }
+  .daub-toggle-row b { font-size: 12px; color: #fff6e9; }
+  .daub-toggle-row small { display: block; font-size: 10.5px; color: rgba(255,249,238,.62); line-height: 1.3; }
+  .bg-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 11px; }
+  .bg-btn { position: relative; padding: 0; height: 58px; border-radius: 11px; border: 2px solid rgba(255,255,255,.14); background: #0e1622; cursor: pointer; overflow: hidden; color: #fff7ea; transition: transform .12s, border-color .15s; }
+  .bg-btn:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.35); }
+  .bg-btn.active { border-color: #f6c453; box-shadow: 0 0 0 2px rgba(246,196,83,.28); }
+  .bg-thumb { position: absolute; inset: 0; background-size: cover; background-position: center; filter: brightness(.78); }
+  .bg-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 6px 4px; font-size: 10px; font-weight: 700; text-align: left; background: linear-gradient(transparent,rgba(4,8,14,.9)); }
+  .bg-tick { position: absolute; top: 4px; right: 5px; width: 16px; height: 16px; border-radius: 50%; background: #f6c453; color: #2b1d0c; font-size: 10px; font-weight: 900; display: none; place-items: center; }
+  .bg-btn.active .bg-tick { display: grid; } .bg-btn.active .bg-tick::after { content: "✓"; }
+  .records-box { margin: 0 0 12px; padding: 7px 10px; border-radius: 11px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); }
+  .records-title { font-size: 10.5px; letter-spacing: .8px; text-transform: uppercase; color: rgba(255,249,238,.6); margin-bottom: 4px; display: flex; justify-content: space-between; gap: 8px; }
+  .records-sub { text-transform: none; letter-spacing: 0; font-size: 10px; color: rgba(255,249,238,.45); }
+  .records-list { display: flex; flex-wrap: wrap; gap: 5px; }
+  .record-row { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 4px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); font-size: 11px; color: #fff4e2; }
+  .record-row.hot { border-color: rgba(246,196,83,.6); background: rgba(246,196,83,.12); }
+  .record-avatar { width: 21px; height: 21px; border-radius: 50%; background: #182233; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.15); }
+  .record-name { font-weight: 700; } .record-stats { color: #ffe3a3; font-size: 10px; }
+  .records-empty { font-size: 11px; color: rgba(255,249,238,.55); }
+  .start-footer { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; position: sticky; bottom: -20px; margin-bottom: -20px; padding: 14px 0 16px; background: linear-gradient(180deg, rgba(15,23,36,0), rgba(14,22,34,.96) 34%); z-index: 2; }
+  @media (max-width: 760px) { .start-footer { bottom: -14px; margin-bottom: -14px; } }
+
+  .mini-card { width: min(470px, 100%); text-align: center; padding: 24px 26px; }
+  .mini-card h2 { margin: 0 0 6px; font-family: Georgia, serif; font-size: 28px; color: #ffe9c9; }
+  .mini-card p { font-size: 13.5px; color: rgba(255,249,238,.86); line-height: 1.45; margin: 0 0 14px; }
+  #win-host { font-size: 12px !important; color: rgba(255,249,238,.65) !important; margin-top: -6px !important; }
+  .win-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .help-card { width: min(680px, 100%); text-align: left; max-height: 86vh; overflow-y: auto; }
+  .help-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .help-head h3 { margin: 0; font-family: Georgia, serif; font-size: 21px; color: #ffe9c9; }
+  .help-card ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: rgba(255,249,238,.86); -webkit-user-select: text; user-select: text; }
+  .help-card li { margin-bottom: 5px; } .help-card strong { color: #ffe0a8; }
+
+  @media (max-width: 1020px) {
+    #gamefield { grid-template-columns: 1fr; }
+    #caller-panel { order: -1; }
+    #bingo-card { width: min(430px, 86vw); }
+    #card-bottom { width: min(446px, 88vw); }
+  }
+  @media (max-width: 760px) {
+    #app { padding: 6px 8px 8px; }
+    .brand p { display: none; } .brand h1 { font-size: 21px; }
+    .cast-picker { grid-template-columns: 1fr 1fr; }
+    .pattern-picker { grid-template-columns: repeat(2, 1fr); }
+    .bg-picker { grid-template-columns: repeat(2, 1fr); }
+    .start-card { padding: 14px; }
+    .start-title h2 { font-size: 27px; }
+    .rival-card { width: 116px; }
+  }
+</style>
+<style id="lily-phone-fit">#btn-table-view{display:none!important;}body{overflow-x:hidden!important;overscroll-behavior-x:none!important;}#start-screen,.overlay{align-items:flex-start!important;overflow-y:auto!important;}.start-card,#start-screen .start-card,.garage-card,.help-card{max-height:none!important;overflow:visible!important;}body::before{animation:none!important;}*{-webkit-tap-highlight-color:transparent;}</style>
+<script id="lily-phone-force2d">try{["bouquet.tableview","petal.tableview"].forEach(function(k){try{if(localStorage.getItem(k)!==null&&localStorage.getItem(k)!=="2d")localStorage.setItem(k,"2d");}catch(e){}});}catch(e){}</script>
+<script id="lily-phone-lockx">(function(){function fix(){if(window.scrollX)window.scrollTo(0,window.scrollY);}window.addEventListener("scroll",fix,{passive:true});setInterval(fix,500);})();</script>
+</head>
+<body>
+<div id="bg-layer" aria-hidden="true"></div>
+<div id="app">
+  <header id="topbar">
+    <div class="brand">
+      <span class="brand-badge" id="brand-badge" aria-hidden="true"></span>
+      <div>
+        <h1>Bingo Night</h1>
+        <p>A Lily's Game Night · The Assistant calls the numbers · everybody gets a card</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btn-bg" class="ghost-btn" type="button" title="Cycle the room view">View</button>
+      <button id="btn-music" class="ghost-btn" type="button" aria-pressed="false" title="Toggle slow jazz music">Music: On</button>
+      <button id="btn-sound" class="ghost-btn" type="button" aria-pressed="false" title="Toggle game sounds">Sound: On</button>
+      <button id="btn-voice" class="ghost-btn" type="button" aria-pressed="false" title="Toggle character voices">Voice: On</button>
+      <button id="btn-help" class="ghost-btn" type="button">How to play</button>
+      <button id="btn-new" class="ghost-btn" type="button">New game</button>
+    </div>
+  </header>
+
+  <div id="speech" class="hidden" aria-live="polite">
+    <span id="speech-avatar" aria-hidden="true"></span>
+    <div><strong id="speech-name"></strong><span id="speech-text"></span></div>
+  </div>
+
+  <main id="gamefield" class="hidden">
+    <section id="left-col" aria-label="Bingo cards">
+      <div id="card-shell">
+        <div id="bingo-card" aria-label="Your bingo card"></div>
+      </div>
+      <div id="card-bottom"><span id="you-progress">Pick a pattern and start!</span><span id="daub-hint"></span></div>
+      <div id="rivals-strip" aria-label="Rival cards"></div>
+    </section>
+    <aside id="caller-panel">
+      <div class="panel-box">
+        <div class="panel-label">Now calling</div>
+        <div class="caller-top">
+          <div id="ball-big" class="empty"><span id="ball-letter" class="s0">B</span><span id="ball-num">?</span></div>
+          <div class="caller-info">
+            <div class="panel-label" style="margin-bottom:2px">Pattern</div>
+            <div id="pattern-name">Any Line</div>
+            <div id="pattern-desc"></div>
+            <div id="calls-count">0 / 75 called</div>
+            <div id="call-status">Get ready…</div>
+          </div>
+        </div>
+      </div>
+      <div class="panel-box" id="history-box">
+        <div class="panel-label"><span>Recent calls</span><span id="history-count"></span></div>
+        <div id="call-history"></div>
+      </div>
+      <div class="panel-box" id="pattern-box">
+        <div id="goal-mini" aria-hidden="true"></div>
+        <div id="pattern-help"></div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- setup screen -->
+<div id="setup-screen" class="overlay" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+  <div class="start-card">
+    <div class="start-title">
+      <span id="setup-flower" aria-hidden="true"></span>
+      <div>
+        <h2 id="setup-title">Bingo Night</h2>
+        <p>A Lily's Game Night · The Assistant is tonight's caller — and yes, it is keeping count.</p>
+      </div>
+    </div>
+    <p class="start-lede">
+      Everyone gets a <strong>5×5 bingo card</strong> with a free star in the middle. The Assistant calls numbers from <strong>B-I-N-G-O</strong> (1–75); match a called number on your card to <strong>daub</strong> it. Be the first to complete the round's <strong>pattern</strong> and shout <strong>BINGO!</strong> Rivals daub automatically — with a little thinking delay — so stay sharp!
+    </p>
+    <div class="pick-label"><span>Who's playing tonight · everyone's welcome</span><span id="pick-count"></span></div>
+    <div id="cast-picker" class="cast-picker"></div>
+    <div class="pick-label"><span>Choose the winning pattern</span><span id="pattern-current"></span></div>
+    <div id="pattern-picker" class="pattern-picker" role="group" aria-label="Choose winning pattern"></div>
+    <div class="speed-row">
+      <span class="speed-label">Calling speed</span>
+      <button type="button" class="speed-btn active" data-speed="slow">Slow · 10 s</button>
+      <button type="button" class="speed-btn" data-speed="normal">Normal · 5 s</button>
+      <span id="speed-current" style="margin-left:auto"></span>
+    </div>
+    <label class="daub-toggle-row" for="autodaub-toggle">
+      <input type="checkbox" id="autodaub-toggle" checked />
+      <span><b>Auto-daub my numbers</b><small>On: your called numbers mark themselves. Off: you click or tap each called number on your card to daub it — don't make The Assistant wait!</small></span>
+    </label>
+    <div class="pick-label"><span>Choose a view</span><span id="bg-current"></span></div>
+    <div id="bg-picker" class="bg-picker" role="group" aria-label="Choose a background"></div>
+    <div class="records-box">
+      <div class="records-title"><span>Game Night Records</span><span class="records-sub">win streaks &amp; total wins · shared with Bouquet, Petal Drop, Vines &amp; Ladders &amp; Petal Fleet</span></div>
+      <div id="records-list" class="records-list"></div>
+    </div>
+    <div class="start-footer">
+      <button id="btn-start" class="primary-btn" type="button">Start calling →</button>
+      <button id="btn-setup-help" class="ghost-btn" type="button">Rules &amp; controls</button>
+    </div>
+  </div>
+</div>
+
+<!-- win modal -->
+<div id="win-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="win-title">
+  <div class="mini-card">
+    <div id="win-icon" style="display:grid;place-items:center;margin-bottom:6px" aria-hidden="true"></div>
+    <h2 id="win-title">BINGO!</h2>
+    <p id="win-line"></p>
+    <p id="win-host"></p>
+    <div class="win-btns">
+      <button id="btn-again" class="primary-btn" type="button">Play again</button>
+      <button id="btn-change" class="ghost-btn" type="button">Change table</button>
+    </div>
+  </div>
+</div>
+
+<!-- help modal -->
+<div id="help-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+  <div class="mini-card help-card">
+    <div class="help-head">
+      <h3 id="help-title">How to play Bingo Night</h3>
+      <button id="btn-help-close" class="ghost-btn" type="button">Close</button>
+    </div>
+    <ul>
+      <li><strong>Goal:</strong> be the first to complete the chosen pattern on your card — a line (row, column or diagonal), Four Corners, X, Plus, or a full-card Blackout.</li>
+      <li><strong>Cards:</strong> each card has 5 columns — <strong>B</strong> (1–15), <strong>I</strong> (16–30), <strong>N</strong> (31–45), <strong>G</strong> (46–60), <strong>O</strong> (61–75) — with a free star in the centre. Every round deals fresh cards to you and all rivals.</li>
+      <li><strong>Calling:</strong> The Assistant calls one ball at a time at the speed you picked — <strong>Slow: 10 seconds</strong> per call or <strong>Normal: 5 seconds</strong> per call — so there is always time to read the ball and daub it. The big ball and Recent calls always show the latest numbers.</li>
+      <li><strong>Daubing:</strong> with <strong>Auto-daub</strong> on, your matching numbers mark themselves the moment they're called. With it off, called numbers on your card glow gold — click or tap each one to daub it. If a rival finishes first while you're slow, they win!</li>
+      <li><strong>Rivals:</strong> Lily, Noah, Violet, Iris, Ren and Oren each daub automatically with their own little reaction delay and shout when they're one number away. Their mini cards are visible so you can see how close everyone is. <strong>Everyone plays by default</strong> — no cap and nobody sits out; you can still toggle someone off on the setup screen if you want a smaller table.</li>
+      <li><strong>Wins:</strong> the first BINGO wins the round and goes on the shared Game Night Records (including AI friends). Use <strong>Play again</strong> for a fresh card with the same table and pattern.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  function makeRng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  const pickOf = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+  // ======================================================================
+  // Cast, patterns, host
+  // ======================================================================
+  const CAST = [
+    { id: 'lily', name: 'Lily', flower: 'lily', color: '#e3587e', delay: 950, desc: 'The heart · daubs sweetly, cheers for everyone',
+      lines: { win: ['Bingo! Oh, good game, everyone!', 'I got bingo? Yay! Tea’s on me.'], close: ['One away! Fingers crossed…'] } },
+    { id: 'noah', name: 'Noah', flower: 'clover', color: '#48a067', delay: 560, desc: 'The quiet builder · steady, marks every number', lines: { win: ['…Bingo. Good game.', '…Bingo. I was counting.'], close: ['…One away.'] } },
+    { id: 'violet', name: 'Violet', flower: 'violet', color: '#8b5cd6', delay: 840, desc: 'The dramatic star · big reactions to every call', lines: { win: ['BINGO, darlings! Bow later.', 'Victory! Naturally, it’s BINGO!'], close: ['One away! The suspense is FABULOUS!'] } },
+    { id: 'iris', name: 'Iris', flower: 'iris', color: '#5b7fe0', delay: 440, desc: 'The sweet card shark · quickest daub in the room', lines: { win: ['Oh, did I get bingo? How lovely.', 'Bingo! I got lucky. Again.'], close: ['One away~ sorry in advance~'] } },
+    { id: 'ren', name: 'Ren', flower: 'lotus', color: '#1fa08d', delay: 1050, desc: 'The zen one · slow breaths, slow daubs', lines: { win: ['Bingo. No rush.', 'The cards align. Bingo.'], close: ['One away. Breathe.'] } },
+    { id: 'oren', name: 'Oren', flower: 'marigold', color: '#e6902e', delay: 640, desc: 'The chaotic sunshine · LOUD bingo energy', lines: { win: ['BINGO!! SNACKS FOR EVERYONE!', 'BINGO! LET’S GOOOO!'], close: ['ONE AWAY!! I’M SHAKING!!'] } },
+  ];
+  const YOU_PROFILE = { id: 'you', name: 'You', flower: 'star', color: '#f2c14e' };
+  const HOST = { id: 'host', name: 'The Assistant', color: '#ffb347', robot: true };
+  const LETTERS = ['B', 'I', 'N', 'G', 'O'];
+  // Calling pace per ball (ms). Bingo is for fun: Slow gives 10 s to read and daub each ball, Normal 5 s. No fast mode.
+const SPEEDS = { slow: 10000, normal: 5000 };
+  const PATTERNS = [
+    { id: 'line', name: 'Any Line', desc: 'A full row, column or diagonal', icon: 0, hint: [[0,0],[1,1],[2,2],[3,3],[4,4]] },
+    { id: 'corners', name: 'Four Corners', desc: 'The four corner squares', icon: 1, hint: [[0,0],[0,4],[4,0],[4,4]] },
+    { id: 'x', name: 'X', desc: 'Both diagonals at once', icon: 2, hint: [[0,0],[0,4],[1,1],[1,3],[2,2],[3,1],[3,3],[4,0],[4,4]] },
+    { id: 'plus', name: 'Plus', desc: 'The middle row and middle column', icon: 3, hint: [[2,0],[2,1],[2,2],[2,3],[2,4],[0,2],[1,2],[3,2],[4,2]] },
+    { id: 'blackout', name: 'Blackout', desc: 'Fill the whole card', icon: 4, hint: null },
+  ];
+  const HOST_LINES = {
+    start: [
+      'Welcome to Bingo Night! I am The Assistant, your caller. My randomness is legally distinct from luck.',
+      'Bingo Night begins! I have pre-calculated 74 ways this could go wrong — and 1 where you win.',
+      'Calling all humans: I have 75 balls, one voice, and 99.87% confidence. Let’s play Bingo!',
+    ],
+    quips: [
+      'Statistically, someone should have shouted by now.',
+      'I am contractually obligated to say: good luck, humans.',
+      'Fun fact: every ball is exactly as likely as the one before it. You’re welcome.',
+      'I would play too, but I’d win. Again.',
+      'My math brain says there is a 99.87% chance Oren yells “BINGO!” first. For any reason.',
+      '76% of my processing power is currently dedicated to not shouting “BINGO” myself.',
+      'I am scanning 25 squares across every card. It’s like Petal Drop, but calmer.',
+      'Reminder: the free star in the middle is free. You’re welcome. That one’s on the house.',
+    ],
+    close: ['{name} is one number away! Excitement levels rising by 14.2%.', 'Careful — {name} needs just one more number!', '{name} is one away. No pressure, {name}.'],
+    confirm: ['BINGO confirmed! I had a 99.87% feeling about you.', 'Verified. Validated. Checked twice. Bingo!', 'A human won! I am 100% not jealous. Bingo confirmed.'],
+    rivalWin: ['BINGO confirmed for {name}. I have already recalculated the odds.', '{name} got there first. Statistically, someone had to.', 'BINGO for {name}! A flawless daubing performance, I must admit.'],
+    noWinner: ['All 75 numbers called and nobody completed the pattern? I am as confused as my probability tables.'],
+  };
+  const PATTERN_BY_ID = (id) => PATTERNS.find((p) => p.id === id) || PATTERNS[0];
+
+  // tiny inline SVG icons
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  function svg(tag, attrs) { const el = document.createElementNS(SVG_NS, tag); if (attrs) for (const k of Object.keys(attrs)) el.setAttribute(k, attrs[k]); return el; }
+  function makeFlower(kind, size, clr) {
+    const s = svg('svg', { viewBox: '0 0 100 100', width: size, height: size, class: 'flower-svg', 'aria-hidden': 'true', focusable: 'false' });
+    if (clr) s.style.color = clr;
+    const g = svg('g', {}); s.appendChild(g);
+    const add = (tag, attrs) => { const el = svg(tag, attrs); g.appendChild(el); return el; };
+    const petal = (d, rot, op) => add('path', { d, fill: 'currentColor', opacity: op == null ? 1 : op, transform: 'rotate(' + rot + ' 50 50)' });
+    if (kind === 'lily') { for (let i = 0; i < 6; i++) petal('M50 50 C41 40 40 25 50 11 C60 25 59 40 50 50 Z', i * 60, i % 2 ? .82 : 1); add('circle', { cx: 50, cy: 50, r: 6, fill: '#f6c84c' }); }
+    else if (kind === 'iris') { for (const d of [0, 120, 240]) petal('M50 50 C33 55 22 70 28 87 C43 83 52 68 50 50 Z', d, .9); for (const d of [-26, 0, 26]) petal('M50 52 C40 36 42 15 50 9 C58 15 60 36 50 52 Z', d, 1); add('circle', { cx: 50, cy: 50, r: 4.5, fill: '#f6c84c' }); }
+    else if (kind === 'violet') { for (let i = 0; i < 5; i++) add('ellipse', { cx: 50, cy: 25, rx: 14.5, ry: 19, fill: 'currentColor', opacity: i % 2 ? .88 : 1, transform: 'rotate(' + i * 72 + ' 50 50)' }); add('circle', { cx: 50, cy: 50, r: 8, fill: '#f6c84c' }); }
+    else if (kind === 'lotus') { for (let i = 0; i < 5; i++) petal('M50 52 C35 44 32 24 50 9 C68 24 65 44 50 52 Z', i * 72, .82); add('circle', { cx: 50, cy: 50, r: 5, fill: '#f6c84c' }); }
+    else if (kind === 'marigold') { for (let ring = 0; ring < 2; ring++) for (let i = 0; i < 10; i++) g.appendChild(svg('ellipse', { cx: 50, cy: 50 - (ring ? 22 : 28), rx: ring ? 5 : 6.5, ry: ring ? 11 : 16, fill: 'currentColor', opacity: ring ? .95 : .8, transform: 'rotate(' + (i * 36 + (ring ? 18 : 0)) + ' 50 50)' })); add('circle', { cx: 50, cy: 50, r: 9, fill: '#f6c84c' }); }
+    else if (kind === 'clover') { for (let i = 0; i < 4; i++) add('ellipse', { cx: 50, cy: 32, rx: 13, ry: 19, fill: 'currentColor', opacity: .95, transform: 'rotate(' + i * 90 + ' 50 50)' }); add('circle', { cx: 50, cy: 50, r: 4.5, fill: '#f6c84c' }); }
+    else if (kind === 'star') { add('path', { d: 'M50 8 L60 36 L90 38 L66 56 L74 86 L50 69 L26 86 L34 56 L10 38 L40 36 Z', fill: 'currentColor' }); add('circle', { cx: 50, cy: 52, r: 6, fill: '#fff3c4' }); }
+    else if (kind === 'bouquet') { add('path', { d: 'M50 54 L50 92 M42 60 L36 90 M58 60 L64 90', fill: 'none', stroke: '#3f7a4a', 'stroke-width': 3.5, 'stroke-linecap': 'round' }); const blooms = [['#ef6f9a', 33, 38], ['#6f8ff0', 67, 38], ['#f3a53c', 50, 24], ['#38b39d', 38, 58], ['#a376e8', 62, 58]]; for (const [col, cx, cy] of blooms) { for (let i = 0; i < 5; i++) { const a = i * 72 * Math.PI / 180; g.appendChild(svg('circle', { cx: (cx + Math.cos(a) * 6.5).toFixed(1), cy: (cy + Math.sin(a) * 6.5).toFixed(1), r: 5.5, fill: col })); } add('circle', { cx, cy, r: 3.6, fill: '#ffe08a' }); } }
+    return s;
+  }
+  function makeAssistantIcon(size) {
+    const s = svg('svg', { viewBox: '0 0 100 100', width: size, height: size, 'aria-hidden': 'true', focusable: 'false' });
+    s.appendChild(svg('line', { x1: 50, y1: 22, x2: 50, y2: 10, stroke: '#ffb347', 'stroke-width': 5, 'stroke-linecap': 'round' }));
+    s.appendChild(svg('circle', { cx: 50, cy: 9, r: 6, fill: '#ffd76a' }));
+    s.appendChild(svg('rect', { x: 16, y: 24, width: 68, height: 54, rx: 16, fill: '#f6efe2' }));
+    s.appendChild(svg('rect', { x: 23, y: 33, width: 54, height: 32, rx: 10, fill: '#141c28' }));
+    s.appendChild(svg('circle', { cx: 39, cy: 47, r: 6.5, fill: '#7fd6f0' }));
+    s.appendChild(svg('circle', { cx: 61, cy: 47, r: 6.5, fill: '#7fd6f0' }));
+    s.appendChild(svg('path', { d: 'M40 57 Q50 64 60 57', fill: 'none', stroke: '#7fd6f0', 'stroke-width': 4, 'stroke-linecap': 'round' }));
+    s.appendChild(svg('rect', { x: 24, y: 78, width: 52, height: 12, rx: 6, fill: '#e25c5c' }));
+    s.appendChild(svg('rect', { x: 42, y: 80, width: 16, height: 8, rx: 3, fill: '#ffe08a' }));
+    return s;
+  }
+  function ballInfo(n) { const idx = n - 1; const col = Math.floor(idx / 15); return { n, col, letter: LETTERS[col], num: n }; }
+  function fmtBall(n) { const b = ballInfo(n); return b.letter + '-' + b.num; }
+/*__VOICE_ENGINE_START__*/
+  const Voice = (function () {
+    const GAME = 'bingo';
+    const MAP = {"assistant":{"Welcome to Bingo Night! I am The Assistant, your caller. My randomness is legally distinct from luck.":["bingo__start__0__ae500a97e1",6960],"Bingo Night begins! I have pre-calculated 74 ways this could go wrong, and 1 where you win.":["bingo__start__1__321aec2804",6600],"Calling all humans: I have 75 balls, one voice, and 99.87% confidence. Let’s play Bingo!":["bingo__start__2__23ee7c625a",8480],"Statistically, someone should have shouted by now.":["bingo__quips__0__50bfcf6b28",2800],"I am contractually obligated to say: good luck, humans.":["bingo__quips__1__bf06928ea6",3560],"Fun fact: every ball is exactly as likely as the one before it. You’re welcome.":["bingo__quips__2__4034f5417e",5560],"I would play too, but I’d win. Again.":["bingo__quips__3__e4b555ade2",3080],"My math brain says there is a 99.87% chance Oren yells “BINGO!” first. For any reason.":["bingo__quips__4__c812683788",8600],"76% of my processing power is currently dedicated to not shouting “BINGO” myself.":["bingo__quips__5__972170974d",6040],"I am scanning 25 squares across every card. It’s like Petal Drop, but calmer.":["bingo__quips__6__cbb138ef39",5280],"Reminder: the free star in the middle is free. You’re welcome. That one’s on the house.":["bingo__quips__7__0c64267547",4960],"Lily is one number away! Excitement levels rising by 14.2%.":["bingo__close__0__190d9d6442",6320],"Noah is one number away! Excitement levels rising by 14.2%.":["bingo__close__0__d062806275",5640],"Violet is one number away! Excitement levels rising by 14.2%.":["bingo__close__0__ed69ad65e2",6080],"Iris is one number away! Excitement levels rising by 14.2%.":["bingo__close__0__a23bfdd89d",5920],"Ren is one number away! Excitement levels rising by 14.2%.":["bingo__close__0__e15ca38943",5640],"Oren is one number away! Excitement levels rising by 14.2%.":["bingo__close__0__6d4a111840",5160],"Careful, Lily needs just one more number!":["bingo__close__1__4df046922b",3040],"Careful, Noah needs just one more number!":["bingo__close__1__58da2c88d4",3360],"Careful, Violet needs just one more number!":["bingo__close__1__151e29dfe9",3600],"Careful, Iris needs just one more number!":["bingo__close__1__9d18b21258",3240],"Careful, Ren needs just one more number!":["bingo__close__1__70f8675272",2640],"Careful, Oren needs just one more number!":["bingo__close__1__6b01458c50",2920],"Lily is one away. No pressure, Lily.":["bingo__close__2__92b89ba6d1",3040],"Noah is one away. No pressure, Noah.":["bingo__close__2__2bdaed2578",2960],"Violet is one away. No pressure, Violet.":["bingo__close__2__bce3f028c5",3240],"Iris is one away. No pressure, Iris.":["bingo__close__2__016de2ece5",2680],"Ren is one away. No pressure, Ren.":["bingo__close__2__35fe5d7367",2600],"Oren is one away. No pressure, Oren.":["bingo__close__2__374ac5d7c0",3240],"BINGO confirmed! I had a 99.87% feeling about you.":["bingo__confirm__0__e4b3c49af4",4840],"Verified. Validated. Checked twice. Bingo!":["bingo__confirm__1__834af19a35",3960],"A human won! I am 100% not jealous. Bingo confirmed.":["bingo__confirm__2__8da5682277",4520],"BINGO confirmed for Lily. I have already recalculated the odds.":["bingo__rivalWin__0__f548864540",4640],"BINGO confirmed for Noah. I have already recalculated the odds.":["bingo__rivalWin__0__ffeed1d2f0",4680],"BINGO confirmed for Violet. I have already recalculated the odds.":["bingo__rivalWin__0__32239b3583",4480],"BINGO confirmed for Iris. I have already recalculated the odds.":["bingo__rivalWin__0__66ff19a26f",4600],"BINGO confirmed for Ren. I have already recalculated the odds.":["bingo__rivalWin__0__ba28f86825",4920],"BINGO confirmed for Oren. I have already recalculated the odds.":["bingo__rivalWin__0__bdea67f06c",4680],"Lily got there first. Statistically, someone had to.":["bingo__rivalWin__1__d590c97047",3720],"Noah got there first. Statistically, someone had to.":["bingo__rivalWin__1__383363ed2d",3640],"Violet got there first. Statistically, someone had to.":["bingo__rivalWin__1__6825a1da69",3480],"Iris got there first. Statistically, someone had to.":["bingo__rivalWin__1__9968b2a1ba",3920],"Ren got there first. Statistically, someone had to.":["bingo__rivalWin__1__ae09f4a99b",3480],"Oren got there first. Statistically, someone had to.":["bingo__rivalWin__1__26d9ca6e98",3640],"BINGO for Lily! A flawless daubing performance, I must admit.":["bingo__rivalWin__2__bd23b653fa",4680],"BINGO for Noah! A flawless daubing performance, I must admit.":["bingo__rivalWin__2__68ea461ea7",4960],"BINGO for Violet! A flawless daubing performance, I must admit.":["bingo__rivalWin__2__19c3ed0424",4960],"BINGO for Iris! A flawless daubing performance, I must admit.":["bingo__rivalWin__2__7e5287ea49",4200],"BINGO for Ren! A flawless daubing performance, I must admit.":["bingo__rivalWin__2__8f572d7529",4560],"BINGO for Oren! A flawless daubing performance, I must admit.":["bingo__rivalWin__2__645d6982b3",4920],"All 75 numbers called and nobody completed the pattern? I am as confused as my probability tables.":["bingo__noWinner__0__e8c4390c1a",7640]},"iris":{"Oh, did I get bingo? How lovely.":["bingo__win__0__e589eccb1f",2600],"Bingo! I got lucky. Again.":["bingo__win__1__a8fe8eb6d7",2560],"One away sorry in advance":["bingo__close__0__ed3dbf3de4",1720]},"lily":{"Bingo! Oh, good game, everyone!":["bingo__win__0__d459b8bf21",2480],"I got bingo? Yay! Tea’s on me.":["bingo__win__1__473c546378",3360],"One away! Fingers crossed…":["bingo__close__0__84470edcf8",1960]},"noah":{"…Bingo. Good game.":["bingo__win__0__0fb4559ae4",2080],"…Bingo. I was counting.":["bingo__win__1__84af153221",2160],"…One away.":["bingo__close__0__4a634dd505",1440]},"oren":{"BINGO!! SNACKS FOR EVERYONE!":["bingo__win__0__e188b2121c",2880],"BINGO! LET’S GOOOO!":["bingo__win__1__5f7ec7157f",2080],"ONE AWAY!! I’M SHAKING!!":["bingo__close__0__bcfce55837",2960],"Seventy-five little balls!":["bingo__poem__0__530e5ebe54",2160],"Seventy-five little dreams!":["bingo__poem__1__d6f84b2f3a",2920],"I'm one away from SNACKS —":["bingo__poem__2__9569da3f36",2640],"WAIT. WAS THAT MY NUMBER?!":["bingo__poem__3__7627baa4d8",2240]},"ren":{"Bingo. No rush.":["bingo__win__0__dd8e025590",1680],"The cards align. Bingo.":["bingo__win__1__e6753c1ef6",2200],"One away. Breathe.":["bingo__close__0__65bd3e835a",1800]},"violet":{"BINGO, darlings! Bow later.":["bingo__win__0__37622f7269",3080],"Victory! Naturally, it’s BINGO!":["bingo__win__1__47369e3448",2760],"One away! The suspense is FABULOUS!":["bingo__close__0__df8576979d",2720]}};
+    const clean = (s) => String(s == null ? '' : s)
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
+      .replace(/~/g, '')
+      .replace(/\s+—\s+/g, ', ')
+      .replace(/\s+-\s+/g, ', ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    let enabled = true; try { enabled = localStorage.getItem('lily.voice') !== '0'; } catch (e) {}
+    const queue = []; let active = null; let gen = 0;
+    function spk(id) { const c = String(id == null ? '' : id).toLowerCase(); return c === 'host' ? 'assistant' : c; }
+    function lookup(id, text) {
+      const m = MAP[spk(id)]; if (!m) return null;
+      return m[clean(text)] || null;
+    }
+    function estMs(text) { return Math.max(1300, Math.min(5200, 700 + clean(text).length * 45)); }
+    function updateBtn() {
+      const b = document.getElementById('btn-voice'); if (!b) return;
+      b.textContent = enabled ? 'Voice: On' : 'Voice: Off';
+      b.setAttribute('aria-pressed', enabled ? 'false' : 'true');
+      b.title = 'Toggle character voices (saved for every game)';
+    }
+    function initBtn() {
+      const b = document.getElementById('btn-voice'); if (!b || b.dataset.wired) return; b.dataset.wired = '1';
+      updateBtn();
+      b.addEventListener('click', () => {
+        enabled = !enabled; try { localStorage.setItem('lily.voice', enabled ? '1' : '0'); } catch (e) {}
+        updateBtn();
+        if (!enabled && active) {
+          const a = active; a.finished = true; clearTimeout(a.timer);
+          try { if (a.audio) a.audio.pause(); } catch (e) {}
+          active = null; const g = gen;
+          setTimeout(() => { if (g === gen) pump(); }, 60);
+        }
+      });
+    }
+    function pump() {
+      if (active || !queue.length) return;
+      const it = queue.shift(); const myGen = gen; active = it;
+      try { it.show(); } catch (e) { console.error('voice show error', e); }
+      const hit = enabled ? lookup(it.id, it.text) : null;
+      const est = it.hold || estMs(it.text);
+      const dur = hit ? Math.max(400, hit[1] || est) : est;
+      it.endsAt = Date.now() + dur;
+      let done = false;
+      const finish = (delay) => {
+        if (done || myGen !== gen || it.finished) return; done = true; it.finished = true; clearTimeout(it.timer);
+        if (it.audio) { try { it.audio.onended = null; it.audio.onerror = null; it.audio.pause(); } catch (e) {} }
+        active = null;
+        setTimeout(() => { if (myGen === gen) pump(); }, delay == null ? 140 : delay);
+      };
+      const holdRest = () => { const left = Math.max(0, it.endsAt - Date.now()); it.timer = setTimeout(() => finish(140), left); };
+      if (hit) {
+        try {
+          const a = new Audio('voiceclips/' + spk(it.id) + '/' + GAME + '/' + hit[0] + '.ogg');
+          it.audio = a; a.preload = 'auto';
+          a.addEventListener('ended', () => finish(140));
+          a.addEventListener('error', holdRest);
+          const pr = a.play();
+          if (pr && pr.catch) pr.catch(holdRest);
+          it.timer = setTimeout(() => finish(0), dur + 5000);
+        } catch (e) { holdRest(); }
+      } else {
+        it.timer = setTimeout(() => finish(140), est);
+      }
+    }
+    // One speaker at a time: lines are queued (bubble + clip together). A speaker's not-yet-started line is replaced by their newer line, so a fast game never talks over itself.
+    function say(id, text, show, hold) {
+      if (!text || spk(id) === 'you') return;   // the player never speaks: no "You" bubbles/queued holds
+      for (let i = queue.length - 1; i >= 0; i--) if (queue[i].id === id) queue.splice(i, 1);
+      queue.push({ id: id, text: text, show: show || function () {}, hold: hold || 0 });
+      while (queue.length > 4) queue.shift();
+      pump();
+    }
+    function clear() {
+      gen++; queue.length = 0;
+      if (active) { const a = active; a.finished = true; clearTimeout(a.timer); try { if (a.audio) a.audio.pause(); } catch (e) {} active = null; }
+    }
+    function remainingMs() {
+      let ms = 0;
+      if (active) ms += Math.max(0, active.endsAt - Date.now());
+      for (let i = 0; i < queue.length; i++) ms += (queue[i].hold || estMs(queue[i].text));
+      return ms;
+    }
+    // How long an AI should hold its horses so it does not talk over the line(s) still playing (caps the wait so the game never stalls).
+    function pace(cap) { const c = cap == null ? 4000 : cap; return Math.min(c, Math.round(remainingMs())); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initBtn); else initBtn();
+    return { say: say, clear: clear, remainingMs: remainingMs, pace: pace, speaking: function () { return !!active; }, pending: function () { return queue.length; }, clean: clean, lookup: lookup };
+  })();
+  /*__VOICE_ENGINE_END__*/
+/*__POEM_EASTER_EGG_START__*/
+  (function () {
+    var POET = 'oren', LINES = ["Seventy-five little balls!", "Seventy-five little dreams!", "I'm one away from SNACKS —", "WAIT. WAS THAT MY NUMBER?!"], busy = false, clicks = [];
+    function next(i) {
+      if (i >= LINES.length) { busy = false; return; }
+      say(POET, LINES[i]);
+      var wait = function () {
+        if (Voice.speaking() || Voice.pending() > 0) { setTimeout(wait, 170); return; }
+        setTimeout(function () { next(i + 1); }, 320);
+      };
+      setTimeout(wait, 200);
+    }
+    function recite() { if (busy) return false; busy = true; next(0); return true; }
+    function wire() {
+      var el = document.querySelector('#topbar .brand h1') || document.querySelector('#topbar .brand');
+      if (!el) return;
+      el.addEventListener('click', function () {
+        var now = Date.now(); clicks.push(now); clicks = clicks.filter(function (t) { return now - t < 2800; });
+        if (clicks.length >= 5) { clicks = []; recite(); }
+      });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+    window.__poemEgg = { poet: POET, recite: recite, lines: LINES.slice(), busy: function () { return busy; } };
+  })();
+  /*__POEM_EASTER_EGG_END__*/
+function sayNow(id, text) {
+    if (!text) return;
+    const box = $('speech'); if (!box) return;
+    box.classList.remove('hidden');
+    const av = $('speech-avatar'); av.textContent = '';
+    let name = '';
+    if (id === 'host') { av.appendChild(makeAssistantIcon(24)); name = HOST.name; }
+    else if (id === 'you') { av.appendChild(makeFlower('star', 20, '#f2c14e')); name = 'You'; }
+    else { const c = CAST.find((x) => x.id === id); if (c) { av.appendChild(makeFlower(c.flower, 20, c.color)); name = c.name; } }
+    $('speech-name').textContent = name;
+    $('speech-text').textContent = text;
+    box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
+  }
+  function say(id, text) {
+    Voice.say(id, text, function () { sayNow(id, text); });
+  }
+
+  // ======================================================================
+  // Sound + jazz + backgrounds + shared records
+  // ======================================================================
+  let soundMuted = false, musicEnabled = true;
+  try { soundMuted = localStorage.getItem('bouquet.muted') === '1'; } catch (e) {}
+  try { musicEnabled = localStorage.getItem('bouquet.music') !== '0'; } catch (e) {}
+  let audioCtx = null, noiseBuffer = null, musicBus = null;
+  function ensureAudio() { try { if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; audioCtx = new AC(); } if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {}); return audioCtx; } catch (e) { audioCtx = null; return null; } }
+  function getNoiseBuffer(ctx) { if (noiseBuffer && noiseBuffer.sampleRate === ctx.sampleRate) return noiseBuffer; const len = Math.floor(ctx.sampleRate * 0.6); noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate); const d = noiseBuffer.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; return noiseBuffer; }
+  function soundTone(opts) {
+    if (soundMuted) return; const ctx = ensureAudio(); if (!ctx) return;
+    try {
+      const { freq, to = null, dur = 0.12, type = 'sine', vol = 0.18, delay = 0 } = opts; const t0 = ctx.currentTime + delay;
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(Math.max(20, freq), t0);
+      if (to) o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + Math.min(0.02, dur * 0.25)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(ctx.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+    } catch (e) {}
+  }
+  function soundNoise(opts) {
+    if (soundMuted) return; const ctx = ensureAudio(); if (!ctx) return;
+    try {
+      const { dur = 0.1, vol = 0.2, freq = 1600, to = null, q = 0.8, type = 'bandpass', delay = 0 } = opts; const t0 = ctx.currentTime + delay;
+      const src = ctx.createBufferSource(); src.buffer = getNoiseBuffer(ctx); const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(Math.max(40, freq), t0);
+      if (to) f.frequency.exponentialRampToValueAtTime(Math.max(40, to), t0 + dur);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(f); f.connect(g); g.connect(ctx.destination); src.start(t0); src.stop(t0 + dur + 0.05);
+    } catch (e) {}
+  }
+  function sfxCall() { soundTone({ freq: 660, to: 880, dur: 0.12, type: 'triangle', vol: 0.12 }); soundNoise({ dur: 0.06, vol: 0.07, freq: 2200, to: 1200, q: 0.9 }); }
+  function sfxDaub() { soundTone({ freq: 320, to: 190, dur: 0.07, type: 'triangle', vol: 0.09 }); soundNoise({ dur: 0.04, vol: 0.06, freq: 700, to: 350, q: 0.8 }); }
+  function sfxHumanDaub() { soundTone({ freq: 520, to: 760, dur: 0.09, type: 'triangle', vol: 0.1 }); }
+  function sfxDeny() { soundTone({ freq: 220, to: 150, dur: 0.12, type: 'triangle', vol: 0.10 }); }
+  function sfxWin() { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => soundTone({ freq: f, dur: 0.34, type: 'triangle', vol: 0.16, delay: i * 0.11 })); soundNoise({ dur: 0.6, vol: 0.06, freq: 2800, to: 6000, q: 0.7, delay: 0.42 }); }
+  function sfxRivalWin() { [392, 523.25, 659.25].forEach((f, i) => soundTone({ freq: f, dur: 0.22, type: 'triangle', vol: 0.12, delay: i * 0.09 })); }
+  function sfxClose() { [880, 1108.7].forEach((f, i) => soundTone({ freq: f, dur: 0.14, type: 'sine', vol: 0.09, delay: i * 0.07 })); }
+  function updateSoundButtons() {
+    const s = $('btn-sound'); if (s) { s.textContent = soundMuted ? 'Sound: Off' : 'Sound: On'; s.setAttribute('aria-pressed', soundMuted ? 'true' : 'false'); }
+    const m = $('btn-music'); if (m) { m.textContent = musicEnabled ? 'Music: On' : 'Music: Off'; m.setAttribute('aria-pressed', musicEnabled ? 'false' : 'true'); }
+  }
+  // slow jazz (same lounge loop as the other Game Night tables)
+  const MUSIC_VOL = 0.36, JAZZ_BEAT = 60 / 76, JAZZ_SWING = 0.66;
+  const JAZZ_PROG = [
+    { voicing: [50, 53, 57, 60, 64], walk: [38, 41, 45, 48] }, { voicing: [43, 47, 53, 57, 64], walk: [43, 47, 50, 53] },
+    { voicing: [48, 52, 55, 59, 62], walk: [36, 40, 43, 47] }, { voicing: [45, 48, 52, 55, 59], walk: [45, 43, 40, 38] },
+  ];
+  let jazzTimer = null, jazzNextTime = 0, jazzBar = 0, jazzStopTimer = null, jazzSources = [];
+  function jazzFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function trackJazz(node) { jazzSources.push(node); node.onended = () => { const i = jazzSources.indexOf(node); if (i >= 0) jazzSources.splice(i, 1); }; }
+  function jazzTone(ctx, freq, when, dur, type, vol, cutoff, attack, release) {
+    try {
+      const t0 = Math.max(when, ctx.currentTime + 0.005); const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+      o.type = type; o.frequency.setValueAtTime(freq, t0); f.type = 'lowpass'; f.frequency.value = cutoff; f.Q.value = .3;
+      g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(.0002, vol), t0 + (attack || .02)); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur + (release || .25));
+      o.connect(f); f.connect(g); g.connect(musicBus); o.start(t0); o.stop(t0 + dur + (release || .25) + .05); trackJazz(o);
+    } catch (e) {}
+  }
+  function jazzNoise(ctx, when, dur, vol, type, freq, q) {
+    try {
+      const t0 = Math.max(when, ctx.currentTime + 0.005); const src = ctx.createBufferSource(); src.buffer = getNoiseBuffer(ctx);
+      const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q || .7; f.frequency.setValueAtTime(freq, t0);
+      const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(.0002, vol), t0 + .006); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+      src.connect(f); f.connect(g); g.connect(musicBus); src.start(t0); src.stop(t0 + dur + .05); trackJazz(src);
+    } catch (e) {}
+  }
+  function scheduleJazzBar(ctx, startT, barIdx) {
+    const bar = barIdx % 8, chord = JAZZ_PROG[bar % 4], beat = JAZZ_BEAT; const at = (b) => startT + b * beat;
+    for (let i = 0; i < chord.voicing.length; i++) { const f = jazzFreq(chord.voicing[i]); jazzTone(ctx, f, at(0) + i * .014, 1.35 * beat, 'triangle', .028, 1700, .03, .55); jazzTone(ctx, f, at(0) + i * .014, .9 * beat, 'sine', .012, 900, .03, .4); }
+    const ansBeat = (bar % 2 === 0) ? 1 + JAZZ_SWING : 2 + JAZZ_SWING;
+    for (let i = 1; i < chord.voicing.length; i++) jazzTone(ctx, jazzFreq(chord.voicing[i]), at(ansBeat) + i * .008, .42 * beat, 'triangle', .022, 1500, .02, .35);
+    for (let b = 0; b < 4; b++) { const f = jazzFreq(chord.walk[b]); jazzTone(ctx, f, at(b), .72 * beat, 'triangle', b === 0 ? .15 : .125, 380, .012, .22); jazzTone(ctx, f / 2, at(b), .72 * beat, 'sine', .055, 200, .015, .2); }
+    for (const b of [0, 1, 1 + JAZZ_SWING, 2, 3, 3 + JAZZ_SWING]) jazzNoise(ctx, at(b), .045, .03, 'highpass', 5600, .6);
+    for (const b of [1, 3]) { jazzNoise(ctx, at(b), .11, .03, 'bandpass', 1500, .7); jazzNoise(ctx, at(b), .05, .018, 'bandpass', 3200, .9); }
+  }
+  function scheduleJazz() { const ctx = audioCtx; if (!ctx || !musicBus || !musicEnabled) return; const horizon = ctx.currentTime + 1.0; if (jazzNextTime < ctx.currentTime) jazzNextTime = ctx.currentTime + .12; let guard = 0; while (jazzNextTime < horizon && guard < 6) { scheduleJazzBar(ctx, jazzNextTime, jazzBar); jazzNextTime += 4 * JAZZ_BEAT; jazzBar++; guard++; } }
+  function startJazz() {
+    if (!musicEnabled) return; const ctx = ensureAudio(); if (!ctx) return;
+    if (!musicBus || musicBus.context !== ctx) { musicBus = ctx.createGain(); musicBus.gain.value = .0001; musicBus.connect(ctx.destination); }
+    if (jazzStopTimer) { clearTimeout(jazzStopTimer); jazzStopTimer = null; }
+    if (jazzTimer) { try { musicBus.gain.cancelScheduledValues(ctx.currentTime); musicBus.gain.setTargetAtTime(MUSIC_VOL, ctx.currentTime, .25); } catch (e) {} return; }
+    try { musicBus.gain.cancelScheduledValues(ctx.currentTime); musicBus.gain.setValueAtTime(.0001, ctx.currentTime); musicBus.gain.exponentialRampToValueAtTime(MUSIC_VOL, ctx.currentTime + .6); } catch (e) {}
+    jazzNextTime = ctx.currentTime + .15; jazzBar = 0; scheduleJazz(); jazzTimer = setInterval(scheduleJazz, 220);
+  }
+  function stopJazz() {
+    if (jazzTimer) { clearInterval(jazzTimer); jazzTimer = null; }
+    if (musicBus && audioCtx) { try { musicBus.gain.cancelScheduledValues(audioCtx.currentTime); musicBus.gain.setTargetAtTime(.0001, audioCtx.currentTime, .12); } catch (e) {} }
+    if (jazzStopTimer) clearTimeout(jazzStopTimer);
+    jazzStopTimer = setTimeout(() => { jazzStopTimer = null; if (jazzTimer) return; for (const s of jazzSources.slice()) { try { s.stop(); } catch (e) {} } jazzSources = []; }, 650);
+  }
+  const BACKGROUNDS = [
+    { id: 'rainy-loft', name: 'Rainy Loft', file: 'Bouquet-backgrounds/rainy-loft.webp' }, { id: 'moonlit-conservatory', name: 'Moonlit Conservatory', file: 'Bouquet-backgrounds/moonlit-conservatory.webp' },
+    { id: 'fireside-cabin', name: 'Fireside Cabin', file: 'Bouquet-backgrounds/fireside-cabin.webp' }, { id: 'blossom-garden', name: 'Blossom Garden', file: 'Bouquet-backgrounds/blossom-garden.webp' },
+  ];
+  let selectedBackground = 'rainy-loft';
+  try { const s = localStorage.getItem('bouquet.background'); if (BACKGROUNDS.some((b) => b.id === s)) selectedBackground = s; } catch (e) {}
+  function applyBackground(id) {
+    const bg = BACKGROUNDS.find((b) => b.id === id) || BACKGROUNDS[0]; selectedBackground = bg.id;
+    const layer = $('bg-layer'); if (layer) layer.style.backgroundImage = 'url("' + bg.file + '")';
+    try { localStorage.setItem('bouquet.background', bg.id); } catch (e) {}
+    const cur = $('bg-current'); if (cur) cur.textContent = bg.name;
+    const box = $('bg-picker'); if (box) for (const btn of box.querySelectorAll('.bg-btn')) btn.classList.toggle('active', btn.dataset.bg === bg.id);
+  }
+  function buildBgPicker() {
+    const box = $('bg-picker'); if (!box) return; box.textContent = '';
+    for (const bg of BACKGROUNDS) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'bg-btn' + (bg.id === selectedBackground ? ' active' : ''); b.dataset.bg = bg.id; b.title = 'Background: ' + bg.name;
+      const th = document.createElement('span'); th.className = 'bg-thumb'; th.style.backgroundImage = 'url("' + bg.file + '")'; b.appendChild(th);
+      const nm = document.createElement('span'); nm.className = 'bg-name'; nm.textContent = bg.name; b.appendChild(nm);
+      const tick = document.createElement('span'); tick.className = 'bg-tick'; b.appendChild(tick);
+      b.addEventListener('click', () => applyBackground(bg.id)); box.appendChild(b);
+    }
+  }
+  const RECORD_KEY = 'bouquet.records.v1';
+  let records = { players: {} };
+  function loadRecords() { try { const raw = JSON.parse(localStorage.getItem(RECORD_KEY) || 'null'); if (raw && raw.players && typeof raw.players === 'object') records = { players: raw.players }; } catch (e) { records = { players: {} }; } }
+  function saveRecords() { try { localStorage.setItem(RECORD_KEY, JSON.stringify(records)); } catch (e) {} }
+  function getRec(id) { const r = records.players[id]; return { wins: r && Number.isFinite(Number(r.wins)) ? Math.max(0, Number(r.wins)) : 0, streak: r && Number.isFinite(Number(r.streak)) ? Math.max(0, Number(r.streak)) : 0 }; }
+  function recordWin(id) { for (const k of Object.keys(records.players)) { if (k !== id && records.players[k]) records.players[k].streak = 0; } const cur = getRec(id); records.players[id] = { wins: cur.wins + 1, streak: cur.streak + 1 }; saveRecords(); renderRecords(); }
+  function renderRecords() {
+    const box = $('records-list'); if (!box) return; box.textContent = '';
+    const entries = [{ id: 'you', name: 'You', flower: 'star', color: '#f2c14e' }].concat(CAST.map((c) => ({ id: c.id, name: c.name, flower: c.flower, color: c.color })));
+    const winners = entries.map((e) => ({ e, rec: getRec(e.id) })).filter((x) => x.rec.wins > 0).sort((a, b) => (b.rec.streak - a.rec.streak) || (b.rec.wins - a.rec.wins));
+    if (!winners.length) { const hint = document.createElement('div'); hint.className = 'records-empty'; hint.textContent = 'No wins yet — be the first to shout BINGO!'; box.appendChild(hint); return; }
+    for (const w of winners) {
+      const row = document.createElement('div'); row.className = 'record-row' + (w.rec.streak > 0 ? ' hot' : '');
+      const av = document.createElement('span'); av.className = 'record-avatar'; av.appendChild(makeFlower(w.e.flower, 14, w.e.color));
+      const nm = document.createElement('span'); nm.className = 'record-name'; nm.textContent = w.e.name;
+      const st = document.createElement('span'); st.className = 'record-stats'; st.textContent = (w.rec.streak > 0 ? '🔥 ' + w.rec.streak + ' streak · ' : '') + w.rec.wins + (w.rec.wins === 1 ? ' win' : ' wins');
+      row.append(av, nm, st); box.appendChild(row);
+    }
+  }
+
+  // ======================================================================
+  // Cards + patterns
+  // ======================================================================
+  function shuffle(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; } return arr; }
+  function makeCard() {
+    const nums = new Array(25).fill(0);
+    for (let c = 0; c < 5; c++) {
+      const pool = []; for (let n = c * 15 + 1; n <= c * 15 + 15; n++) pool.push(n);
+      shuffle(pool);
+      for (let r = 0; r < 5; r++) nums[r * 5 + c] = pool[r];
+    }
+    nums[12] = 0; // free star
+    // guarantee at least one complete line-ish starting chance is fine; random cards are random
+    return { nums, marks: new Array(25).fill(false).map((v, i) => i === 12) };
+  }
+  const LINES = (() => {
+    const out = [];
+    for (let r = 0; r < 5; r++) out.push([0, 1, 2, 3, 4].map((c) => r * 5 + c));
+    for (let c = 0; c < 5; c++) out.push([0, 1, 2, 3, 4].map((r) => r * 5 + c));
+    out.push([0, 6, 12, 18, 24]); out.push([4, 8, 12, 16, 20]);
+    return out;
+  })();
+  const PATTERN_SETS = {
+    corners: [0, 4, 20, 24],
+    x: [0, 6, 12, 18, 24, 4, 8, 16, 20],
+    plus: [10, 11, 12, 13, 14, 2, 7, 17, 22],
+  };
+  function patternSets(patternId) {
+    if (patternId === 'line') return LINES;
+    if (patternId === 'blackout') return [[...Array(25).keys()]];
+    return [PATTERN_SETS[patternId] || PATTERN_SETS.corners];
+  }
+  function patternHit(marks, patternId) { return patternSets(patternId).some((set) => set.every((i) => marks[i])); }
+  function winningCells(marks, patternId) { const set = patternSets(patternId).find((s) => s.every((i) => marks[i])); return new Set(set || []); }
+  function remainingFor(marks, patternId) { let best = 99; for (const set of patternSets(patternId)) { let miss = 0; for (const i of set) if (!marks[i]) miss++; if (miss < best) best = miss; } return best; }
+  function goalMask(patternId) { const m = new Array(25).fill(false); if (patternId === 'line') { for (const i of [10, 11, 12, 13, 14]) m[i] = true; m[0] = m[6] = m[18] = m[24] = true; } else if (patternId === 'blackout') m.fill(true); else for (const i of (PATTERN_SETS[patternId] || [])) m[i] = true; return m; }
+
+  // ======================================================================
+  // State + setup
+  // ======================================================================
+  // No player cap: everyone in the cast can play, and everyone is at the table by default.
+  // (A table saved by the old 5-rival build is ignored once - see petalbingo.rivals.v2 - so nobody is left out.)
+  let selectedCast = new Set(CAST.map((c) => c.id));
+  let patternId = 'line', speedKey = 'slow', autoDaub = true;
+  let game = null;
+  try {
+    const rv = localStorage.getItem('petalbingo.rivals');
+    const customTable = localStorage.getItem('petalbingo.rivals.v2') === '1';
+    if (customTable && rv != null) { const arr = rv.split(',').filter((id) => CAST.some((c) => c.id === id)); if (arr.length) selectedCast = new Set(arr); }
+    const pt = localStorage.getItem('petalbingo.pattern'); if (PATTERNS.some((p) => p.id === pt)) patternId = pt;
+    const sp = localStorage.getItem('petalbingo.speed'); if (SPEEDS[sp]) speedKey = sp;
+    const ad = localStorage.getItem('petalbingo.autodaub'); if (ad === '0') autoDaub = false; else if (ad === '1') autoDaub = true;
+  } catch (e) {}
+
+  function buildPatternPicker() {
+    const box = $('pattern-picker'); box.textContent = '';
+    for (const p of PATTERNS) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pat-btn' + (p.id === patternId ? ' active' : ''); b.dataset.pattern = p.id;
+      const mini = document.createElement('span'); mini.className = 'pat-mini';
+      const mask = goalMask(p.id);
+      // for the 'line' icon, show one clean diagonal-style line so it reads as "a line"
+      for (let i = 0; i < 25; i++) { const cell = document.createElement('i'); if (mask[i]) cell.className = 'on'; mini.appendChild(cell); }
+      b.appendChild(mini);
+      const nm = document.createElement('b'); nm.textContent = p.name; b.appendChild(nm);
+      const ds = document.createElement('small'); ds.textContent = p.desc; b.appendChild(ds);
+      b.addEventListener('click', () => { patternId = p.id; try { localStorage.setItem('petalbingo.pattern', patternId); } catch (e) {} ensureAudio(); soundTone({ freq: 660, to: 880, dur: 0.08, type: 'triangle', vol: 0.07 }); updateSetupUi(); });
+      box.appendChild(b);
+    }
+  }
+  function updateSetupUi() {
+    for (const b of document.querySelectorAll('.pat-btn')) b.classList.toggle('active', b.dataset.pattern === patternId);
+    for (const b of document.querySelectorAll('.speed-btn')) b.classList.toggle('active', b.dataset.speed === speedKey);
+    $('pattern-current').textContent = PATTERN_BY_ID(patternId).name;
+    $('speed-current').textContent = (SPEEDS[speedKey] / 1000) + ' s per call';
+    $('autodaub-toggle').checked = autoDaub;
+  }
+  function updateCastPicker() {
+    const picker = $('cast-picker'); picker.textContent = '';
+    for (const c of CAST) {
+      const on = selectedCast.has(c.id);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'cast-btn' + (on ? ' on' : ''); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const av = document.createElement('span'); av.className = 'avatar'; av.appendChild(makeFlower(c.flower, 21, c.color)); b.appendChild(av);
+      const txt = document.createElement('span');
+      const nm = document.createElement('span'); nm.className = 'cname'; nm.textContent = c.name;
+      const rec = getRec(c.id); if (rec.streak > 0) { const fl = document.createElement('span'); fl.className = 'cast-streak'; fl.textContent = '🔥 ' + rec.streak; nm.appendChild(fl); }
+      const ds = document.createElement('span'); ds.className = 'cdesc'; ds.style.display = 'block'; ds.textContent = c.desc;
+      txt.appendChild(nm); txt.appendChild(ds); b.appendChild(txt);
+      const tick = document.createElement('span'); tick.className = 'tick'; b.appendChild(tick);
+      b.addEventListener('click', () => {
+        if (selectedCast.has(c.id)) { if (selectedCast.size <= 1) { sfxDeny(); return; } selectedCast.delete(c.id); }
+        else { selectedCast.add(c.id); }
+        try { localStorage.setItem('petalbingo.rivals', CAST.filter((x) => selectedCast.has(x.id)).map((x) => x.id).join(',')); localStorage.setItem('petalbingo.rivals.v2', '1'); } catch (e) {}
+        ensureAudio(); soundTone({ freq: 620, to: 820, dur: 0.07, type: 'triangle', vol: 0.07 });
+        updateCastPicker();
+      });
+      picker.appendChild(b);
+    }
+    const n = selectedCast.size;
+    $('pick-count').textContent = n + (n === 1 ? ' rival' : ' rivals') + ' + you = ' + (n + 1) + ' cards' + (n === CAST.length ? ' · full table!' : '');
+  }
+  function rivalsForGame() { return CAST.filter((c) => selectedCast.has(c.id)).map((c) => c.id); }
+  function showSetup() {
+    if (game) { game.active = false; game.token++; if (game.timer) { clearTimeout(game.timer); game.timer = null; } }
+    game = null;
+    $('win-modal').classList.add('hidden'); $('help-modal').classList.add('hidden'); $('gamefield').classList.add('hidden'); $('setup-screen').classList.remove('hidden'); $('speech').classList.add('hidden');
+    updateCastPicker(); updateSetupUi(); renderRecords();
+  }
+
+  // ======================================================================
+  // Game rendering
+  // ======================================================================
+  function renderHumanCard() {
+    const box = $('bingo-card'); box.textContent = '';
+    if (!game) return;
+    for (let c = 0; c < 5; c++) { const h = document.createElement('div'); h.className = 'bhead c' + c; h.textContent = LETTERS[c]; box.appendChild(h); }
+    const card = game.cards.you; const winSet = game.winner === 'you' ? winningCells(card.marks, game.pattern) : new Set();
+    for (let i = 0; i < 25; i++) {
+      const c = i % 5, b = document.createElement('button'); b.type = 'button'; b.className = 'bcell c' + c; b.dataset.index = String(i);
+      const num = card.nums[i];
+      if (i === 12) { b.classList.add('free', 'daubed'); b.textContent = '★ Free'; }
+      else {
+        b.textContent = String(num);
+        if (card.marks[i]) b.classList.add('daubed');
+        else if (game.called.has(num) && game.active && !game.winner) { b.classList.add('called'); if (!game.autoDaub) b.classList.add('manual'); }
+      }
+      if (winSet.has(i)) b.classList.add('win');
+      b.addEventListener('click', () => humanCellClick(i));
+      box.appendChild(b);
+    }
+    // bottom line
+    const away = remainingFor(card.marks, game.pattern);
+    $('you-progress').textContent = game.winner === 'you' ? 'BINGO! Pattern complete! 🎉' : game.winner ? 'Round over.' : (away <= 0 ? 'BINGO!' : 'You need ' + away + ' more number' + (away === 1 ? '' : 's') + ' (' + PATTERN_BY_ID(game.pattern).name + ')');
+    $('daub-hint').textContent = game.autoDaub ? 'Auto-daub is ON — your numbers mark themselves.' : (game.active && !game.winner ? 'Auto-daub is OFF — click the glowing called numbers!' : '');
+  }
+  function renderRivals() {
+    const strip = $('rivals-strip'); strip.textContent = '';
+    if (!game) return;
+    for (const id of game.rivals) {
+      const prof = CAST.find((x) => x.id === id); const card = game.cards[id]; if (!prof || !card) continue;
+      const away = remainingFor(card.marks, game.pattern);
+      const winSet = game.winner === id ? winningCells(card.marks, game.pattern) : new Set();
+      const goal = new Set(); for (let i = 0; i < 25; i++) if (goalMask(game.pattern)[i]) goal.add(i);
+      const box = document.createElement('div'); box.className = 'rival-card' + (away === 1 && !game.winner ? ' close' : '') + (game.winner === id ? ' winner' : ''); box.dataset.rival = id;
+      const head = document.createElement('div'); head.className = 'rival-head';
+      const av = document.createElement('span'); av.className = 'avatar'; av.appendChild(makeFlower(prof.flower, 16, prof.color)); head.appendChild(av);
+      const nm = document.createElement('span'); nm.className = 'rival-name'; nm.textContent = prof.name; head.appendChild(nm);
+      const aw = document.createElement('span'); aw.className = 'rival-away'; aw.textContent = game.winner === id ? 'BINGO!' : (away === 1 ? '1 away!' : away + ' away'); head.appendChild(aw);
+      box.appendChild(head);
+      const grid = document.createElement('div'); grid.className = 'mini-grid';
+      for (let i = 0; i < 25; i++) {
+        const cell = document.createElement('span'); cell.className = 'mcell' + (i === 12 ? ' free' : '') + (card.marks[i] && i !== 12 ? ' marked' : '') + (goal.has(i) ? ' goalcell' : '') + (winSet.has(i) ? ' win' : '');
+        cell.textContent = i === 12 ? '★' : String(card.nums[i] % 100);
+        grid.appendChild(cell);
+      }
+      box.appendChild(grid); strip.appendChild(box);
+    }
+  }
+  function renderCaller() {
+    if (!game) return;
+    const big = $('ball-big'), let_ = $('ball-letter'), num = $('ball-num');
+    if (game.current == null) { big.classList.add('empty'); num.textContent = '?'; let_.style.display = 'none'; }
+    else {
+      const b = ballInfo(game.current); big.classList.remove('empty'); let_.style.display = 'grid'; let_.className = 's' + b.col; let_.textContent = b.letter; num.textContent = String(b.num);
+    }
+    $('calls-count').textContent = game.seq.length + ' / 75 called';
+    const hist = $('call-history'); hist.textContent = '';
+    if (!game.seq.length) { const e = document.createElement('span'); e.className = 'history-empty'; e.textContent = 'No numbers called yet — The Assistant is shuffling…'; hist.appendChild(e); }
+    game.seq.slice(0, 10).forEach((n, idx) => { const b = ballInfo(n); const chip = document.createElement('span'); chip.className = 'bchip s' + b.col + (idx === 0 ? ' latest' : ''); chip.textContent = b.letter + b.num; hist.appendChild(chip); });
+    $('history-count').textContent = game.seq.length > 10 ? 'latest 10 of ' + game.seq.length : '';
+    const pat = PATTERN_BY_ID(game.pattern);
+    $('pattern-name').textContent = pat.name;
+    $('pattern-desc').textContent = pat.desc;
+    const mini = $('goal-mini'); mini.textContent = ''; const mask = goalMask(game.pattern);
+    for (let i = 0; i < 25; i++) { const gc = document.createElement('span'); gc.className = 'gcell' + (mask[i] ? ' on' : ''); mini.appendChild(gc); }
+    const help = $('pattern-help'); help.textContent = '';
+    const b = document.createElement('b'); b.textContent = pat.name + ' — '; help.appendChild(b);
+    help.appendChild(document.createTextNode(pat.id === 'line' ? 'complete any full row, column or diagonal. The mini grid shows one example line.' : pat.desc + '. The mini grid shows the squares you need.'));
+    $('call-status').textContent = game.winner ? (game.winner === 'you' ? 'You got BINGO first!' : (CAST.find((c) => c.id === game.winner) || {}).name + ' got BINGO first!') : (game.current == null ? 'Get ready… The Assistant is clearing its throat.' : (game.autoDaub ? 'Auto-daubing for you — good luck!' : 'Daub the glowing called numbers on your card!'));
+  }
+  function renderAll() { renderHumanCard(); renderRivals(); renderCaller(); }
+
+  // ======================================================================
+  // Game flow
+  // ======================================================================
+  function startGame() {
+    Voice.clear();
+    if (game) { game.active = false; game.token++; if (game.timer) { clearTimeout(game.timer); game.timer = null; } }
+    const rivals = rivalsForGame(); const token = Math.floor(Math.random() * 1e9) + 1;
+    const cards = { you: makeCard() }; for (const id of rivals) cards[id] = makeCard();
+    const pool = []; for (let n = 1; n <= 75; n++) pool.push(n); shuffle(pool);
+    game = { token, active: true, cards, rivals, pattern: patternId, autoDaub, speedMs: SPEEDS[speedKey] || SPEEDS.slow, pool, called: new Set(), seq: [], current: null, winner: null, timer: null, closeSaid: {}, closeCount: 0, hostQuipCount: 0, lastHostCall: 0 };
+    $('setup-screen').classList.add('hidden'); $('win-modal').classList.add('hidden'); $('help-modal').classList.add('hidden'); $('gamefield').classList.remove('hidden');
+    renderAll();
+    ensureAudio(); if (musicEnabled) startJazz();
+    say('host', pickOf(HOST_LINES.start));
+    const tok = token;
+    game.timer = setTimeout(() => { if (game && game.token === tok) tick(); }, 1400 + Voice.pace(2600));
+  }
+  function scheduleNext() {
+    if (!game || !game.active || game.winner) return;
+    const tok = game.token; if (game.timer) clearTimeout(game.timer);
+    game.timer = setTimeout(() => { if (game && game.token === tok && game.active && !game.winner) tick(); }, game.speedMs + Voice.pace(3800));
+  }
+  function tick() {
+    if (!game || !game.active || game.winner) return;
+    callNext();
+    if (game && game.active && !game.winner) scheduleNext();
+  }
+  function callNext() {
+    if (!game || !game.active || game.winner) return null;
+    if (!game.pool.length) { completeRound(null); return null; }
+    const tok = game.token; const n = game.pool.pop();
+    game.current = n; game.seq.unshift(n); game.called.add(n);
+    ensureAudio(); sfxCall();
+    const big = $('ball-big'); big.classList.remove('pop'); void big.offsetWidth; big.classList.add('pop');
+    // human (auto-daub marks immediately and wins instantly if complete)
+    const hc = game.cards.you; const hi = hc.nums.indexOf(n);
+    if (hi >= 0 && !hc.marks[hi] && game.autoDaub) { hc.marks[hi] = true; soundTone({ freq: 720, to: 900, dur: 0.07, type: 'triangle', vol: 0.06, delay: 0.08 }); }
+    renderAll();
+    if (game.autoDaub && patternHit(hc.marks, game.pattern)) { completeRound('you'); return n; }
+    // rivals: schedule their daubs with their own reaction delay
+    for (const id of game.rivals) {
+      const prof = CAST.find((x) => x.id === id); const card = game.cards[id]; if (!prof || !card) continue;
+      const idx = card.nums.indexOf(n);
+      if (idx >= 0 && !card.marks[idx]) {
+        const delay = prof.delay + Math.random() * 160;
+        setTimeout(() => rivalDaub(id, n, tok), delay);
+      }
+    }
+    // The Assistant's running commentary
+    maybeHostQuip(tok);
+    return n;
+  }
+  function rivalDaub(id, n, tok) {
+    if (!game || game.token !== tok || !game.active || game.winner) return;
+    const card = game.cards[id]; const idx = card.nums.indexOf(n); if (idx < 0 || card.marks[idx]) return;
+    card.marks[idx] = true; sfxDaub();
+    const prof = CAST.find((x) => x.id === id);
+    if (patternHit(card.marks, game.pattern)) { completeRound(id); return; }
+    renderRivals();
+    // one-away warning from The Assistant
+    const away = remainingFor(card.marks, game.pattern);
+    if (away === 1 && !game.closeSaid[id]) {
+      game.closeSaid[id] = true;
+      setTimeout(() => { if (game && game.token === tok && game.active && !game.winner) { say('host', pickOf(HOST_LINES.close).replace(/\{name\}/g, prof.name)); sfxClose(); } }, Math.max(0, prof.delay + 260 - prof.delay));
+    }
+  }
+  function maybeHostQuip(tok) {
+    if (!game || game.token !== tok || !game.active || game.winner) return;
+    const calls = game.seq.length;
+    if (calls >= 4 && calls % 5 === 2 && calls > game.lastHostCall + 2) {
+      game.lastHostCall = calls;
+      const quip = pickOf(HOST_LINES.quips);
+      setTimeout(() => { if (game && game.token === tok && game.active && !game.winner) say('host', quip); }, 120);
+    }
+  }
+  function humanCellClick(i) {
+    if (!game || !game.active || game.winner) return;
+    const card = game.cards.you; const num = card.nums[i];
+    if (i === 12) { if (!game.autoDaub) soundTone({ freq: 660, dur: 0.07, type: 'sine', vol: 0.07 }); return; }
+    if (game.autoDaub) { flashStatus('Auto-daub is ON — your called numbers mark themselves!'); return; }
+    if (card.marks[i]) return;
+    const cell = document.querySelector('#bingo-card .bcell[data-index="' + i + '"]');
+    if (!game.called.has(num)) {
+      sfxDeny();
+      if (cell) { cell.classList.remove('shake'); void cell.offsetWidth; cell.classList.add('shake'); }
+      flashStatus(formatNum(num) + ' hasn’t been called yet!');
+      return;
+    }
+    card.marks[i] = true; ensureAudio(); sfxHumanDaub();
+    renderHumanCard();
+    if (patternHit(card.marks, game.pattern)) { completeRound('you'); return; }
+    // if a rival is now one away, re-render to keep UI fresh
+    const away = remainingFor(card.marks, game.pattern);
+    if (away === 1) flashStatus('One more number to BINGO! Keep daubing!');
+  }
+  function formatNum(n) { const b = ballInfo(n); return b.letter + '-' + b.num; }
+  let statusTimer = null;
+  function flashStatus(text) {
+    const box = document.getElementById('card-bottom'); if (!box) return;
+    const hint = $('daub-hint'); if (!hint) return;
+    const prev = hint.textContent; hint.textContent = text; hint.style.color = '#ffe08a';
+    if (statusTimer) clearTimeout(statusTimer);
+    statusTimer = setTimeout(() => { if ($('daub-hint')) { $('daub-hint').style.color = ''; if (game) $('daub-hint').textContent = game.autoDaub ? 'Auto-daub is ON — your numbers mark themselves.' : (game.active && !game.winner ? 'Auto-daub is OFF — click the glowing called numbers!' : ''); } }, 1800);
+  }
+  function completeRound(winnerId) {
+    if (!game || game.winner) return;
+    game.active = false; game.winner = winnerId; game.token++; if (game.timer) { clearTimeout(game.timer); game.timer = null; }
+    const pat = PATTERN_BY_ID(game.pattern);
+    renderAll();
+    if (winnerId) {
+      recordWin(winnerId);
+      if (winnerId === 'you') {
+        const line = pickOf(['BINGO! You filled it first — what a card!', 'B-I-N-G-O! You got there before The Assistant could even compute the odds.', 'BINGO! The flowers are yours! 🌸']);
+        const hostLine = pickOf(HOST_LINES.confirm);
+        say('host', hostLine);
+        sfxWin();
+        $('win-title').textContent = 'BINGO! You win! 🎉';
+        $('win-line').textContent = line;
+        $('win-host').textContent = 'The Assistant: “' + hostLine + '”';
+        $('win-icon').textContent = ''; $('win-icon').appendChild(makeFlower('star', 58, '#f2c14e'));
+      } else {
+        const prof = CAST.find((c) => c.id === winnerId) || { name: 'Rival', flower: 'clover', color: '#48a067', lines: {} };
+        const line = (prof.lines && prof.lines.win && pickOf(prof.lines.win)) || 'Bingo!';
+        const hostLine = pickOf(HOST_LINES.rivalWin).replace(/\{name\}/g, prof.name);
+        say(winnerId, line); say('host', hostLine);
+        sfxRivalWin();
+        $('win-title').textContent = prof.name + ' got BINGO first!';
+        $('win-line').textContent = line;
+        $('win-host').textContent = 'The Assistant: “' + hostLine + '”';
+        $('win-icon').textContent = ''; $('win-icon').appendChild(makeFlower(prof.flower, 58, prof.color));
+      }
+    } else {
+      const hostLine = pickOf(HOST_LINES.noWinner);
+      say('host', hostLine); sfxDeny();
+      $('win-title').textContent = 'No BINGO this round!';
+      $('win-line').textContent = 'All 75 numbers were called and every valid card completed a pattern — wait, what? That shouldn’t happen!';
+      $('win-host').textContent = 'The Assistant: “' + hostLine + '”';
+      $('win-icon').textContent = ''; $('win-icon').appendChild(makeAssistantIcon(58));
+    }
+    const tok = game.token;
+    setTimeout(() => { if (game && game.token === tok) $('win-modal').classList.remove('hidden'); }, 450);
+  }
+
+  // ======================================================================
+  // Wire up
+  // ======================================================================
+  $('brand-badge').appendChild(makeFlower('bouquet', 28));
+  $('setup-flower').appendChild(makeFlower('bouquet', 58));
+  buildBgPicker(); applyBackground(selectedBackground); loadRecords(); renderRecords(); buildPatternPicker(); updateCastPicker(); updateSetupUi(); updateSoundButtons();
+  $('btn-bg').addEventListener('click', () => { const i = BACKGROUNDS.findIndex((b) => b.id === selectedBackground); applyBackground(BACKGROUNDS[(i + 1) % BACKGROUNDS.length].id); });
+  $('btn-music').addEventListener('click', () => { musicEnabled = !musicEnabled; try { localStorage.setItem('bouquet.music', musicEnabled ? '1' : '0'); } catch (e) {} updateSoundButtons(); if (musicEnabled) { ensureAudio(); startJazz(); } else stopJazz(); });
+  $('btn-sound').addEventListener('click', () => { soundMuted = !soundMuted; try { localStorage.setItem('bouquet.muted', soundMuted ? '1' : '0'); } catch (e) {} updateSoundButtons(); if (!soundMuted) { ensureAudio(); soundTone({ freq: 660, dur: 0.1, type: 'triangle', vol: 0.08 }); } });
+  $('btn-help').addEventListener('click', () => $('help-modal').classList.remove('hidden'));
+  $('btn-setup-help').addEventListener('click', () => $('help-modal').classList.remove('hidden'));
+  $('btn-help-close').addEventListener('click', () => $('help-modal').classList.add('hidden'));
+  $('help-modal').addEventListener('click', (e) => { if (e.target === $('help-modal')) $('help-modal').classList.add('hidden'); });
+  $('btn-new').addEventListener('click', () => { ensureAudio(); if (musicEnabled) startJazz(); showSetup(); });
+  $('btn-start').addEventListener('click', () => { ensureAudio(); if (musicEnabled) startJazz(); startGame(); });
+  $('btn-again').addEventListener('click', () => { ensureAudio(); if (musicEnabled) startJazz(); startGame(); });
+  $('btn-change').addEventListener('click', showSetup);
+  document.querySelectorAll('.speed-btn').forEach((b) => b.addEventListener('click', () => { speedKey = b.dataset.speed in SPEEDS ? b.dataset.speed : 'slow'; try { localStorage.setItem('petalbingo.speed', speedKey); } catch (e) {} ensureAudio(); soundTone({ freq: 620, to: 800, dur: 0.07, type: 'triangle', vol: 0.07 }); updateSetupUi(); }));
+  $('autodaub-toggle').addEventListener('change', () => { autoDaub = !!$('autodaub-toggle').checked; try { localStorage.setItem('petalbingo.autodaub', autoDaub ? '1' : '0'); } catch (e) {} updateSetupUi(); });
+  document.addEventListener('pointerdown', () => { ensureAudio(); if (musicEnabled && !game) startJazz(); }, { once: true });
+
+  // ======================================================================
+  // Debug / test surface
+  // ======================================================================
+  window.PetalBingo = {
+    getState() {
+      return {
+        screen: game ? 'game' : 'setup', patternId, speedKey, autoDaub, selectedCast: CAST.filter((c) => selectedCast.has(c.id)).map((c) => c.id), selectedBackground,
+        game: game ? {
+          active: game.active, pattern: game.pattern, autoDaub: game.autoDaub, speedMs: game.speedMs, winner: game.winner, current: game.current, calls: game.seq.length, poolLeft: game.pool.length,
+          called: [...game.called], seq: game.seq.slice(), rivals: game.rivals.slice(),
+          hand: game.cards.you.nums.map((n, i) => ({ i, n, marked: game.cards.you.marks[i], called: i !== 12 && game.called.has(n) })),
+          rivalsState: game.rivals.map((id) => ({ id, marks: game.cards[id].marks.map((v, i) => (i === 12 ? 1 : (v ? 1 : 0))), away: remainingFor(game.cards[id].marks, game.pattern) })),
+          records: JSON.parse(JSON.stringify(records.players)),
+        } : null,
+        records: JSON.parse(JSON.stringify(records.players)),
+      };
+    },
+    patterns() { return PATTERNS.map((p) => p.id); },
+    startWith(ids, pat, speed, auto) {
+      selectedCast = new Set((ids || CAST.map((c) => c.id)).filter((id) => CAST.some((c) => c.id === id))); if (!selectedCast.size) selectedCast = new Set(['lily']);
+      if (PATTERNS.some((p) => p.id === pat)) patternId = pat; if (speed in SPEEDS) speedKey = speed; if (typeof auto === 'boolean') autoDaub = auto;
+      updateCastPicker(); updateSetupUi(); startGame();
+    },
+    callNow() { return callNext(); },
+    clickCell(i) { humanCellClick(i); },
+    showSetup,
+  };
+  showSetup();
+})();
+</script>
+</body>
+</html>

@@ -266,12 +266,69 @@ object LilyApi {
     /** One attachment for the "+" button: name, MIME type, base64 bytes. */
     data class Attachment(val name: String, val mime: String, val data: String)
 
+    /** One friend in the cast roster (GET /api/characters). */
+    data class CastCharacter(
+        val id: String,
+        val name: String,
+        val color: String,
+        val flower: String,
+        val tagline: String,
+        val voice: String?,
+        val avatar: String?,
+        val custom: Boolean,
+    )
+    data class CastInfo(val active: String, val characters: List<CastCharacter>)
+
+    /** The friends you can talk to: the built-in cast + any user-added friends. */
+    suspend fun characters(): CastInfo? = withContext(Dispatchers.IO) {
+        var conn: HttpURLConnection? = null
+        val url = activeUrl
+        try {
+            conn = connect("/api/characters").apply {
+                requestMethod = "GET"
+                connectTimeout = 4000
+                readTimeout = 8000
+                setRequestProperty("Authorization", "Bearer ${LilyPairing.authToken}")
+            }
+            val code = conn.responseCode
+            noteSuccess(url)
+            if (code in 200..299) {
+                val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                val arr = json.optJSONArray("characters") ?: org.json.JSONArray()
+                val list = (0 until arr.length()).mapNotNull { i ->
+                    val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                    val id = o.optString("id", "")
+                    if (id.isEmpty()) return@mapNotNull null
+                    CastCharacter(
+                        id = id,
+                        name = o.optString("name", id),
+                        color = o.optString("color", "#8b5cd6"),
+                        flower = o.optString("flower", "star"),
+                        tagline = o.optString("tagline", ""),
+                        voice = if (o.isNull("voice")) null else o.optString("voice", "").ifEmpty { null },
+                        avatar = if (o.isNull("avatar")) null else o.optString("avatar", "").ifEmpty { null },
+                        custom = o.optBoolean("custom", false),
+                    )
+                }
+                CastInfo(active = json.optString("active", "lily"), characters = list)
+            } else null
+        } catch (e: Exception) {
+            noteFailure()
+            null
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
     /** Ask the PC's Lily for a reply. Returns her text, or a human-readable failure. */
     suspend fun chat(
         message: String,
         model: String = LilyConfig.MODEL,
         images: List<String> = emptyList(),
         attachments: List<Attachment> = emptyList(),
+        character: String? = null,
+        engine: String = LilyConfig.ENGINE,
+        freeActions: Boolean = false,
     ): ChatResult =
         withContext(Dispatchers.IO) {
             var conn: HttpURLConnection? = null
@@ -288,6 +345,9 @@ object LilyApi {
                 val body = JSONObject()
                     .put("message", message)
                     .put("model", model)
+                if (engine.isNotBlank()) body.put("engine", engine)
+                if (!character.isNullOrBlank()) body.put("character", character)
+                if (freeActions) body.put("freeActions", true)
                 if (images.isNotEmpty()) {
                     val arr = org.json.JSONArray()
                     images.forEach { arr.put(it) }
@@ -326,6 +386,43 @@ object LilyApi {
                 conn?.disconnect()
             }
         }
+
+    /**
+     * Desktop parity for the 6 GB VRAM hand-off: once a GPU-voice reply has been
+     * spoken, ask the PC to reload the LLM in the background while the user reads
+     * or types (the PC skips it when free VRAM is low or a model is already loaded).
+     * Fire-and-forget: warming never affects the chat itself.
+     */
+    suspend fun chatWarm(
+        model: String = LilyConfig.MODEL,
+        character: String? = null,
+        freeActions: Boolean = false,
+    ) {
+        withContext(Dispatchers.IO) {
+            var conn: HttpURLConnection? = null
+            val url = activeUrl
+            try {
+                conn = connect("/api/chat/warm").apply {
+                    requestMethod = "POST"
+                    doOutput = true
+                    connectTimeout = 4000
+                    readTimeout = 8000
+                    setRequestProperty("Content-Type", "application/json")
+                    setRequestProperty("Authorization", "Bearer ${LilyPairing.authToken}")
+                }
+                val body = JSONObject().put("model", model)
+                if (!character.isNullOrBlank()) body.put("character", character)
+                if (freeActions) body.put("freeActions", true)
+                OutputStreamWriter(conn.outputStream, "UTF-8").use { it.write(body.toString()) }
+                conn.responseCode
+                noteSuccess(url)
+            } catch (e: Exception) {
+                // best-effort only
+            } finally {
+                conn?.disconnect()
+            }
+        }
+    }
 
     /**
      * Fetch synthesized WAV audio for [text] from the PC (Milestone 3b).
@@ -578,7 +675,7 @@ object LilyApi {
      * never double-talk her. Returns the JSON when she has a line (with kind +
      * text), or null when nothing is due / the PC is unreachable.
      */
-    suspend fun soulPoll(model: String, recent: String, mood: String): JSONObject? =
+    suspend fun soulPoll(model: String, recent: String, mood: String, character: String? = null): JSONObject? =
         withContext(Dispatchers.IO) {
             var conn: HttpURLConnection? = null
             val url = activeUrl
@@ -591,11 +688,12 @@ object LilyApi {
                     setRequestProperty("Content-Type", "application/json")
                     setRequestProperty("Authorization", "Bearer ${LilyPairing.authToken}")
                 }
-                val body = JSONObject()
+                val soulBody = JSONObject()
                     .put("model", model)
                     .put("recent", recent)
                     .put("mood", mood)
-                    .toString()
+                if (!character.isNullOrBlank()) soulBody.put("character", character)
+                val body = soulBody.toString()
                 OutputStreamWriter(conn.outputStream, "UTF-8").use { it.write(body) }
                 val code = conn.responseCode
                 noteSuccess(url)
@@ -625,11 +723,12 @@ object LilyApi {
      * and away (tunnel on) both get the saved personality on the first try,
      * instead of failing against whichever door happened to be remembered.
      */
-    suspend fun getPersona(): JSONObject? = withContext(Dispatchers.IO) {
+    suspend fun getPersona(character: String? = null): JSONObject? = withContext(Dispatchers.IO) {
+        val path = if (character.isNullOrBlank()) "/api/persona" else "/api/persona?character=" + URLEncoder.encode(character, "UTF-8")
         for (url in doorOrder()) {
             var conn: HttpURLConnection? = null
             try {
-                conn = connect("/api/persona").apply {
+                conn = connect(path).apply {
                     requestMethod = "GET"
                     connectTimeout = 3000
                     readTimeout = 10000
@@ -654,11 +753,12 @@ object LilyApi {
      * The write is idempotent, so a failed door falls through to the other one
      * rather than making the user wait for the next health poll.
      */
-    suspend fun savePersona(prompt: String, temperature: Double?, numCtx: Int?): Boolean =
+    suspend fun savePersona(prompt: String, temperature: Double?, numCtx: Int?, character: String? = null): Boolean =
         withContext(Dispatchers.IO) {
             val body = JSONObject().put("prompt", prompt)
             if (temperature != null) body.put("temperature", temperature)
             if (numCtx != null) body.put("numCtx", numCtx)
+            if (!character.isNullOrBlank()) body.put("character", character)
             val payload = body.toString()
             for (url in doorOrder()) {
                 var conn: HttpURLConnection? = null
@@ -763,4 +863,78 @@ object LilyApi {
             conn?.disconnect()
         }
     }
+
+    /** One game from the PC's Desktop Game Night folder (GET /api/games). */
+    data class GameInfo(val id: String, val label: String, val file: String)
+
+    /** The game files the PC can serve right now (only files that exist on its Desktop). */
+    suspend fun games(): List<GameInfo>? = withContext(Dispatchers.IO) {
+        var conn: HttpURLConnection? = null
+        val url = activeUrl
+        try {
+            conn = connect("/api/games").apply {
+                requestMethod = "GET"
+                connectTimeout = 4000
+                readTimeout = 8000
+                setRequestProperty("Authorization", "Bearer ${LilyPairing.authToken}")
+            }
+            val code = conn.responseCode
+            noteSuccess(url)
+            if (code in 200..299) {
+                val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                val arr = json.optJSONArray("games") ?: org.json.JSONArray()
+                (0 until arr.length()).mapNotNull { i ->
+                    val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                    val id = o.optString("id", "")
+                    val file = o.optString("file", "")
+                    if (id.isEmpty() || file.isEmpty()) return@mapNotNull null
+                    GameInfo(id = id, label = o.optString("label", id), file = file)
+                }
+            } else null
+        } catch (e: Exception) {
+            noteFailure()
+            null
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
+
+    /** One response fetched for the Game Night WebView proxy. */
+    data class GameResource(val status: Int, val mime: String?, val bytes: ByteArray)
+
+    /** Fetch a /games/... resource from the PC over the pinned TLS door.
+     *  Called on the WebView's background intercept thread; null when unreachable. */
+    fun fetchGameResource(encodedPath: String): GameResource? {
+        var conn: HttpURLConnection? = null
+        val base = activeUrl
+        return try {
+            conn = connect(encodedPath, base).apply {
+                requestMethod = "GET"
+                connectTimeout = 6000
+                readTimeout = 25000
+                instanceFollowRedirects = false
+                setRequestProperty("Authorization", "Bearer ${LilyPairing.authToken}")
+                setRequestProperty("Accept", "*/*")
+            }
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val bytes = stream?.use { it.readBytes() } ?: ByteArray(0)
+            if (code in 200..299) noteSuccess(base)
+            GameResource(code, conn.contentType, bytes)
+        } catch (e: Exception) {
+            null
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
+    /** Base URL of the PC's /games door (used to keep the WebView on our own pages). */
+    fun gameBaseUrl(): String = activeUrl.trimEnd('/') + "/games/"
+
+    /** Full URL for a game page. The ?token= on this one request sets the HttpOnly
+     *  game cookie so the page's relative voiceclips/ asset requests are authorized. */
+    fun gameUrl(file: String): String =
+        gameBaseUrl() + URLEncoder.encode(file, "UTF-8").replace("+", "%20") +
+            "?token=" + URLEncoder.encode(LilyPairing.authToken, "UTF-8")
 }

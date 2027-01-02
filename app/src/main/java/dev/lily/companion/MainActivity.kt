@@ -44,6 +44,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import org.json.JSONArray
+import org.json.JSONObject
 import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -102,6 +105,7 @@ import dev.lily.companion.ui.AvatarBackdrop
 import dev.lily.companion.voice.MicRecorder
 import dev.lily.companion.ui.AvatarPanel
 import dev.lily.companion.ui.LilyMenuSheet
+import dev.lily.companion.ui.GameNightOverlay
 import dev.lily.companion.ui.PairingScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -150,8 +154,17 @@ class MainActivity : ComponentActivity() {
 private fun LilyRoot() {
     val context = LocalContext.current
     var paired by remember { mutableStateOf(LilyPairing.isVerified()) }
+    // Game Night is bundled in the APK and needs no PC, so it must also be reachable before pairing.
+    var offlineGamesFromPairing by remember { mutableStateOf(false) }
     if (!paired) {
-        PairingScreen(onPaired = { paired = true })
+        if (offlineGamesFromPairing) {
+            GameNightOverlay(onClose = { offlineGamesFromPairing = false })
+        } else {
+            PairingScreen(
+                onPaired = { paired = true; offlineGamesFromPairing = false },
+                onOpenOfflineGames = { offlineGamesFromPairing = true },
+            )
+        }
     } else {
         LilyPocketScreen(onChangePairing = {
             LilyApi.onPairingChanged()
@@ -308,8 +321,39 @@ private fun isPowerPlugged(context: Context): Boolean {
 private fun LilyPocketScreen(onChangePairing: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    // The conversation survives app restarts: loaded from app-private storage on launch (D12).
-    var lines by remember { mutableStateOf(LilyStore.loadLines(context).map { Line(it.first, it.second) }) }
+    // Cast: which friend the phone is talking to (null = follow whoever is active on the PC).
+    var activeChar by remember { mutableStateOf(LilyStore.loadCharacter(context)) }
+    var castList by remember {
+        mutableStateOf(
+            runCatching {
+                val raw = LilyStore.loadCast(context)
+                if (raw.isNullOrBlank()) emptyList()
+                else {
+                    val arr = JSONArray(raw)
+                    (0 until arr.length()).mapNotNull { i ->
+                        val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                        val id = o.optString("id", "")
+                        if (id.isEmpty()) return@mapNotNull null
+                        LilyApi.CastCharacter(
+                            id = id,
+                            name = o.optString("name", id),
+                            color = o.optString("color", "#8b5cd6"),
+                            flower = o.optString("flower", "star"),
+                            tagline = o.optString("tagline", ""),
+                            voice = if (o.isNull("voice")) null else o.optString("voice", "").ifEmpty { null },
+                            avatar = if (o.isNull("avatar")) null else o.optString("avatar", "").ifEmpty { null },
+                            custom = o.optBoolean("custom", false),
+                        )
+                    }
+                }
+            }.getOrDefault(emptyList())
+        )
+    }
+    var castOpen by remember { mutableStateOf(false) }
+    // Game Night (phone side): controller icon -> the PC's Desktop games -> WebView player.
+    var gameNightOpen by remember { mutableStateOf(false) }
+    // The conversation survives app restarts: loaded from app-private storage on launch (D12) - per friend.
+    var lines by remember { mutableStateOf(LilyStore.loadLines(context, activeChar ?: "lily").map { Line(it.first, it.second) }) }
     var draft by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var speaking by remember { mutableStateOf(false) }
@@ -336,17 +380,19 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
     // prefs and paints them on launch, so the box and the lit style chip are never
     // blank while the link is still coming up. The PC stays the source of truth:
     // every load refreshes the cache, and style choices save to the PC on tap.
-    var personaPrompt by remember { mutableStateOf(LilyStore.loadPersonaPrompt(context)) }
-    var personaTemp by remember { mutableStateOf(LilyStore.loadPersonaTemp(context)) } // "Imagination" slider
-    var personaCtx by remember { mutableStateOf(LilyStore.loadPersonaCtx(context)) }   // "Memory span": 2048/4096/8192
+    val personaChar0 = activeChar ?: "lily"
+    var personaPrompt by remember { mutableStateOf(LilyStore.loadPersonaPrompt(context, personaChar0)) }
+    var personaTemp by remember { mutableStateOf(LilyStore.loadPersonaTemp(context, personaChar0)) } // "Imagination" slider
+    var personaCtx by remember { mutableStateOf(LilyStore.loadPersonaCtx(context, personaChar0)) }   // "Memory span": 2048/4096/8192
     var personaExample by remember { mutableStateOf("") }
     var personaStatus by remember { mutableStateOf<String?>(null) }
     var personaBusy by remember { mutableStateOf(false) }
     // The prompt last known to be on the PC (loaded or saved). Compared with the box
     // to tell an unsaved draft apart from the shared copy, so a refresh never eats typing.
-    var syncedPrompt by remember { mutableStateOf(LilyStore.loadSyncedPrompt(context)) }
-    var personaSynced by remember { mutableStateOf(LilyStore.loadPersonaSynced(context)) }
-    var stylePending by remember { mutableStateOf(LilyStore.loadStylePending(context)) }
+    var syncedPrompt by remember { mutableStateOf(LilyStore.loadSyncedPrompt(context, personaChar0)) }
+    var personaSynced by remember { mutableStateOf(LilyStore.loadPersonaSynced(context, personaChar0)) }
+    var stylePending by remember { mutableStateOf(LilyStore.loadStylePending(context, personaChar0)) }
+    var roleplayActions by remember { mutableStateOf(LilyStore.loadFreeActions(context, personaChar0)) }
     val personaMutex = remember { Mutex() }
     val personaRefreshMutex = remember { Mutex() }
     // User vibe slots: two saved imagination values (tap = apply if saved,
@@ -357,11 +403,11 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
     var userVibe1Ctx by remember { mutableStateOf(LilyStore.loadUserVibeCtx(context, 1)) }
     // Radio group: which chip is lit - a preset's name | "v0" | "v1" | "" (custom mix).
     // One at a time, by user request; dragging the slider clears the light.
-    var activeChip by remember { mutableStateOf(LilyStore.loadActiveChip(context) ?: "") }
+    var activeChip by remember { mutableStateOf(LilyStore.loadActiveChip(context, personaChar0) ?: "") }
 
-    LaunchedEffect(personaPrompt) { LilyStore.savePersonaPrompt(context, personaPrompt) }
-    LaunchedEffect(personaTemp) { LilyStore.savePersonaTemp(context, personaTemp) }
-    LaunchedEffect(personaCtx) { LilyStore.savePersonaCtx(context, personaCtx) }
+    LaunchedEffect(personaPrompt, activeChar) { LilyStore.savePersonaPrompt(context, personaPrompt, activeChar ?: "lily") }
+    LaunchedEffect(personaTemp, activeChar) { LilyStore.savePersonaTemp(context, personaTemp, activeChar ?: "lily") }
+    LaunchedEffect(personaCtx, activeChar) { LilyStore.savePersonaCtx(context, personaCtx, activeChar ?: "lily") }
     // (The lit chip is saved explicitly by the handlers below, never on first
     // composition - otherwise an untouched launch would erase "never chosen" and
     // stop a matching preset from lighting up on the first PC load.)
@@ -380,8 +426,11 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
     // Pull the shared persona from the PC. Safe on every connect / menu open: it
     // never overwrites an unsaved prompt draft, and it pushes a pending style
     // change to the PC instead of throwing it away.
-    suspend fun refreshPersona() = personaRefreshMutex.withLock {
-        val p = LilyApi.getPersona() ?: return@withLock
+    suspend fun refreshPersona(forChar: String? = null) = personaRefreshMutex.withLock {
+        val ck = forChar ?: activeChar ?: "lily"
+        val p = LilyApi.getPersona(ck) ?: return@withLock
+        // The user may have switched friend while this was in flight - never apply a stale sheet.
+        if ((activeChar ?: "lily") != ck) return@withLock
         val pcPrompt = p.optString("prompt", "")
         val pcTemp = p.optDouble("temperature", 0.78).toFloat()
         val pcCtx = p.optInt("numCtx", 4096).let { if (it in listOf(2048, 4096, 8192)) it else 4096 }
@@ -389,52 +438,55 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
         val draftEdited = personaPrompt.trim() != syncedPrompt
         if (!draftEdited) personaPrompt = pcPrompt
         syncedPrompt = pcPrompt
-        LilyStore.saveSyncedPrompt(context, pcPrompt)
+        LilyStore.saveSyncedPrompt(context, pcPrompt, ck)
         personaSynced = true
-        LilyStore.savePersonaSynced(context, true)
+        LilyStore.savePersonaSynced(context, true, ck)
         if (stylePending) {
             // Local style (preset/vibe/slider) is newer than the PC copy: push it
             // with the PC's own prompt so the shared text is never clobbered.
             val ok = personaMutex.withLock {
-                LilyApi.savePersona(pcPrompt, personaTemp.toDouble(), personaCtx)
+                LilyApi.savePersona(pcPrompt, personaTemp.toDouble(), personaCtx, ck)
             }
             if (ok) {
-                stylePending = false
-                LilyStore.saveStylePending(context, false)
+                if ((activeChar ?: "lily") == ck) stylePending = false
+                LilyStore.saveStylePending(context, false, ck)
             }
         } else {
-            val persistedChip = LilyStore.loadActiveChip(context)
+            val persistedChip = LilyStore.loadActiveChip(context, ck)
             val sameAsLocal = Math.abs(pcTemp - personaTemp) <= 0.02f && pcCtx == personaCtx
             val chip = if (sameAsLocal && persistedChip != null) persistedChip else chipForValue(pcTemp)
             personaTemp = pcTemp
             personaCtx = pcCtx
             activeChip = chip
-            LilyStore.savePersonaTemp(context, pcTemp)
-            LilyStore.savePersonaCtx(context, pcCtx)
-            LilyStore.saveActiveChip(context, chip)
+            LilyStore.savePersonaTemp(context, pcTemp, ck)
+            LilyStore.savePersonaCtx(context, pcCtx, ck)
+            LilyStore.saveActiveChip(context, chip, ck)
         }
     }
 
     // Persist a style choice on the phone immediately, then push it to the shared
     // persona file on the PC (tap = saved; no extra trip to the Save button).
     fun pushStyle(chip: String, temp: Float, ctx: Int) {
+        val ck = activeChar ?: "lily"
         personaTemp = temp
         personaCtx = ctx
         activeChip = chip
-        LilyStore.saveActiveChip(context, chip)
+        LilyStore.saveActiveChip(context, chip, ck)
         stylePending = true
-        LilyStore.saveStylePending(context, true)
+        LilyStore.saveStylePending(context, true, ck)
         if (!personaSynced) return // the first successful load will push it with the PC's prompt
         scope.launch {
             val ok = personaMutex.withLock {
-                LilyApi.savePersona(syncedPrompt, temp.toDouble(), ctx)
+                LilyApi.savePersona(syncedPrompt, temp.toDouble(), ctx, ck)
             }
             if (ok) {
-                personaSynced = true
-                LilyStore.savePersonaSynced(context, true)
-                if (personaTemp == temp && personaCtx == ctx) {
-                    stylePending = false
-                    LilyStore.saveStylePending(context, false)
+                LilyStore.savePersonaSynced(context, true, ck)
+                if ((activeChar ?: "lily") == ck) {
+                    personaSynced = true
+                    if (personaTemp == temp && personaCtx == ctx) {
+                        stylePending = false
+                        LilyStore.saveStylePending(context, false, ck)
+                    }
                 }
             }
         }
@@ -444,26 +496,27 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
         scope.launch {
             personaBusy = true
             personaStatus = null
+            val ck = activeChar ?: "lily"
             val sentPrompt = personaPrompt.trim()
             val sentTemp = personaTemp
             val sentCtx = personaCtx
             val ok = personaMutex.withLock {
-                LilyApi.savePersona(sentPrompt, sentTemp.toDouble(), sentCtx)
+                LilyApi.savePersona(sentPrompt, sentTemp.toDouble(), sentCtx, ck)
             }
             personaBusy = false
             if (ok) {
-                personaPrompt = sentPrompt
-                syncedPrompt = sentPrompt
-                LilyStore.saveSyncedPrompt(context, sentPrompt)
-                personaSynced = true
-                LilyStore.savePersonaSynced(context, true)
-                if (personaTemp == sentTemp && personaCtx == sentCtx) {
+                LilyStore.saveSyncedPrompt(context, sentPrompt, ck)
+                LilyStore.savePersonaSynced(context, true, ck)
+                LilyStore.saveStylePending(context, false, ck)
+                if ((activeChar ?: "lily") == ck) {
+                    personaPrompt = sentPrompt
+                    syncedPrompt = sentPrompt
+                    personaSynced = true
                     stylePending = false
-                    LilyStore.saveStylePending(context, false)
+                    personaStatus = "Saved - this is who they are now."
                 }
-                personaStatus = "Saved - this is who they are now."
             } else {
-                personaStatus = "Could not reach the PC - try again."
+                if ((activeChar ?: "lily") == ck) personaStatus = "Could not reach the PC - try again."
             }
         }
     }
@@ -710,9 +763,87 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
         }
     }
 
+    // --- Cast: switch friend from the phone (the ‹ next to the name opens the picker) ---
+    fun pickCharacter(c: LilyApi.CastCharacter) {
+        castOpen = false
+        if (c.id == (activeChar ?: "")) return
+        val prev = activeChar
+        if (prev != null) LilyStore.saveLines(context, lines.map { it.fromUser to it.text }, prev)
+        activeChar = c.id
+        LilyStore.saveCharacter(context, c.id)
+        lines = LilyStore.loadLines(context, c.id).map { Line(it.first, it.second) }
+        // Each friend has their own add-on prompt / style on the PC and in the phone cache:
+        // switch to their cached sheet immediately (blank if they have no add-on yet), then
+        // refresh from the PC so the previous friend's words never carry over.
+        val ck = c.id
+        personaPrompt = LilyStore.loadPersonaPrompt(context, ck)
+        syncedPrompt = LilyStore.loadSyncedPrompt(context, ck)
+        personaTemp = LilyStore.loadPersonaTemp(context, ck)
+        personaCtx = LilyStore.loadPersonaCtx(context, ck)
+        activeChip = LilyStore.loadActiveChip(context, ck) ?: ""
+        personaSynced = LilyStore.loadPersonaSynced(context, ck)
+        stylePending = LilyStore.loadStylePending(context, ck)
+        roleplayActions = LilyStore.loadFreeActions(context, ck)
+        personaStatus = null
+        // Each friend brings their own default voice + avatar when the PC knows them.
+        if (!c.voice.isNullOrBlank()) selectedVoice = c.voice
+        if (!c.avatar.isNullOrBlank()) chooseAvatar(c.avatar)
+        scope.launch { refreshPersona(ck) }
+    }
+    // Cache the roster on the phone so the picker still lists the friends while the PC reconnects.
+    fun cacheCast(list: List<LilyApi.CastCharacter>) {
+        runCatching {
+            val arr = JSONArray()
+            list.forEach { c ->
+                arr.put(
+                    JSONObject()
+                        .put("id", c.id).put("name", c.name).put("color", c.color)
+                        .put("flower", c.flower).put("tagline", c.tagline)
+                        .put("voice", c.voice ?: JSONObject.NULL)
+                        .put("avatar", c.avatar ?: JSONObject.NULL)
+                        .put("custom", c.custom)
+                )
+            }
+            LilyStore.saveCast(context, arr.toString())
+        }
+    }
+    // First connect: load the roster and adopt the friend who is active on the PC
+    // (unless this phone already chose someone).
+    LaunchedEffect(connection) {
+        if (connection == LilyApi.ConnectionMode.TUNNEL || connection == LilyApi.ConnectionMode.LAN || connection == LilyApi.ConnectionMode.USB) {
+            val info = LilyApi.characters()
+            if (info != null) {
+                castList = info.characters
+                cacheCast(info.characters)
+                val cur = activeChar
+                if (cur == null || info.characters.none { it.id == cur }) {
+                    val pick = info.characters.firstOrNull { it.id == info.active } ?: info.characters.firstOrNull()
+                    if (pick != null) pickCharacter(pick)
+                }
+            }
+        }
+    }
+    // Every time the picker opens, refresh the roster so a friend added on the PC shows up.
+    // If this phone was on a friend the PC no longer offers (e.g. one hidden until their model exists),
+    // fall back to the PC's active friend so nothing stale is left selected.
+    LaunchedEffect(castOpen) {
+        if (castOpen) {
+            val info = LilyApi.characters()
+            if (info != null) {
+                castList = info.characters
+                cacheCast(info.characters)
+                val cur = activeChar
+                if (cur == null || info.characters.none { it.id == cur }) {
+                    val pick = info.characters.firstOrNull { it.id == info.active } ?: info.characters.firstOrNull()
+                    if (pick != null) pickCharacter(pick)
+                }
+            }
+        }
+    }
+
     // Persist everything worth remembering: the conversation (capped, app-private) and
     // the menu settings, so a restart or a crash never loses her memory or your choices.
-    LaunchedEffect(lines) { LilyStore.saveLines(context, lines.map { it.fromUser to it.text }) }
+    LaunchedEffect(lines) { LilyStore.saveLines(context, lines.map { it.fromUser to it.text }, activeChar ?: "lily") }
     LaunchedEffect(selectedVoice, selectedModel, speakReplies, moodAuto) {
         LilyStore.saveSettings(context, selectedVoice, selectedModel, speakReplies, moodAuto)
     }
@@ -768,6 +899,14 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
         speaking = false
     }
 
+    /** Once the voice is done, give the brain its turn again (desktop parity: /api/chat/warm). */
+    fun warmBrainSoon() {
+        scope.launch {
+            delay(1_200)
+            LilyApi.chatWarm(selectedModel, activeChar, freeActions = roleplayActions)
+        }
+    }
+
     /** Ask the PC to synthesize [text], then play it and animate her mouth while it plays. */
     fun speakReply(text: String) {
         if (!speakReplies) return // muted — she answers in text only
@@ -788,10 +927,15 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
                         speaking = false
                         runCatching { done.release() }
                         player[0] = null
+                        warmBrainSoon() // voice finished -> reload the LLM while the user reads/types
                     }
                     speaking = true
                     mp.start()
+                } else {
+                    warmBrainSoon()
                 }
+            } else {
+                warmBrainSoon() // synthesis failed after the eviction - warm the brain back anyway
             }
         }
     }
@@ -869,7 +1013,11 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
         scope.launch {
             val images = atts.filter { it.isImage }.map { it.base64 }
             val docs = atts.filter { !it.isImage }.map { LilyApi.Attachment(it.name, it.mime, it.base64) }
-            when (val result = LilyApi.chat(msg, selectedModel, images, docs)) {
+            // Tell the PC which voice engine follows: a Chatterbox reply lets the LLM
+            // leave VRAM the moment it finishes (the PC evicts it before speaking), so
+            // voice + text take turns on a 6 GB card instead of spilling to shared memory.
+            val voiceEngine = if (speakReplies) LilyConfig.ENGINE else "off"
+            when (val result = LilyApi.chat(msg, selectedModel, images, docs, activeChar, engine = voiceEngine, freeActions = roleplayActions)) {
                 is LilyApi.ChatResult.Ok -> {
                     lines = lines + Line(fromUser = false, text = result.reply)
                     LilyStore.saveLastChatAt(context, System.currentTimeMillis())
@@ -966,7 +1114,7 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
                 val recent = lines.takeLast(6).joinToString("\n") {
                     (if (it.fromUser) "User: " else "Lily: ") + it.text
                 }.take(1200)
-                val r = LilyApi.soulPoll(selectedModel, recent, mood)
+                val r = LilyApi.soulPoll(selectedModel, recent, mood, activeChar)
                 if (r != null) {
                     val kind = r.optString("kind", "spontaneous")
                     val text = r.optString("text", "").trim()
@@ -1013,6 +1161,7 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
             lightScale = lightScale,
             freeWill = freeWill,
             fpsCap = fpsCap,
+            active = !gameNightOpen,
             backdrop = AvatarBackdrop.GRADIENT,
             modifier = Modifier.fillMaxSize(),
         )
@@ -1023,6 +1172,18 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
                 .padding(top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // ‹ brings back the cast picker ("Who are you talking to?") — same as the desktop header.
+            Text(
+                text = "‹",
+                color = Color(0xFFE6EDF7),
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable { castOpen = true }
+                    .padding(horizontal = 8.dp),
+            )
+            Spacer(Modifier.width(2.dp))
             // Live link light (D13 + Docked): BLUE = Docked (USB cable, zero network),
             // GREEN = tunnel (encrypted), YELLOW = LAN fallback (home only, token-gated),
             // RED = unreachable, GREY = checking. The color is the honest signal; the
@@ -1037,7 +1198,7 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
             Box(modifier = Modifier.size(9.dp).clip(CircleShape).background(dot))
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "Lily",
+                text = castList.firstOrNull { it.id == (activeChar ?: "") }?.name ?: "Lily",
                 color = Color(0xFFE6EDF7),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -1123,6 +1284,10 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
             IconButton(onClick = { clipboardOpen = !clipboardOpen }) {
                 ClipboardGlyph(active = clipboardOpen)
             }
+            // Game Night — ten offline games bundled in the app (controller icon).
+            IconButton(onClick = { gameNightOpen = true }) {
+                GamepadGlyph()
+            }
         }
 
         // The menu (Mood / Voice / Settings) — a bottom sheet over the avatar.
@@ -1138,11 +1303,16 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
             onFpsCap = { fpsCap = it },
             personaPrompt = personaPrompt,
             onPersonaPrompt = { personaPrompt = it },
+            roleplayActions = roleplayActions,
+            onRoleplayActions = { v ->
+                roleplayActions = v
+                LilyStore.saveFreeActions(context, v, activeChar ?: "lily")
+            },
             personaTemp = personaTemp,
             onPersonaTemp = {
                 personaTemp = it
                 activeChip = "" // dragging = custom mix
-                LilyStore.saveActiveChip(context, "")
+                LilyStore.saveActiveChip(context, "", activeChar ?: "lily")
             },
             onPersonaTempFinished = { pushStyle("", personaTemp, personaCtx) },
             personaCtx = personaCtx,
@@ -1211,7 +1381,7 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
             onLightScale = { lightScale = it },
             onClearChat = {
                 lines = emptyList()
-                LilyStore.clearLines(context)
+                LilyStore.clearLines(context, activeChar ?: "lily")
                 chatOpen = false
             },
             docked = docked,
@@ -1231,6 +1401,41 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
             },
             onDismiss = { menuOpen = false },
         )
+
+        if (castOpen) {
+            AlertDialog(
+                onDismissRequest = { castOpen = false },
+                confirmButton = { TextButton(onClick = { castOpen = false }) { Text("Close") } },
+                title = { Text("Who are you talking to?") },
+                text = {
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        if (castList.isEmpty()) {
+                            Text(text = "No friends found — is your PC reachable?", fontSize = 13.sp, color = Color(0xFFB8AAD6))
+                        }
+                        castList.forEach { c ->
+                            val isActive = c.id == (activeChar ?: "")
+                            val dotColor = runCatching { Color(android.graphics.Color.parseColor(c.color)) }.getOrDefault(Color(0xFF8B5CD6))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { pickCharacter(c) }
+                                    .padding(horizontal = 6.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(dotColor))
+                                Spacer(Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(text = c.name, fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium, fontSize = 15.sp, color = Color(0xFF1B1530))
+                                    if (c.tagline.isNotBlank()) Text(text = c.tagline, fontSize = 12.sp, color = Color(0xFF6B5B8C))
+                                }
+                                if (isActive) Text(text = "✓", color = Color(0xFF1E9E6A), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            }
+                        }
+                    }
+                },
+            )
+        }
 
         // The chat + input bar hide while the menu is open, so the sheet's bottom
         // (Settings) is never covered by the always-on input row.
@@ -1494,6 +1699,10 @@ private fun LilyPocketScreen(onChangePairing: () -> Unit) {
             }
         }
         }
+
+        if (gameNightOpen) {
+            GameNightOverlay(onClose = { gameNightOpen = false })
+        }
     }
 }
 
@@ -1691,3 +1900,26 @@ private fun inferMood(text: String): String {
 }
 
 private fun String.containsAny(vararg keys: String): Boolean = keys.any { this.contains(it) }
+
+
+/** Little controller glyph for the Game Night button in the header. */
+@Composable
+private fun GamepadGlyph() {
+    val c = Color(0xFFE6EDF7)
+    Canvas(modifier = Modifier.size(22.dp)) {
+        val w = size.width
+        val h = size.height
+        val s = 1.6f.dp.toPx()
+        drawRoundRect(
+            color = c,
+            topLeft = Offset(w * 0.03f, h * 0.27f),
+            size = Size(w * 0.94f, h * 0.48f),
+            cornerRadius = CornerRadius(w * 0.23f),
+            style = Stroke(s),
+        )
+        drawLine(c, Offset(w * 0.245f, h * 0.41f), Offset(w * 0.245f, h * 0.61f), s)
+        drawLine(c, Offset(w * 0.155f, h * 0.51f), Offset(w * 0.335f, h * 0.51f), s)
+        drawCircle(c, radius = w * 0.048f, center = Offset(w * 0.70f, h * 0.45f))
+        drawCircle(c, radius = w * 0.048f, center = Offset(w * 0.80f, h * 0.57f))
+    }
+}

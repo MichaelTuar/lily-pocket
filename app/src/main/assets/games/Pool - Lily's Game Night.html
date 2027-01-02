@@ -1,0 +1,2338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pool Night - A Lily's Game Night</title>
+<style>
+  :root { --cream:#fff9ee; --gold:#f0c56a; --ink:#241c14; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--cream);
+    background: radial-gradient(900px 600px at 15% 0%, rgba(240,170,90,.18), transparent 60%), radial-gradient(700px 500px at 88% 12%, rgba(120,140,240,.14), transparent 60%), linear-gradient(180deg,#0a111c 0%,#101827 55%,#0a1018 100%);
+    min-height: 100vh; overflow-x: hidden;
+  }
+  #bg-layer { position: fixed; inset: 0; z-index: 0; background-color: #0b1018; background-position: center; background-size: cover; background-repeat: no-repeat; transition: background-image .35s ease; }
+  #bg-layer::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 44%, rgba(8,13,22,.26) 0%, rgba(5,9,15,.68) 68%, rgba(3,6,11,.9) 100%); }
+  body::before { content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: .2; background-image: repeating-linear-gradient(104deg, transparent 0 26px, rgba(190,215,255,.05) 26px 27px, transparent 27px 58px); background-size: 100% 220%; animation: rain 14s linear infinite; }
+  @keyframes rain { from { background-position: 0 0; } to { background-position: 0 220%; } }
+  @media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
+  button { font: inherit; color: inherit; } .hidden { display: none !important; }
+  #app { position: relative; z-index: 2; width: 100%; max-width: none; margin: 0 auto; padding: 8px clamp(10px, 1.5vw, 24px) 10px; display: flex; flex-direction: column; gap: 7px; min-height: 100vh; }
+  #topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-badge { width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #4fc7a6, #1c705c); display: grid; place-items: center; color: #fff; box-shadow: 0 4px 14px rgba(28,112,92,.45); flex: 0 0 auto; }
+  .brand h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 25px; letter-spacing: .5px; color: #ffe9c9; line-height: 1.05; }
+  .brand p { margin: 1px 0 0; font-size: 11px; color: rgba(255,249,238,.62); letter-spacing: .3px; }
+  .top-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .ghost-btn { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); color: #f7efe2; padding: 6px 11px; border-radius: 9px; cursor: pointer; font-size: 12px; transition: background .15s, border-color .15s; }
+  .ghost-btn:hover:not(:disabled) { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.3); }
+  .ghost-btn:disabled { opacity: .4; cursor: default; }
+  .ghost-btn[aria-pressed="true"] { border-color: rgba(255,150,150,.6); color: #ffd4d4; }
+  .ghost-btn[aria-pressed="false"] { border-color: rgba(125,224,189,.65); color: #d9f8ea; }
+  .primary-btn { background: linear-gradient(135deg,#f6c453,#e99a3a); color: #2b1d0c; border: none; font-weight: 800; padding: 11px 22px; border-radius: 12px; cursor: pointer; font-size: 15px; box-shadow: 0 6px 18px rgba(240,170,70,.35); transition: transform .12s, filter .15s; }
+  .primary-btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+  .primary-btn:disabled { opacity: .45; cursor: default; transform: none; filter: grayscale(.35); }
+  #speech-slot { flex: 0 0 auto; min-height: 38px; display: flex; align-items: center; justify-content: center; }
+  #speech { max-width: 780px; display: flex; align-items: center; gap: 8px; background: rgba(12,18,28,.84); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 4px 14px 4px 7px; min-height: 36px; backdrop-filter: blur(4px); }
+  #speech.pop { animation: speechPop .25s ease-out; }
+  @keyframes speechPop { from { transform: scale(.96); opacity: .4; } to { transform: scale(1); opacity: 1; } }
+  #speech-avatar { width: 27px; height: 27px; border-radius: 50%; background: #1a2433; display: grid; place-items: center; flex: 0 0 auto; border: 1px solid rgba(255,255,255,.18); }
+  #speech-name { font-size: 11px; color: #f6c453; margin-right: 6px; font-weight: 700; }
+  #speech-text { font-size: 13px; color: #fff4e2; }
+
+  /* ---------- pool layout ---------- */
+  #gamefield { flex: 1 1 auto; display: flex; justify-content: space-between; align-items: flex-start; gap: clamp(10px, 1.4vw, 24px); width: 100%; max-width: none; margin: 0 auto; min-height: 0; }
+  #table-column { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+  #pool-frame { padding: 0; border-radius: 18px; background: none; box-shadow: none; max-width: 100%; }
+  #pool-canvas { display: block; border-radius: 18px; background: transparent; touch-action: none; cursor: crosshair; }
+  #table-hint { font-size: 11px; color: rgba(255,249,238,.55); text-align: center; line-height: 1.35; max-width: 760px; }
+  /* precision aiming controls: hold < / > to turn the cue in tiny steps, hold Shoot to charge power and release to strike */
+  #aim-controls { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 2px; width: 100%; }
+  .aim-btn { width: 62px; height: 46px; border-radius: 13px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.07); color: #fff7ea; font-size: 26px; font-weight: 900; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0 0 3px; transition: background .15s, border-color .15s, transform .08s, opacity .15s; touch-action: none; -webkit-user-select: none; user-select: none; }
+  .aim-btn:hover:not(:disabled) { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.36); }
+  .aim-btn:active:not(:disabled), .aim-btn.holding { background: rgba(246,196,83,.24); border-color: rgba(246,196,83,.8); color: #fff3d6; transform: scale(.95); }
+  .aim-btn:focus-visible, .shoot-btn:focus-visible { outline: 2px solid #f6c453; outline-offset: 2px; }
+  .shoot-btn { position: relative; height: 46px; min-width: 196px; padding: 0 16px 8px; border-radius: 13px; border: 1px solid rgba(125,224,189,.62); background: rgba(60,150,120,.24); color: #e9fff4; font-weight: 800; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; transition: background .15s, border-color .15s, color .15s, opacity .15s; touch-action: none; -webkit-user-select: none; user-select: none; }
+  .shoot-btn:hover:not(:disabled) { background: rgba(70,170,135,.34); }
+  .shoot-btn.charging { border-color: #f6c453; background: rgba(246,196,83,.24); color: #fff3d6; }
+  .aim-btn:disabled, .shoot-btn:disabled { opacity: .36; cursor: default; }
+  .aim-btn:disabled:hover, .shoot-btn:disabled:hover { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.2); }
+  .shoot-btn:disabled:hover { background: rgba(60,150,120,.24); border-color: rgba(125,224,189,.4); }
+  #shoot-meter { position: absolute; left: 12px; right: 12px; bottom: 7px; height: 5px; border-radius: 99px; background: rgba(0,0,0,.38); overflow: hidden; }
+  #shoot-fill { display: block; height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #7de0bd 0%, #f6c453 62%, #ff7a5a 100%); }
+  #aim-cap { font-size: 10.5px; color: rgba(255,249,238,.5); letter-spacing: .3px; margin-right: 2px; white-space: nowrap; }
+  @media (max-width: 760px) { #aim-cap { display: none; } .shoot-btn { min-width: 150px; } }
+  #side-panel { flex: 0 0 clamp(280px, 19vw, 350px); width: auto; display: flex; flex-direction: column; gap: 8px; }
+  .panel-box { background: rgba(9,15,25,.84); border: 1px solid rgba(255,255,255,.13); border-radius: 15px; padding: 9px 10px; box-shadow: 0 8px 18px rgba(0,0,0,.28); }
+  .panel-label { font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase; color: rgba(255,249,238,.55); margin-bottom: 6px; }
+  .turn-box { display: flex; align-items: center; gap: 9px; }
+  .turn-box .avatar { width: 38px; height: 38px; border-radius: 50%; background: #182233; display: grid; place-items: center; border: 2px solid rgba(255,255,255,.16); flex: 0 0 auto; }
+  .turn-box.active .avatar { border-color: #f6c453; box-shadow: 0 0 0 2px rgba(246,196,83,.28), 0 0 14px rgba(246,196,83,.3); }
+  #turn-player { font-weight: 800; font-size: 14px; color: #fff7ea; line-height: 1.15; }
+  #turn-sub { font-size: 11px; color: rgba(255,249,238,.65); line-height: 1.3; margin-top: 1px; }
+  #turn-badge { margin-left: auto; font-size: 9.5px; font-weight: 800; letter-spacing: .4px; padding: 2px 7px; border-radius: 99px; background: rgba(246,196,83,.18); border: 1px solid rgba(246,196,83,.55); color: #ffe3a3; white-space: nowrap; }
+  .group-row { margin-bottom: 8px; }
+  .group-row + .group-row { margin-bottom: 0; }
+  .group-legend { margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(255,255,255,.09); display: flex; flex-direction: column; gap: 3px; font-size: 10.5px; line-height: 1.35; color: rgba(255,249,238,.7); }
+  .group-legend.hidden { display: none; }
+  .group-legend .lg { display: flex; align-items: flex-start; gap: 6px; }
+  .group-legend .lg-dot { width: 11px; height: 11px; border-radius: 50%; flex: 0 0 auto; display: inline-block; margin-top: 2px; }
+  .group-legend .lg-dot.gold { border: 2px solid #ffe08a; box-shadow: 0 0 5px rgba(255,224,138,.45); }
+  .group-legend .lg-dot.red { border: 2px solid #ff6b6b; box-shadow: 0 0 5px rgba(255,107,107,.45); }
+  .group-top { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-bottom: 4px; }
+  .group-top b { color: #fff6e9; }
+  .group-tag { margin-left: auto; font-size: 10px; font-weight: 800; color: #ffe3a3; }
+  .group-tag.open { color: rgba(255,249,238,.55); }
+  .ball-chips { display: flex; flex-wrap: wrap; gap: 4px; min-height: 24px; align-items: center; }
+  .bchip { width: 23px; height: 23px; border-radius: 50%; display: inline-grid; place-items: center; font-weight: 900; font-size: 9.5px; color: #fff; border: 2px solid rgba(255,255,255,.72); box-shadow: 0 2px 4px rgba(0,0,0,.35); flex: 0 0 auto; }
+  .bchip.stripe { background: #f6f1e4 !important; color: #221a10; position: relative; overflow: hidden; }
+  .bchip.stripe::before { content: ""; position: absolute; left: 0; right: 0; top: 5px; bottom: 5px; background: var(--bc); }
+  .bchip.stripe span { position: relative; z-index: 1; background: #fff; border-radius: 50%; width: 15px; height: 15px; display: grid; place-items: center; font-size: 8.5px; color: #221a10; }
+  .no-balls { font-size: 10.5px; color: rgba(255,249,238,.5); }
+  #pool-status { font-size: 12px; line-height: 1.45; color: rgba(255,249,238,.88); min-height: 36px; }
+  #pool-status b { color: #ffe0a8; }
+  .side-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .side-actions .ghost-btn { padding: 6px 10px; font-size: 11.5px; }
+  #pool-controls-hint { font-size: 10.5px; color: rgba(255,249,238,.55); line-height: 1.4; margin-top: 6px; }
+  .keyrow { display: inline-block; padding: 1px 5px; border-radius: 5px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); font-size: 10.5px; color: #fff6e9; margin: 0 1px; }
+
+  /* ---------- overlays ---------- */
+  .overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(4,8,14,.72); backdrop-filter: blur(5px); overflow-y: auto; }
+  #setup-screen { background: rgba(5,10,18,.34); backdrop-filter: blur(2px); }
+  .start-card, .mini-card { background: linear-gradient(165deg, rgba(21,30,46,.97), rgba(13,21,33,.98) 70%); border: 1px solid rgba(246,196,83,.28); border-radius: 22px; box-shadow: 0 26px 60px rgba(0,0,0,.55); margin: auto; }
+  .start-card { width: min(860px, 100%); padding: 20px 24px; max-height: 96vh; overflow-y: auto; }
+  .start-title { display: flex; align-items: center; gap: 12px; }
+  .start-title .flower-svg { color: #7de0bd; flex: 0 0 auto; }
+  .start-title h2 { margin: 0; font-family: Georgia, serif; font-size: 33px; color: #ffe9c9; letter-spacing: .5px; }
+  .start-title p { margin: 2px 0 0; font-size: 12px; color: rgba(255,249,238,.62); }
+  .start-lede { font-size: 13px; line-height: 1.5; color: rgba(255,249,238,.86); margin: 10px 0 12px; }
+  .start-lede strong { color: #ffe0a8; }
+  .pick-label { font-size: 11px; letter-spacing: .8px; text-transform: uppercase; color: rgba(255,249,238,.6); margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; }
+  #opp-current, #bg-current { color: #f6c453; text-transform: none; letter-spacing: 0; font-size: 11px; }
+  .cast-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 11px; }
+  .cast-btn { display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 12px; border: 2px solid rgba(255,255,255,.13); background: rgba(255,255,255,.04); cursor: pointer; text-align: left; transition: all .15s; }
+  .cast-btn:hover { background: rgba(255,255,255,.09); }
+  .cast-btn.on { border-color: #f6c453; background: rgba(246,196,83,.12); box-shadow: 0 0 0 2px rgba(246,196,83,.2); }
+  .cast-btn .avatar { width: 32px; height: 32px; border-radius: 50%; background: #1a2433; display: grid; place-items: center; border: 2px solid rgba(255,255,255,.15); flex: 0 0 auto; }
+  .cast-btn .cname { font-weight: 700; font-size: 12.5px; color: #fff6e9; }
+  .cast-btn .cdesc { font-size: 10px; color: rgba(255,249,238,.62); line-height: 1.25; }
+  .cast-streak { font-size: 10px; color: #ffd27a; font-weight: 700; margin-left: 4px; }
+  .setup-row { display: flex; align-items: center; gap: 8px; margin-bottom: 11px; flex-wrap: wrap; }
+  .opt-btn { padding: 6px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); cursor: pointer; font-size: 12px; color: #fff7ea; transition: all .15s; }
+  .opt-btn:hover { background: rgba(255,255,255,.09); }
+  .opt-btn.active { border-color: rgba(125,224,189,.7); background: rgba(90,200,160,.14); box-shadow: 0 0 0 2px rgba(125,224,189,.16); font-weight: 700; }
+  /* cue stick picker */
+  .stick-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 11px; }
+  .stick-btn { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 11px; border: 2px solid rgba(255,255,255,.13); background: rgba(255,255,255,.04); cursor: pointer; text-align: left; transition: all .15s; min-width: 0; }
+  .stick-btn:hover { background: rgba(255,255,255,.09); }
+  .stick-btn.active { border-color: #f6c453; background: rgba(246,196,83,.12); box-shadow: 0 0 0 2px rgba(246,196,83,.2); }
+  .stick-swatch { width: 42px; height: 7px; border-radius: 99px; flex: 0 0 auto; transform: rotate(-16deg); box-shadow: 0 1px 3px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.25); border: 1px solid rgba(0,0,0,.35); }
+  .stick-txt { min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+  .stick-txt b { font-size: 11.5px; color: #fff6e9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stick-txt small { font-size: 9.5px; color: rgba(255,249,238,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stick-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: rgba(255,249,238,.75); padding: 5px 9px; border-radius: 9px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); min-width: 0; }
+  .stick-chip-swatch { width: 28px; height: 6px; border-radius: 99px; transform: rotate(-16deg); display: inline-block; flex: 0 0 auto; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 1px 2px rgba(0,0,0,.4); }
+  @media (max-width: 760px) { .stick-picker { grid-template-columns: repeat(2, 1fr); } }
+  .bg-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 11px; }
+  .bg-btn { position: relative; padding: 0; height: 58px; border-radius: 11px; border: 2px solid rgba(255,255,255,.14); background: #0e1622; cursor: pointer; overflow: hidden; color: #fff7ea; transition: transform .12s, border-color .15s; }
+  .bg-btn:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.35); }
+  .bg-btn.active { border-color: #f6c453; box-shadow: 0 0 0 2px rgba(246,196,83,.28); }
+  .bg-thumb { position: absolute; inset: 0; background-size: cover; background-position: center; filter: brightness(.78); }
+  .bg-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 6px 4px; font-size: 10px; font-weight: 700; text-align: left; background: linear-gradient(transparent,rgba(4,8,14,.9)); }
+  .bg-tick { position: absolute; top: 4px; right: 5px; width: 16px; height: 16px; border-radius: 50%; background: #f6c453; color: #2b1d0c; font-size: 10px; font-weight: 900; display: none; place-items: center; }
+  .bg-btn.active .bg-tick { display: grid; } .bg-btn.active .bg-tick::after { content: "✓"; }
+  .records-box { margin: 0 0 12px; padding: 7px 10px; border-radius: 11px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); }
+  .records-title { font-size: 10.5px; letter-spacing: .8px; text-transform: uppercase; color: rgba(255,249,238,.6); margin-bottom: 4px; display: flex; justify-content: space-between; gap: 8px; }
+  .records-sub { text-transform: none; letter-spacing: 0; font-size: 10px; color: rgba(255,249,238,.45); }
+  .records-list { display: flex; flex-wrap: wrap; gap: 5px; }
+  .record-row { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 4px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); font-size: 11px; color: #fff4e2; }
+  .record-row.hot { border-color: rgba(246,196,83,.6); background: rgba(246,196,83,.12); }
+  .record-avatar { width: 21px; height: 21px; border-radius: 50%; background: #182233; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.15); }
+  .record-name { font-weight: 700; } .record-stats { color: #ffe3a3; font-size: 10px; }
+  .records-empty { font-size: 11px; color: rgba(255,249,238,.55); }
+  .start-footer { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; position: sticky; bottom: -20px; margin-bottom: -20px; padding: 14px 0 16px; background: linear-gradient(180deg, rgba(15,23,36,0), rgba(14,22,34,.96) 34%); z-index: 2; }
+  @media (max-width: 760px) { .start-footer { bottom: -14px; margin-bottom: -14px; } }
+
+  .mini-card { width: min(470px, 100%); text-align: center; padding: 24px 26px; }
+  .mini-card h2 { margin: 0 0 6px; font-family: Georgia, serif; font-size: 28px; color: #ffe9c9; }
+  .mini-card p { font-size: 13.5px; color: rgba(255,249,238,.86); line-height: 1.45; margin: 0 0 14px; }
+  .win-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .help-card { width: min(690px, 100%); text-align: left; max-height: 86vh; overflow-y: auto; }
+  .help-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .help-head h3 { margin: 0; font-family: Georgia, serif; font-size: 21px; color: #ffe9c9; }
+  .help-card ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: rgba(255,249,238,.86); -webkit-user-select: text; user-select: text; }
+  .help-card li { margin-bottom: 5px; } .help-card strong { color: #ffe0a8; }
+
+  @media (max-width: 1020px) {
+    #gamefield { flex-direction: column; align-items: center; justify-content: flex-start; }
+    #table-column { flex: 0 0 auto; width: 100%; }
+    #side-panel { width: 100%; flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr; }
+    #side-panel .panel-box.wide { grid-column: 1 / -1; }
+  }
+  @media (max-width: 760px) {
+    #app { padding: 6px 8px 8px; }
+    .brand p { display: none; } .brand h1 { font-size: 21px; }
+    .cast-picker { grid-template-columns: 1fr 1fr; }
+    .bg-picker { grid-template-columns: repeat(2, 1fr); }
+    .start-card { padding: 14px; }
+    .start-title h2 { font-size: 27px; }
+  }
+</style>
+<style id="lily-phone-fit">#btn-table-view{display:none!important;}body{overflow-x:hidden!important;overscroll-behavior-x:none!important;}#start-screen,.overlay{align-items:flex-start!important;overflow-y:auto!important;}.start-card,#start-screen .start-card,.garage-card,.help-card{max-height:none!important;overflow:visible!important;}body::before{animation:none!important;}*{-webkit-tap-highlight-color:transparent;}</style>
+<script id="lily-phone-force2d">try{["bouquet.tableview","petal.tableview"].forEach(function(k){try{if(localStorage.getItem(k)!==null&&localStorage.getItem(k)!=="2d")localStorage.setItem(k,"2d");}catch(e){}});}catch(e){}</script>
+<script id="lily-phone-lockx">(function(){function fix(){if(window.scrollX)window.scrollTo(0,window.scrollY);}window.addEventListener("scroll",fix,{passive:true});setInterval(fix,500);})();</script>
+</head>
+<body>
+<div id="bg-layer" aria-hidden="true"></div>
+<div id="app">
+  <header id="topbar">
+    <div class="brand">
+      <span class="brand-badge" id="brand-badge" aria-hidden="true"></span>
+      <div>
+        <h1>Pool Night</h1>
+        <p>A Lily's Game Night · eight-ball on the green felt · pick a rival, break, and run the table</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btn-bg" class="ghost-btn" type="button" title="Cycle the room view">View</button>
+      <button id="btn-music" class="ghost-btn" type="button" aria-pressed="false" title="Toggle slow jazz music">Music: On</button>
+      <button id="btn-sound" class="ghost-btn" type="button" aria-pressed="false" title="Toggle game sounds">Sound: On</button>
+      <button id="btn-voice" class="ghost-btn" type="button" aria-pressed="false" title="Toggle character voices">Voice: On</button>
+      <button id="btn-help" class="ghost-btn" type="button">How to play</button>
+      <button id="btn-new" class="ghost-btn" type="button">New game</button>
+    </div>
+  </header>
+
+  <div id="speech-slot">
+    <div id="speech" class="hidden" aria-live="polite">
+      <span id="speech-avatar" aria-hidden="true"></span>
+      <div><strong id="speech-name"></strong><span id="speech-text"></span></div>
+    </div>
+  </div>
+
+  <main id="gamefield" class="hidden">
+    <section id="table-column" aria-label="Pool table">
+      <div id="pool-frame"><canvas id="pool-canvas" width="1000" height="600" aria-label="Pool table"></canvas></div>
+      <div id="aim-controls" role="group" aria-label="Precision aiming controls (no dragging needed)">
+        <span id="aim-cap" aria-hidden="true">Precise aim</span>
+        <button id="btn-aim-left" class="aim-btn" type="button" disabled aria-label="Aim left – hold to keep turning the cue left in small steps" title="Hold to turn the aim left in tiny steps (← or A works too)"><span aria-hidden="true">&lt;</span></button>
+        <button id="btn-aim-right" class="aim-btn" type="button" disabled aria-label="Aim right – hold to keep turning the cue right in small steps" title="Hold to turn the aim right in tiny steps (→ or D works too)"><span aria-hidden="true">&gt;</span></button>
+        <button id="btn-shoot" class="shoot-btn" type="button" disabled aria-label="Hold to charge power, release to shoot" title="Hold to build power, release to shoot (Space works too)"><span id="shoot-label">Hold to shoot</span><span id="shoot-meter" aria-hidden="true"><i id="shoot-fill"></i></span></button>
+      </div>
+      <div id="table-hint">Drag <b>back</b> from the cue ball and release to shoot — or hold <b>&lt;</b> <b>&gt;</b> for tiny precision turns and hold <b>Shoot</b> to charge. <b style="color:#ffe08a">Gold ring</b> = your targets · a <b style="color:#ff8a8a">red circle</b> appears on the ball your aim would hit first if it's a foul. After a foul the next player gets ball-in-hand.</div>
+    </section>
+    <aside id="side-panel">
+      <div class="panel-box wide">
+        <div class="panel-label">At the table</div>
+        <div class="turn-box" id="turn-box">
+          <span class="avatar" id="turn-avatar"></span>
+          <div><div id="turn-player">You</div><div id="turn-sub">Your break!</div></div>
+          <span id="turn-badge">YOUR TURN</span>
+        </div>
+      </div>
+      <div class="panel-box wide">
+        <div class="panel-label">Groups · 8-ball</div>
+        <div class="group-row"><div class="group-top"><b>You</b><span class="group-tag open" id="group-you-tag">Open table</span></div><div class="ball-chips" id="group-you-chips"></div></div>
+        <div class="group-row"><div class="group-top"><b id="opp-name-inline">Rival</b><span class="group-tag open" id="group-opp-tag">Open table</span></div><div class="ball-chips" id="group-opp-chips"></div></div>
+        <div id="group-legend" class="group-legend" aria-live="polite"></div>
+      </div>
+      <div class="panel-box wide">
+        <div class="panel-label">Table talk</div>
+        <div id="pool-status" role="status"></div>
+      </div>
+      <div class="panel-box wide">
+        <div class="side-actions">
+          <button id="btn-view-mode" class="ghost-btn" type="button" aria-pressed="false" title="Switch between the classic 2D table and the 3D perspective view">Table view: 2D</button>
+          <button id="btn-guide" class="ghost-btn" type="button" aria-pressed="false" title="Toggle the aim guide (G)">Aim guide: On</button>
+          <span id="stick-chip" class="stick-chip"></span>
+        </div>
+        <div id="pool-controls-hint"><span class="keyrow">Drag back</span> + release = shoot · or hold <span class="keyrow">&lt;</span> <span class="keyrow">&gt;</span> to nudge the aim and hold <span class="keyrow">Shoot</span> (or <span class="keyrow">Space</span>) to charge · <span class="keyrow">G</span> aim guide · ball-in-hand: click the table to place the cue ball.</div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- setup screen -->
+<div id="setup-screen" class="overlay" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+  <div class="start-card">
+    <div class="start-title">
+      <span id="setup-flower" aria-hidden="true"></span>
+      <div>
+        <h2 id="setup-title">Pool Night</h2>
+        <p>A Lily's Game Night · eight-ball on the green felt — The Assistant is keeping score (and judging your angles).</p>
+      </div>
+    </div>
+    <p class="start-lede">
+      Pick a rival and rack up an <strong>8-ball</strong> game. Sink a ball and you own that group — <strong>solids (1–7)</strong> or <strong>stripes (9–15)</strong> — then clear the rest and pot the <strong>8-ball</strong> to win. <strong>Drag back from the cue ball and release</strong> to shoot: pull further for more power. Miss, or commit a foul, and your rival gets the table — <strong>fouls give them ball-in-hand</strong> to place the cue ball anywhere.
+    </p>
+    <div class="pick-label"><span>Choose your opponent</span><span id="opp-current"></span></div>
+    <div id="cast-picker" class="cast-picker"></div>
+    <div class="setup-row">
+      <span class="pick-label" style="margin:0"><span>Aim guide</span></span>
+      <button type="button" class="opt-btn" data-guide="on">On · show the first bounce</button>
+      <button type="button" class="opt-btn" data-guide="off">Off · pure feel</button>
+    </div>
+    <div class="pick-label"><span>Your cue stick · everyone has their own flower stick</span><span id="stick-current"></span></div>
+    <div id="stick-picker" class="stick-picker" role="group" aria-label="Choose your cue stick"></div>
+    <div class="pick-label"><span>Choose a view</span><span id="bg-current"></span></div>
+    <div id="bg-picker" class="bg-picker" role="group" aria-label="Choose a background"></div>
+    <div class="records-box">
+      <div class="records-title"><span>Game Night Records</span><span class="records-sub">win streaks &amp; total wins · shared with Bouquet, Petal Drop, Vines &amp; Ladders, Petal Fleet &amp; Bingo Night</span></div>
+      <div id="records-list" class="records-list"></div>
+    </div>
+    <div class="start-footer">
+      <button id="btn-start" class="primary-btn" type="button">Rack 'em up →</button>
+      <button id="btn-setup-help" class="ghost-btn" type="button">Rules &amp; controls</button>
+    </div>
+  </div>
+</div>
+
+<!-- win modal -->
+<div id="win-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="win-title">
+  <div class="mini-card">
+    <div id="win-icon" style="display:grid;place-items:center;margin-bottom:6px" aria-hidden="true"></div>
+    <h2 id="win-title">Winner!</h2>
+    <p id="win-line"></p>
+    <div class="win-btns">
+      <button id="btn-again" class="primary-btn" type="button">Rematch</button>
+      <button id="btn-change" class="ghost-btn" type="button">Change table</button>
+    </div>
+  </div>
+</div>
+
+<!-- help modal -->
+<div id="help-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+  <div class="mini-card help-card">
+    <div class="help-head">
+      <h3 id="help-title">How to play Pool Night</h3>
+      <button id="btn-help-close" class="ghost-btn" type="button">Close</button>
+    </div>
+    <ul>
+      <li><strong>Goal:</strong> pot all seven balls in your group (solids 1–7 or stripes 9–15), then pot the 8-ball to win. Pot the 8-ball early (or on a foul) and you lose.</li>
+      <li><strong>Aiming &amp; shooting:</strong> press and drag <em>back</em> from the cue ball — the further you pull, the more power — then release to shoot. The cue stick and dashed line show where you're aiming. <span class="keyrow">G</span> toggles the aim guide, which shows your first hit and the object ball's direction. Balls really roll as they travel - their numbers and stripes tumble with the spin and the number dips out of sight at speed, then rolls back up when the ball settles so every number is readable on your turn. In the <strong>3D POV</strong> table view you stand at the table with your cue: slide the pointer left/right to turn on the spot (the whole view turns with your cue, and <strong>&lt;</strong> <strong>&gt;</strong> / arrow keys turn you too) and pull straight down to load power.</li>
+      <li><strong>Open table:</strong> the table starts open. The first ball legally potted after the break (excluding the break) gives that shooter its group. Pot a ball from your group and you shoot again; miss or pot only the other group and the turn passes.</li>
+      <li><strong>Target markers (who's mine?):</strong> once you own a group, the balls you may legally hit first glow with a <strong style="color:#ffe08a">gold ring</strong>. Wrong balls aren't outlined all the time — instead, while you drag back to aim, if the crosshair line would hit a foul ball first (your rival's group, or the 8-ball before you've cleared yours — on an open table that's the 8-ball) that ball gets a <strong style="color:#ff8a8a">red circle</strong>, the aim line turns red, the direction arrow disappears and a warning pops up next to the ghost ball, so you can adjust before you shoot. After you clear your group, only the 8-ball keeps its gold ring.</li>
+      <li><strong>Fouls:</strong> potting the cue ball (scratch), hitting no ball, hitting the wrong group first (or the 8-ball first when it isn't your target), or failing to hit a rail or pot a ball after contact. After a foul the other player gets <strong>ball-in-hand</strong> — move over the table and click to place the cue ball wherever you like.</li>
+      <li><strong>Fouls &amp; ball-in-hand:</strong> when it's your turn with ball-in-hand, slide your pointer across the table to preview the cue ball (it won't place on top of another ball or off the felt) and click to set it down, then drag back to shoot. In the 3D views the camera leans toward the ghost and stays with the placed ball; in 3D POV it walks round behind the ball once it is down (and behind your rival's ball when they place theirs), and a faint dashed line from a legal ghost previews the shot you will be looking down.</li>
+      <li><strong>Your rival:</strong> each friend has their own aim accuracy and personality. Lily is gentle and forgiving, Noah is steady, Violet goes for showy shots, Iris is a quietly ruthless potter, Ren stays calm, and Oren hits hard and wild. They'll happily take ball-in-hand if you slip up.</li>
+      <li><strong>Precision controls (no dragging needed):</strong> under the table there are <strong>&lt;</strong> and <strong>&gt;</strong> buttons. Tap one for a tiny nudge of the cue direction; hold it and the cue keeps turning in small steps (it speeds up the longer you hold). The cue stick, aim line and guide appear while you do this — the same view as dragging — so you can line up carefully. When you're happy, <strong>hold the Shoot button</strong> to fill the power bar, then release to strike (release too early and nothing is hit). On a keyboard: <span class="keyrow">←</span> <span class="keyrow">→</span> or <span class="keyrow">A</span> <span class="keyrow">D</span> turn the aim (hold <span class="keyrow">Shift</span> for half-size steps), and <strong>hold <span class="keyrow">Space</span> anywhere on your turn</strong> to charge, then let go to shoot — no need to click the Shoot button first (Space on a focused <span class="keyrow">&lt;</span>/<span class="keyrow">&gt;</span> button turns the cue instead). Ball-in-hand still needs one click on the table to drop the cue ball, then the buttons and keys take over again. <span class="keyrow">G</span> still toggles the aim guide.</li>
+      <li><strong>Cue sticks:</strong> everyone has their own flower-coloured cue — Lily pink, Noah clover green, Violet violet, Iris blue, Ren lotus teal and Oren marigold amber — and you have your own <strong>Gilded Star</strong> gold cue (plus a plain maple house cue). Pick whichever you like on the setup screen; your choice is saved for next time. Your rival always shoots with their own flower stick — you'll see them line it up behind the cue ball on their turn.</li>
+      <li><strong>Records:</strong> the winner goes on the shared Game Night Records (including AI friends).</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const pickOf = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  function hexA(hex, a) { const h = String(hex || '#ffffff').replace('#', ''); const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16); const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')'; }
+
+  // ======================================================================
+  // Cast (opponents) + lines
+  // ======================================================================
+  const CAST = [
+    { id: 'lily', name: 'Lily', flower: 'lily', color: '#e3587e', accuracy: 0.55, desc: 'The heart · gentle aim, sweet sportsmanship',
+      lines: { start: ['Good luck.', 'Break a leg — not literally!'], pot: ['Ooh, that went in!', 'Yay, one for me.'], miss: ['Oh, so close!', 'Hmm, not quite.'], foul: ['Oops — sorry…', 'Oh no, a scratch.'], foulYou: ['Ooh, ball-in-hand for me? Thank you.', 'I’ll just pop this down here…'], win: ['I won? Good game!', 'That was fun. Rematch?'], lose: ['Good game! You were wonderful.', 'What a fun game — tea’s on me.'], chaos: ['Oh my! Two in one shot — that was amazing!', 'Two balls at once? You’re full of surprises!'] } },
+    { id: 'noah', name: 'Noah', flower: 'clover', color: '#48a067', accuracy: 0.72, desc: 'The quiet builder · steady aim, no wasted motion',
+      lines: { start: ['…Rack ’em.', '…Your break.'], pot: ['…Good.', '…In.'], miss: ['…Close.', '…My angle was off.'], foul: ['…My mistake.', '…Foul.'], foulYou: ['…Ball-in-hand. Thanks.', '…I’ll take that.'], win: ['…I win. Good game.', '…Good game. Again?'], lose: ['…Good game.', '…You were sharper today.'], chaos: ['…Two balls. Efficient.', '…A double pot. Noted.'] } },
+    { id: 'violet', name: 'Violet', flower: 'violet', color: '#8b5cd6', accuracy: 0.64, desc: 'The dramatic star · showy bank attempts, big reactions',
+      lines: { start: ['Watch and learn, my dear. Class is in session.', 'I do hope you’re not afraid to lose.'], pot: ['Fabulous! Frame that shot!', 'Obviously.'], miss: ['This table is RIGGED!', 'A tragic bounce — the crowd gasps!'], foul: ['An outrage!', 'That pocket moved, I swear.'], foulYou: ['Ball-in-hand for the star? Delightful.', 'Oh, how generous of you — giving me the table.'], win: ['Victory! Naturally.', 'I win. You may applaud.'], lose: ['A cruel twist of fate… rematch!', 'Fine. You were better. THIS time.'], chaos: ['TWO IN ONE SHOT?! A double feature!', 'Two at once? Oh, the drama of it all!'] } },
+    { id: 'iris', name: 'Iris', flower: 'iris', color: '#5b7fe0', accuracy: 0.86, desc: 'The sweet card shark · polite, quietly lethal at the table',
+      lines: { start: ['Good luck — you’ll need it.', 'Let’s play nicely. …mostly~'], pot: ['In~ sorry~', 'Thank you.'], miss: ['Oh dear. How unfortunate.', 'A tiny miscalculation~'], foul: ['A slip. How rare.', 'How clumsy of me.'], foulYou: ['Ball-in-hand? For me? Don’t mind if I do~', 'Oh, lovely. I’ll place this right here.'], win: ['Oh, did I win again? Sorry~', 'Good game. I got lucky. Again.'], lose: ['So close. Rematch?', 'You’re good. I’ll be better next time.'], chaos: ['Two at once? How lucky for you~', 'A double pot. Someone’s showing off~'] } },
+    { id: 'ren', name: 'Ren', flower: 'lotus', color: '#1fa08d', accuracy: 0.76, desc: 'The zen one · calm pace, clean angles',
+      lines: { start: ['Breathe. Then break.', 'The table is a garden. Let’s walk it.'], pot: ['Balanced.', 'The pocket accepts.'], miss: ['The angle was not mine.', 'A quiet miss.'], foul: ['A small stumble.', 'The cue slipped.'], foulYou: ['Ball-in-hand. The garden provides.', 'I’ll place it gently.'], win: ['The balls come back around. I win.', 'Good game. Breathe.'], lose: ['A good game. Breathe.', 'The table favoured you today.'], chaos: ['Two ripples from one stone.', 'Two balls, one breath.'] } },
+    { id: 'oren', name: 'Oren', flower: 'marigold', color: '#e6902e', accuracy: 0.58, desc: 'The chaotic sunshine · hits hard, celebrates everything',
+      lines: { start: ['I CALL BREAK! …Wait, you break.', 'SNACKS FIRST! Then pool!'], pot: ['BOOM! IN!!', 'WOOOO! DID YOU SEE THAT?!'], miss: ['SO CLOSE! THE TABLE IS WOBBLY!', 'AW, COME ON!'], foul: ['WHOOPS! MY BAD!', 'SCRATCH?! I MEANT TO DO THAT!'], foulYou: ['BALL IN HAND!! LET’S GOOOO!', 'OH YES! MY TURN TO PLACE IT!'], win: ['WOOOO! I WON!!', 'I WON?! WHERE ARE MY SNACKS?!'], lose: ['NOOO! ONE MORE GAME! PLEASE!', 'SO CLOSE! REMATCH!'], chaos: ['TWO IN ONE SHOT?! THAT’S INSANE!!', 'DOUBLE POT!! SNACKS FOR EVERYONE!!'] } },
+  ];
+  const YOU_PROFILE = { id: 'you', name: 'You', flower: 'star', color: '#f2c14e' };
+
+  // ======================================================================
+  // Sounds + jazz + backgrounds + shared records
+  // ======================================================================
+  let soundMuted = false, musicEnabled = true;
+  try { soundMuted = localStorage.getItem('bouquet.muted') === '1'; } catch (e) {}
+  try { musicEnabled = localStorage.getItem('bouquet.music') !== '0'; } catch (e) {}
+  let audioCtx = null, noiseBuffer = null, musicBus = null;
+  function ensureAudio() { try { if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; audioCtx = new AC(); } if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {}); return audioCtx; } catch (e) { audioCtx = null; return null; } }
+  function getNoiseBuffer(ctx) { if (noiseBuffer && noiseBuffer.sampleRate === ctx.sampleRate) return noiseBuffer; const len = Math.floor(ctx.sampleRate * 0.6); noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate); const d = noiseBuffer.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; return noiseBuffer; }
+  function soundTone(opts) {
+    if (soundMuted) return; const ctx = ensureAudio(); if (!ctx) return;
+    try { const { freq, to = null, dur = 0.12, type = 'sine', vol = 0.18, delay = 0 } = opts; const t0 = ctx.currentTime + delay; const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(Math.max(20, freq), t0); if (to) o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t0 + dur); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + Math.min(0.02, dur * 0.25)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); o.connect(g); g.connect(ctx.destination); o.start(t0); o.stop(t0 + dur + 0.05); } catch (e) {}
+  }
+  function soundNoise(opts) {
+    if (soundMuted) return; const ctx = ensureAudio(); if (!ctx) return;
+    try { const { dur = 0.1, vol = 0.2, freq = 1600, to = null, q = 0.8, type = 'bandpass', delay = 0 } = opts; const t0 = ctx.currentTime + delay; const src = ctx.createBufferSource(); src.buffer = getNoiseBuffer(ctx); const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(Math.max(40, freq), t0); if (to) f.frequency.exponentialRampToValueAtTime(Math.max(40, to), t0 + dur); const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); src.connect(f); f.connect(g); g.connect(ctx.destination); src.start(t0); src.stop(t0 + dur + 0.05); } catch (e) {}
+  }
+  function sfxCue(power) { soundTone({ freq: 260, to: 140, dur: 0.07, type: 'triangle', vol: 0.08 + power * 0.08 }); soundNoise({ dur: 0.05, vol: 0.06 + power * 0.08, freq: 1800, to: 700, q: 0.9 }); }
+  function sfxClick(v) { soundNoise({ dur: 0.045, vol: clamp(v, 0.03, 0.15), freq: 1900 + Math.random() * 700, q: 2.2, type: 'bandpass' }); soundTone({ freq: 720 + Math.random() * 180, to: 420, dur: 0.04, type: 'sine', vol: clamp(v * 0.45, 0.02, 0.08) }); }
+  function sfxRail(v) { soundNoise({ dur: 0.06, vol: clamp(v, 0.03, 0.12), freq: 380, to: 190, q: 0.8, type: 'lowpass' }); }
+  function sfxPocket() { soundNoise({ dur: 0.2, vol: 0.16, freq: 320, to: 110, q: 0.8, type: 'lowpass' }); soundTone({ freq: 150, to: 70, dur: 0.2, type: 'sine', vol: 0.15 }); soundTone({ freq: 1050, dur: 0.1, type: 'triangle', vol: 0.06, delay: 0.06 }); }
+  function sfxFoul() { soundTone({ freq: 220, to: 140, dur: 0.22, type: 'sawtooth', vol: 0.07 }); soundTone({ freq: 180, to: 120, dur: 0.24, type: 'triangle', vol: 0.09, delay: 0.1 }); }
+  function sfxWin() { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => soundTone({ freq: f, dur: 0.34, type: 'triangle', vol: 0.16, delay: i * 0.11 })); soundNoise({ dur: 0.6, vol: 0.06, freq: 2800, to: 6000, q: 0.7, delay: 0.42 }); }
+  function sfxRivalWin() { [392, 523.25, 659.25].forEach((f, i) => soundTone({ freq: f, dur: 0.22, type: 'triangle', vol: 0.12, delay: i * 0.09 })); }
+  function updateSoundButtons() {
+    const s = $('btn-sound'); if (s) { s.textContent = soundMuted ? 'Sound: Off' : 'Sound: On'; s.setAttribute('aria-pressed', soundMuted ? 'true' : 'false'); }
+    const m = $('btn-music'); if (m) { m.textContent = musicEnabled ? 'Music: On' : 'Music: Off'; m.setAttribute('aria-pressed', musicEnabled ? 'false' : 'true'); }
+  }
+  const MUSIC_VOL = 0.36, JAZZ_BEAT = 60 / 76, JAZZ_SWING = 0.66;
+  const JAZZ_PROG = [
+    { voicing: [50, 53, 57, 60, 64], walk: [38, 41, 45, 48] }, { voicing: [43, 47, 53, 57, 64], walk: [43, 47, 50, 53] },
+    { voicing: [48, 52, 55, 59, 62], walk: [36, 40, 43, 47] }, { voicing: [45, 48, 52, 55, 59], walk: [45, 43, 40, 38] },
+  ];
+  let jazzTimer = null, jazzNextTime = 0, jazzBar = 0, jazzStopTimer = null, jazzSources = [];
+  function jazzFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function trackJazz(node) { jazzSources.push(node); node.onended = () => { const i = jazzSources.indexOf(node); if (i >= 0) jazzSources.splice(i, 1); }; }
+  function jazzTone(ctx, freq, when, dur, type, vol, cutoff, attack, release) { try { const t0 = Math.max(when, ctx.currentTime + 0.005); const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter(); o.type = type; o.frequency.setValueAtTime(freq, t0); f.type = 'lowpass'; f.frequency.value = cutoff; f.Q.value = .3; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(.0002, vol), t0 + (attack || .02)); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur + (release || .25)); o.connect(f); f.connect(g); g.connect(musicBus); o.start(t0); o.stop(t0 + dur + (release || .25) + .05); trackJazz(o); } catch (e) {} }
+  function jazzNoise(ctx, when, dur, vol, type, freq, q) { try { const t0 = Math.max(when, ctx.currentTime + 0.005); const src = ctx.createBufferSource(); src.buffer = getNoiseBuffer(ctx); const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q || .7; f.frequency.setValueAtTime(freq, t0); const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(.0002, vol), t0 + .006); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur); src.connect(f); f.connect(g); g.connect(musicBus); src.start(t0); src.stop(t0 + dur + .05); trackJazz(src); } catch (e) {} }
+  function scheduleJazzBar(ctx, startT, barIdx) {
+    const bar = barIdx % 8, chord = JAZZ_PROG[bar % 4], beat = JAZZ_BEAT; const at = (b) => startT + b * beat;
+    for (let i = 0; i < chord.voicing.length; i++) { const f = jazzFreq(chord.voicing[i]); jazzTone(ctx, f, at(0) + i * .014, 1.35 * beat, 'triangle', .028, 1700, .03, .55); jazzTone(ctx, f, at(0) + i * .014, .9 * beat, 'sine', .012, 900, .03, .4); }
+    const ansBeat = (bar % 2 === 0) ? 1 + JAZZ_SWING : 2 + JAZZ_SWING; for (let i = 1; i < chord.voicing.length; i++) jazzTone(ctx, jazzFreq(chord.voicing[i]), at(ansBeat) + i * .008, .42 * beat, 'triangle', .022, 1500, .02, .35);
+    for (let b = 0; b < 4; b++) { const f = jazzFreq(chord.walk[b]); jazzTone(ctx, f, at(b), .72 * beat, 'triangle', b === 0 ? .15 : .125, 380, .012, .22); jazzTone(ctx, f / 2, at(b), .72 * beat, 'sine', .055, 200, .015, .2); }
+    for (const b of [0, 1, 1 + JAZZ_SWING, 2, 3, 3 + JAZZ_SWING]) jazzNoise(ctx, at(b), .045, .03, 'highpass', 5600, .6);
+    for (const b of [1, 3]) { jazzNoise(ctx, at(b), .11, .03, 'bandpass', 1500, .7); jazzNoise(ctx, at(b), .05, .018, 'bandpass', 3200, .9); }
+  }
+  function scheduleJazz() { const ctx = audioCtx; if (!ctx || !musicBus || !musicEnabled) return; const horizon = ctx.currentTime + 1.0; if (jazzNextTime < ctx.currentTime) jazzNextTime = ctx.currentTime + .12; let guard = 0; while (jazzNextTime < horizon && guard < 6) { scheduleJazzBar(ctx, jazzNextTime, jazzBar); jazzNextTime += 4 * JAZZ_BEAT; jazzBar++; guard++; } }
+  function startJazz() {
+    if (!musicEnabled) return; const ctx = ensureAudio(); if (!ctx) return;
+    if (!musicBus || musicBus.context !== ctx) { musicBus = ctx.createGain(); musicBus.gain.value = .0001; musicBus.connect(ctx.destination); }
+    if (jazzStopTimer) { clearTimeout(jazzStopTimer); jazzStopTimer = null; }
+    if (jazzTimer) { try { musicBus.gain.cancelScheduledValues(ctx.currentTime); musicBus.gain.setTargetAtTime(MUSIC_VOL, ctx.currentTime, .25); } catch (e) {} return; }
+    try { musicBus.gain.cancelScheduledValues(ctx.currentTime); musicBus.gain.setValueAtTime(.0001, ctx.currentTime); musicBus.gain.exponentialRampToValueAtTime(MUSIC_VOL, ctx.currentTime + .6); } catch (e) {}
+    jazzNextTime = ctx.currentTime + .15; jazzBar = 0; scheduleJazz(); jazzTimer = setInterval(scheduleJazz, 220);
+  }
+  function stopJazz() { if (jazzTimer) { clearInterval(jazzTimer); jazzTimer = null; } if (musicBus && audioCtx) { try { musicBus.gain.cancelScheduledValues(audioCtx.currentTime); musicBus.gain.setTargetAtTime(.0001, audioCtx.currentTime, .12); } catch (e) {} } if (jazzStopTimer) clearTimeout(jazzStopTimer); jazzStopTimer = setTimeout(() => { jazzStopTimer = null; if (jazzTimer) return; for (const s of jazzSources.slice()) { try { s.stop(); } catch (e) {} } jazzSources = []; }, 650); }
+  const BACKGROUNDS = [
+    { id: 'rainy-loft', name: 'Rainy Loft', file: 'Bouquet-backgrounds/rainy-loft.webp' }, { id: 'moonlit-conservatory', name: 'Moonlit Conservatory', file: 'Bouquet-backgrounds/moonlit-conservatory.webp' },
+    { id: 'fireside-cabin', name: 'Fireside Cabin', file: 'Bouquet-backgrounds/fireside-cabin.webp' }, { id: 'blossom-garden', name: 'Blossom Garden', file: 'Bouquet-backgrounds/blossom-garden.webp' },
+  ];
+  let selectedBackground = 'rainy-loft';
+  try { const s = localStorage.getItem('bouquet.background'); if (BACKGROUNDS.some((b) => b.id === s)) selectedBackground = s; } catch (e) {}
+  function applyBackground(id) { const bg = BACKGROUNDS.find((b) => b.id === id) || BACKGROUNDS[0]; selectedBackground = bg.id; const layer = $('bg-layer'); if (layer) layer.style.backgroundImage = 'url("' + bg.file + '")'; try { localStorage.setItem('bouquet.background', bg.id); } catch (e) {} const cur = $('bg-current'); if (cur) cur.textContent = bg.name; const box = $('bg-picker'); if (box) for (const btn of box.querySelectorAll('.bg-btn')) btn.classList.toggle('active', btn.dataset.bg === bg.id); }
+  function buildBgPicker() { const box = $('bg-picker'); if (!box) return; box.textContent = ''; for (const bg of BACKGROUNDS) { const b = document.createElement('button'); b.type = 'button'; b.className = 'bg-btn' + (bg.id === selectedBackground ? ' active' : ''); b.dataset.bg = bg.id; b.title = 'Background: ' + bg.name; const th = document.createElement('span'); th.className = 'bg-thumb'; th.style.backgroundImage = 'url("' + bg.file + '")'; b.appendChild(th); const nm = document.createElement('span'); nm.className = 'bg-name'; nm.textContent = bg.name; b.appendChild(nm); const tick = document.createElement('span'); tick.className = 'bg-tick'; b.appendChild(tick); b.addEventListener('click', () => applyBackground(bg.id)); box.appendChild(b); } }
+  const RECORD_KEY = 'bouquet.records.v1';
+  let records = { players: {} };
+  function loadRecords() { try { const raw = JSON.parse(localStorage.getItem(RECORD_KEY) || 'null'); if (raw && raw.players && typeof raw.players === 'object') records = { players: raw.players }; } catch (e) { records = { players: {} }; } }
+  function saveRecords() { try { localStorage.setItem(RECORD_KEY, JSON.stringify(records)); } catch (e) {} }
+  function getRec(id) { const r = records.players[id]; return { wins: r && Number.isFinite(Number(r.wins)) ? Math.max(0, Number(r.wins)) : 0, streak: r && Number.isFinite(Number(r.streak)) ? Math.max(0, Number(r.streak)) : 0 }; }
+  function recordWin(id) { for (const k of Object.keys(records.players)) { if (k !== id && records.players[k]) records.players[k].streak = 0; } const cur = getRec(id); records.players[id] = { wins: cur.wins + 1, streak: cur.streak + 1 }; saveRecords(); renderRecords(); }
+  function renderRecords() { const box = $('records-list'); if (!box) return; box.textContent = ''; const entries = [{ id: 'you', name: 'You', flower: 'star', color: '#f2c14e' }].concat(CAST.map((c) => ({ id: c.id, name: c.name, flower: c.flower, color: c.color }))); const winners = entries.map((e) => ({ e, rec: getRec(e.id) })).filter((x) => x.rec.wins > 0).sort((a, b) => (b.rec.streak - a.rec.streak) || (b.rec.wins - a.rec.wins)); if (!winners.length) { const hint = document.createElement('div'); hint.className = 'records-empty'; hint.textContent = 'No wins yet — rack ’em up and claim the table!'; box.appendChild(hint); return; } for (const w of winners) { const row = document.createElement('div'); row.className = 'record-row' + (w.rec.streak > 0 ? ' hot' : ''); const av = document.createElement('span'); av.className = 'record-avatar'; av.appendChild(makeFlower(w.e.flower, 14, w.e.color)); const nm = document.createElement('span'); nm.className = 'record-name'; nm.textContent = w.e.name; const st = document.createElement('span'); st.className = 'record-stats'; st.textContent = (w.rec.streak > 0 ? '🔥 ' + w.rec.streak + ' streak · ' : '') + w.rec.wins + (w.rec.wins === 1 ? ' win' : ' wins'); row.append(av, nm, st); box.appendChild(row); } }
+
+  // ======================================================================
+  // SVG helpers
+  // ======================================================================
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  function svg(tag, attrs) { const el = document.createElementNS(SVG_NS, tag); if (attrs) for (const k of Object.keys(attrs)) el.setAttribute(k, attrs[k]); return el; }
+  function makeFlower(kind, size, clr) {
+    const s = svg('svg', { viewBox: '0 0 100 100', width: size, height: size, class: 'flower-svg', 'aria-hidden': 'true', focusable: 'false' });
+    if (clr) s.style.color = clr; const g = svg('g', {}); s.appendChild(g); const add = (tag, attrs) => { const el = svg(tag, attrs); g.appendChild(el); return el; };
+    const petal = (d, rot, op) => add('path', { d, fill: 'currentColor', opacity: op == null ? 1 : op, transform: 'rotate(' + rot + ' 50 50)' });
+    if (kind === 'lily') { for (let i = 0; i < 6; i++) petal('M50 50 C41 40 40 25 50 11 C60 25 59 40 50 50 Z', i * 60, i % 2 ? .82 : 1); add('circle', { cx: 50, cy: 50, r: 6, fill: '#f6c84c' }); }
+    else if (kind === 'iris') { for (const d of [0, 120, 240]) petal('M50 50 C33 55 22 70 28 87 C43 83 52 68 50 50 Z', d, .9); for (const d of [-26, 0, 26]) petal('M50 52 C40 36 42 15 50 9 C58 15 60 36 50 52 Z', d, 1); add('circle', { cx: 50, cy: 50, r: 4.5, fill: '#f6c84c' }); }
+    else if (kind === 'violet') { for (let i = 0; i < 5; i++) add('ellipse', { cx: 50, cy: 25, rx: 14.5, ry: 19, fill: 'currentColor', opacity: i % 2 ? .88 : 1, transform: 'rotate(' + i * 72 + ' 50 50)' }); add('circle', { cx: 50, cy: 50, r: 8, fill: '#f6c84c' }); }
+    else if (kind === 'lotus') { for (let i = 0; i < 5; i++) petal('M50 52 C35 44 32 24 50 9 C68 24 65 44 50 52 Z', i * 72, .82); add('circle', { cx: 50, cy: 50, r: 5, fill: '#f6c84c' }); }
+    else if (kind === 'marigold') { for (let ring = 0; ring < 2; ring++) for (let i = 0; i < 10; i++) g.appendChild(svg('ellipse', { cx: 50, cy: 50 - (ring ? 22 : 28), rx: ring ? 5 : 6.5, ry: ring ? 11 : 16, fill: 'currentColor', opacity: ring ? .95 : .8, transform: 'rotate(' + (i * 36 + (ring ? 18 : 0)) + ' 50 50)' })); add('circle', { cx: 50, cy: 50, r: 9, fill: '#f6c84c' }); }
+    else if (kind === 'clover') { for (let i = 0; i < 4; i++) add('ellipse', { cx: 50, cy: 32, rx: 13, ry: 19, fill: 'currentColor', opacity: .95, transform: 'rotate(' + i * 90 + ' 50 50)' }); add('circle', { cx: 50, cy: 50, r: 4.5, fill: '#f6c84c' }); }
+    else if (kind === 'star') { add('path', { d: 'M50 8 L60 36 L90 38 L66 56 L74 86 L50 69 L26 86 L34 56 L10 38 L40 36 Z', fill: 'currentColor' }); add('circle', { cx: 50, cy: 52, r: 6, fill: '#fff3c4' }); }
+    else if (kind === 'eight') { add('circle', { cx: 50, cy: 50, r: 42, fill: '#15171d' }); add('circle', { cx: 50, cy: 50, r: 22, fill: '#fff8ea' }); const t = add('text', { x: 50, y: 59, 'text-anchor': 'middle', 'font-family': 'Georgia, serif', 'font-weight': 900, 'font-size': 31, fill: '#15171d' }); t.textContent = '8'; }
+    else if (kind === 'bouquet') { add('path', { d: 'M50 54 L50 92 M42 60 L36 90 M58 60 L64 90', fill: 'none', stroke: '#3f7a4a', 'stroke-width': 3.5, 'stroke-linecap': 'round' }); const blooms = [['#ef6f9a', 33, 38], ['#6f8ff0', 67, 38], ['#f3a53c', 50, 24], ['#38b39d', 38, 58], ['#a376e8', 62, 58]]; for (const [col, cx, cy] of blooms) { for (let i = 0; i < 5; i++) { const a = i * 72 * Math.PI / 180; g.appendChild(svg('circle', { cx: (cx + Math.cos(a) * 6.5).toFixed(1), cy: (cy + Math.sin(a) * 6.5).toFixed(1), r: 5.5, fill: col })); } add('circle', { cx, cy, r: 3.6, fill: '#ffe08a' }); } }
+    return s;
+  }
+/*__VOICE_ENGINE_START__*/
+  const Voice = (function () {
+    const GAME = 'pool';
+    const MAP = {"iris":{"Good luck, you’ll need it.":["pool__start__0__c342a7f2e4",1760],"Let’s play nicely. …mostly":["pool__start__1__304045ed16",2200],"In sorry":["pool__pot__0__d67e2067cb",1040],"Thank you.":["pool__pot__1__174534c6b3",880],"Oh dear. How unfortunate.":["pool__miss__0__200b19cd8e",2000],"A tiny miscalculation":["pool__miss__1__4ed9844014",1760],"A slip. How rare.":["pool__foul__0__570a9c7898",1920],"How clumsy of me.":["pool__foul__1__7fcc076ab2",1600],"Ball-in-hand? For me? Don’t mind if I do":["pool__foulYou__0__f090b4eb01",3320],"Oh, lovely. I’ll place this right here.":["pool__foulYou__1__b40ac6aa51",2600],"Oh, did I win again? Sorry":["pool__win__0__e5c7a090b9",2280],"Good game. I got lucky. Again.":["pool__win__1__470365c6c5",2560],"So close. Rematch?":["pool__lose__0__f8b1e08238",2160],"You’re good. I’ll be better next time.":["pool__lose__1__dedf0cc34e",2320],"Two at once? How lucky for you":["pool__chaos__0__310d788ece",2640],"A double pot. Someone’s showing off":["pool__chaos__1__e15e84d9cf",2720]},"lily":{"Good luck.":["pool__start__0__70376458c7",960],"Break a leg, not literally!":["pool__start__1__9611be95a5",2040],"Ooh, that went in!":["pool__pot__0__b6cafd5049",1320],"Yay, one for me.":["pool__pot__1__f35de0a5fe",1960],"Oh, so close!":["pool__miss__0__f65cc0cb5d",1600],"Hmm, not quite.":["pool__miss__1__edbc925424",1640],"Oops, sorry…":["pool__foul__0__ad0e68c304",1400],"Oh no, a scratch.":["pool__foul__1__39902288d0",1920],"Ooh, ball-in-hand for me? Thank you.":["pool__foulYou__0__2137f5f192",2600],"I’ll just pop this down here…":["pool__foulYou__1__df951523ce",1760],"I won? Good game!":["pool__win__0__e11eb5bd6b",1600],"That was fun. Rematch?":["pool__win__1__83b85f0c7e",1960],"Good game! You were wonderful.":["pool__lose__0__1283a290de",2240],"What a fun game, tea’s on me.":["pool__lose__1__ce4921153e",2360],"Oh my! Two in one shot, that was amazing!":["pool__chaos__0__c255493d28",3440],"Two balls at once? You’re full of surprises!":["pool__chaos__1__ea7ce59ca7",2760]},"noah":{"…Rack ’em.":["pool__start__0__e7e31e0822",1080],"…Your break.":["pool__start__1__a7eb2b9878",1040],"…Good.":["pool__pot__0__300985eab2",1440],"…In.":["pool__pot__1__c23d5b2470",1360],"…Close.":["pool__miss__0__26ee41befa",1120],"…My angle was off.":["pool__miss__1__a0ee1a551f",1600],"…My mistake.":["pool__foul__0__34d0870d1b",1080],"…Foul.":["pool__foul__1__698516852c",1760],"…Ball-in-hand. Thanks.":["pool__foulYou__0__73b961e163",1640],"…I’ll take that.":["pool__foulYou__1__1d64efcdc6",1040],"…I win. Good game.":["pool__win__0__32084374e0",2160],"…Good game. Again?":["pool__win__1__1669ee589d",1600],"…Good game.":["pool__lose__0__5e52f09af7",960],"…You were sharper today.":["pool__lose__1__d854d57676",1600],"…Two balls. Efficient.":["pool__chaos__0__15f4feb512",2000],"…A double pot. Noted.":["pool__chaos__1__9c173d403a",2800]},"oren":{"I CALL BREAK! …Wait, you break.":["pool__start__0__96fe56e255",2800],"SNACKS FIRST! Then pool!":["pool__start__1__aef25f605f",2280],"BOOM! IN!!":["pool__pot__0__c0fa96dbd1",1760],"WOOOO! DID YOU SEE THAT?!":["pool__pot__1__91b9d96b0c",2080],"SO CLOSE! THE TABLE IS WOBBLY!":["pool__miss__0__7d29dc60ed",2840],"AW, COME ON!":["pool__miss__1__e99d258c44",2120],"WHOOPS! MY BAD!":["pool__foul__0__e4984fb1cc",2480],"SCRATCH?! I MEANT TO DO THAT!":["pool__foul__1__19b15cb08f",2440],"BALL IN HAND!! LET’S GOOOO!":["pool__foulYou__0__24e093f32a",2480],"OH YES! MY TURN TO PLACE IT!":["pool__foulYou__1__ea932c7f2b",2280],"WOOOO! I WON!!":["pool__win__0__0b19f210b4",2200],"I WON?! WHERE ARE MY SNACKS?!":["pool__win__1__1eaf074962",2680],"NOOO! ONE MORE GAME! PLEASE!":["pool__lose__0__83cd7d9822",3040],"SO CLOSE! REMATCH!":["pool__lose__1__522b96e651",1920],"TWO IN ONE SHOT?! THAT’S INSANE!!":["pool__chaos__0__674cf6da43",3120],"DOUBLE POT!! SNACKS FOR EVERYONE!!":["pool__chaos__1__a1ed4f88ff",3760]},"ren":{"Breathe. Then break.":["pool__start__0__1c36a4032f",1880],"The table is a garden. Let’s walk it.":["pool__start__1__0d33bb8211",2400],"Balanced.":["pool__pot__0__2f904b1e6b",960],"The pocket accepts.":["pool__pot__1__1a2611ead2",1520],"The angle was not mine.":["pool__miss__0__e68e195ecc",1440],"A quiet miss.":["pool__miss__1__035126e1d4",1320],"A small stumble.":["pool__foul__0__9490a055c4",1280],"The cue slipped.":["pool__foul__1__d2c2933d70",1160],"Ball-in-hand. The garden provides.":["pool__foulYou__0__2e5da8fda8",2640],"I’ll place it gently.":["pool__foulYou__1__7962061aad",1320],"The balls come back around. I win.":["pool__win__0__11d629cddb",2160],"Good game. Breathe.":["pool__win__1__429aedb156",1400],"A good game. Breathe.":["pool__lose__0__8add09f4c3",1920],"The table favoured you today.":["pool__lose__1__44a5757375",1760],"The table is a green pond.":["pool__poem__0__74551526f9",1800],"The balls are quiet fish.":["pool__poem__1__28d39fc11e",2200],"Breathe. Aim. Release.":["pool__poem__2__0f2db0383c",2120],"The pocket accepts everything.":["pool__poem__3__a0031f3a31",1880],"Two ripples from one stone.":["pool__chaos__0__70b3f42784",1960],"Two balls, one breath.":["pool__chaos__1__c2b7f91d50",1760]},"violet":{"Watch and learn, my dear. Class is in session.":["pool__start__0__5054bbb30d",3520],"I do hope you’re not afraid to lose.":["pool__start__1__9e2804d169",2520],"Fabulous! Frame that shot!":["pool__pot__0__058d627307",2200],"Obviously.":["pool__pot__1__9d72607eae",1120],"This table is RIGGED!":["pool__miss__0__f3bbd3c490",1680],"A tragic bounce, the crowd gasps!":["pool__miss__1__567bfab6da",2520],"An outrage!":["pool__foul__0__ee60f1e8d1",1080],"That pocket moved, I swear.":["pool__foul__1__9fb9092c5f",1960],"Ball-in-hand for the star? Delightful.":["pool__foulYou__0__ac90059641",3080],"Oh, how generous of you, giving me the table.":["pool__foulYou__1__9ab3e04a52",3080],"Victory! Naturally.":["pool__win__0__1ea894cbf6",2080],"I win. You may applaud.":["pool__win__1__75fd0bd368",2160],"A cruel twist of fate… rematch!":["pool__lose__0__9979ff219f",2680],"Fine. You were better. THIS time.":["pool__lose__1__8e7a348994",2800],"TWO IN ONE SHOT?! A double feature!":["pool__chaos__0__7308cc506d",2960],"Two at once? Oh, the drama of it all!":["pool__chaos__1__e165c2b047",3160]}};
+    const clean = (s) => String(s == null ? '' : s)
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
+      .replace(/~/g, '')
+      .replace(/\s+—\s+/g, ', ')
+      .replace(/\s+-\s+/g, ', ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    let enabled = true; try { enabled = localStorage.getItem('lily.voice') !== '0'; } catch (e) {}
+    const queue = []; let active = null; let gen = 0;
+    function spk(id) { const c = String(id == null ? '' : id).toLowerCase(); return c === 'host' ? 'assistant' : c; }
+    function lookup(id, text) {
+      const m = MAP[spk(id)]; if (!m) return null;
+      return m[clean(text)] || null;
+    }
+    function estMs(text) { return Math.max(1300, Math.min(5200, 700 + clean(text).length * 45)); }
+    function updateBtn() {
+      const b = document.getElementById('btn-voice'); if (!b) return;
+      b.textContent = enabled ? 'Voice: On' : 'Voice: Off';
+      b.setAttribute('aria-pressed', enabled ? 'false' : 'true');
+      b.title = 'Toggle character voices (saved for every game)';
+    }
+    function initBtn() {
+      const b = document.getElementById('btn-voice'); if (!b || b.dataset.wired) return; b.dataset.wired = '1';
+      updateBtn();
+      b.addEventListener('click', () => {
+        enabled = !enabled; try { localStorage.setItem('lily.voice', enabled ? '1' : '0'); } catch (e) {}
+        updateBtn();
+        if (!enabled && active) {
+          const a = active; a.finished = true; clearTimeout(a.timer);
+          try { if (a.audio) a.audio.pause(); } catch (e) {}
+          active = null; const g = gen;
+          setTimeout(() => { if (g === gen) pump(); }, 60);
+        }
+      });
+    }
+    function pump() {
+      if (active || !queue.length) return;
+      const it = queue.shift(); const myGen = gen; active = it;
+      try { it.show(); } catch (e) { console.error('voice show error', e); }
+      const hit = enabled ? lookup(it.id, it.text) : null;
+      const est = it.hold || estMs(it.text);
+      const dur = hit ? Math.max(400, hit[1] || est) : est;
+      it.endsAt = Date.now() + dur;
+      let done = false;
+      const finish = (delay) => {
+        if (done || myGen !== gen || it.finished) return; done = true; it.finished = true; clearTimeout(it.timer);
+        if (it.audio) { try { it.audio.onended = null; it.audio.onerror = null; it.audio.pause(); } catch (e) {} }
+        active = null;
+        setTimeout(() => { if (myGen === gen) pump(); }, delay == null ? 140 : delay);
+      };
+      const holdRest = () => { const left = Math.max(0, it.endsAt - Date.now()); it.timer = setTimeout(() => finish(140), left); };
+      if (hit) {
+        try {
+          const a = new Audio('voiceclips/' + spk(it.id) + '/' + GAME + '/' + hit[0] + '.ogg');
+          it.audio = a; a.preload = 'auto';
+          a.addEventListener('ended', () => finish(140));
+          a.addEventListener('error', holdRest);
+          const pr = a.play();
+          if (pr && pr.catch) pr.catch(holdRest);
+          it.timer = setTimeout(() => finish(0), dur + 5000);
+        } catch (e) { holdRest(); }
+      } else {
+        it.timer = setTimeout(() => finish(140), est);
+      }
+    }
+    // One speaker at a time: lines are queued (bubble + clip together). A speaker's not-yet-started line is replaced by their newer line, so a fast game never talks over itself.
+    function say(id, text, show, hold) {
+      if (!text || spk(id) === 'you') return;   // the player never speaks: no "You" bubbles/queued holds
+      for (let i = queue.length - 1; i >= 0; i--) if (queue[i].id === id) queue.splice(i, 1);
+      queue.push({ id: id, text: text, show: show || function () {}, hold: hold || 0 });
+      while (queue.length > 4) queue.shift();
+      pump();
+    }
+    function clear() {
+      gen++; queue.length = 0;
+      if (active) { const a = active; a.finished = true; clearTimeout(a.timer); try { if (a.audio) a.audio.pause(); } catch (e) {} active = null; }
+    }
+    function remainingMs() {
+      let ms = 0;
+      if (active) ms += Math.max(0, active.endsAt - Date.now());
+      for (let i = 0; i < queue.length; i++) ms += (queue[i].hold || estMs(queue[i].text));
+      return ms;
+    }
+    // How long an AI should hold its horses so it does not talk over the line(s) still playing (caps the wait so the game never stalls).
+    function pace(cap) { const c = cap == null ? 4000 : cap; return Math.min(c, Math.round(remainingMs())); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initBtn); else initBtn();
+    return { say: say, clear: clear, remainingMs: remainingMs, pace: pace, speaking: function () { return !!active; }, pending: function () { return queue.length; }, clean: clean, lookup: lookup };
+  })();
+  /*__VOICE_ENGINE_END__*/
+/*__POEM_EASTER_EGG_START__*/
+  (function () {
+    var POET = 'ren', LINES = ["The table is a green pond.", "The balls are quiet fish.", "Breathe. Aim. Release.", "The pocket accepts everything."], busy = false, clicks = [];
+    function next(i) {
+      if (i >= LINES.length) { busy = false; return; }
+      say(POET, LINES[i]);
+      var wait = function () {
+        if (Voice.speaking() || Voice.pending() > 0) { setTimeout(wait, 170); return; }
+        setTimeout(function () { next(i + 1); }, 320);
+      };
+      setTimeout(wait, 200);
+    }
+    function recite() { if (busy) return false; busy = true; next(0); return true; }
+    function wire() {
+      var el = document.querySelector('#topbar .brand h1') || document.querySelector('#topbar .brand');
+      if (!el) return;
+      el.addEventListener('click', function () {
+        var now = Date.now(); clicks.push(now); clicks = clicks.filter(function (t) { return now - t < 2800; });
+        if (clicks.length >= 5) { clicks = []; recite(); }
+      });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+    window.__poemEgg = { poet: POET, recite: recite, lines: LINES.slice(), busy: function () { return busy; } };
+  })();
+  /*__POEM_EASTER_EGG_END__*/
+function sayNow(id, text) {
+    if (!text) return; const box = $('speech'); if (!box) return; box.classList.remove('hidden');
+    const av = $('speech-avatar'); av.textContent = ''; let name = '';
+    if (id === 'you') { av.appendChild(makeFlower('star', 20, '#f2c14e')); name = 'You'; } else { const c = CAST.find((x) => x.id === id); if (c) { av.appendChild(makeFlower(c.flower, 20, c.color)); name = c.name; } }
+    $('speech-name').textContent = name; $('speech-text').textContent = text; box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
+  }
+  function say(id, text) {
+    Voice.say(id, text, function () { sayNow(id, text); });
+  }
+
+  // ======================================================================
+  // Table + physics constants
+  // ======================================================================
+  const W = 1000, H = 600, R = 11, D = R * 2;
+  const L = 48, T = 48, Rt = 952, B = 512, CX = (L + Rt) / 2, CY = (T + B) / 2;
+  const POCKET_R = 20;
+  const POCKETS = [{ x: L, y: T }, { x: CX, y: T - 2 }, { x: Rt, y: T }, { x: L, y: B }, { x: CX, y: B + 2 }, { x: Rt, y: B }];
+  const FOOT = { x: L + (Rt - L) * 0.75, y: CY };
+  const BALL_COLORS = { 1: '#f2c230', 2: '#2f63d8', 3: '#d83a3a', 4: '#7a3fc9', 5: '#e8862a', 6: '#23915a', 7: '#8a2f38', 8: '#17191f', 9: '#f2c230', 10: '#2f63d8', 11: '#d83a3a', 12: '#7a3fc9', 13: '#e8862a', 14: '#23915a', 15: '#8a2f38' };
+  const groupOf = (n) => n === 8 ? 'eight' : n < 8 ? 'solid' : 'stripe';
+  const MAXV = 1500;
+  function shuffle(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; } return arr; }
+
+  // ======================================================================
+  // Cue sticks: every friend has a stick matched to their flower; you have your own gold star cue,
+  // and you can borrow anyone's (or the plain house cue) from the setup screen. Rivals always shoot with their own.
+  // ======================================================================
+  const STICKS = [
+    { id: 'you', owner: 'You', name: 'Gilded Star', base: '#f2c14e', note: 'Your own gold star cue' },
+    { id: 'lily', owner: 'Lily', name: 'Petal Pink', base: '#e3587e', note: 'Lily’s pink lily cue' },
+    { id: 'noah', owner: 'Noah', name: 'Clover Green', base: '#48a067', note: 'Noah’s clover-green cue' },
+    { id: 'violet', owner: 'Violet', name: 'Violet Bloom', base: '#8b5cd6', note: 'Violet’s violet cue' },
+    { id: 'iris', owner: 'Iris', name: 'Iris Blue', base: '#5b7fe0', note: 'Iris’s iris-blue cue' },
+    { id: 'ren', owner: 'Ren', name: 'Lotus Teal', base: '#1fa08d', note: 'Ren’s lotus-teal cue' },
+    { id: 'oren', owner: 'Oren', name: 'Marigold Amber', base: '#e6902e', note: 'Oren’s marigold-amber cue' },
+    { id: 'classic', owner: 'House cue', name: 'Maple Classic', base: null, note: 'Plain maple shaft with a black wrap' },
+  ];
+  function stickById(id) { return STICKS.find((s) => s.id === id) || STICKS[0]; }
+  function stickForOwner(ownerId) { return STICKS.find((s) => s.base && s.id === ownerId) || STICKS[STICKS.length - 1]; }
+  function hexShade(hex, f) { const c = hexRgb(hex); const ch = (v) => Math.max(0, Math.min(255, Math.round(v * f))).toString(16).padStart(2, '0'); return '#' + ch(c[0]) + ch(c[1]) + ch(c[2]); }
+  // colour bands along the stick, from the tip (0) to the butt (1): ferrule, dark collar, gold ring, maple shaft, wrap in the flower colour, dark butt
+  function stickStops(st) {
+    if (!st.base) return [[0, '#fbf4e4'], [0.06, '#1f1a12'], [0.075, '#e9d8b8'], [0.09, '#1f1a12'], [0.105, '#f6e7c4'], [0.42, '#b9854c'], [0.57, '#e9d8b8'], [0.61, '#2b2016'], [0.74, '#2b2016'], [0.77, '#e9d8b8'], [0.8, '#4a2f16'], [1, '#33200e']];
+    return [[0, '#fbf4e4'], [0.06, '#1f1a12'], [0.075, '#ffe08a'], [0.09, '#1f1a12'], [0.105, '#f2ddb4'], [0.42, '#c99d61'], [0.57, '#ffe08a'], [0.6, st.base], [0.73, st.base], [0.76, '#ffe08a'], [0.79, hexShade(st.base, 0.52)], [1, hexShade(st.base, 0.34)]];
+  }
+  function stickSwatchCss(st) { return 'linear-gradient(90deg,' + stickStops(st).map(([p, col]) => col + ' ' + Math.round(p * 100) + '%').join(',') + ')'; }
+
+  // ======================================================================
+  // State
+  // ======================================================================
+  let opponentId = 'iris', aimGuideOn = true, autoPilot = false, selectedStick = 'you', viewMode = '2d';
+  try { const o = localStorage.getItem('poolopp'); if (CAST.some((c) => c.id === o)) opponentId = o; const g = localStorage.getItem('poolguide'); if (g === '0') aimGuideOn = false; else if (g === '1') aimGuideOn = true; const sk = localStorage.getItem('poolstick'); if (STICKS.some((s) => s.id === sk)) selectedStick = sk; const pv = localStorage.getItem('poolview'); if (pv === '3d' || pv === 'pov') viewMode = pv; } catch (e) {}
+  let game = null;
+  let canvas = null, ctx = null;
+  function freshAim() { return { dragging: false, pointer: { x: 0, y: 0 }, pointerScreen: { x: 0, y: 0 }, pointerSeen: false, dragAnchor: null, dir: { x: 1, y: 0 }, power: 0, hover: { x: 0, y: 0 }, assist: false, charging: false, chargeT0: 0, holdDir: 0, holdT0: 0, holdTimer: null, holdRepeat: null }; }
+  let aim = freshAim();
+  let lastFrameTs = 0, accum = 0, autoScheduled = false, frameDt = 0.016;
+  let speechTimer = null;
+
+  // ======================================================================
+  // Game setup / rack
+  // ======================================================================
+  // m = unit vector on the ball pointing at the centre of the white number cap (0,0,1 = facing the camera, at rest);
+  // s = unit vector of the stripe band's pole axis (0,1,0 = horizontal band, at rest). rx/ry = last drawn position (roll is derived from movement).
+  function makeBall(num, x, y) { return { num, x, y, vx: 0, vy: 0, color: num === 0 ? '#f4efe2' : BALL_COLORS[num], stripe: num >= 9 && num <= 15, potted: false, m: [0, 0, 1], s: [0, 1, 0], rx: x, ry: y, resting: true, _spr: null, _o: null }; }
+  function rackBalls() {
+    const cue = makeBall(0, L + (Rt - L) * 0.25, CY);
+    const solids = shuffle([1, 2, 3, 4, 5, 6, 7]), stripes = shuffle([9, 10, 11, 12, 13, 14, 15]);
+    const order = new Array(15);
+    // standard-style rack: 8 in the middle of row 3; back corners one solid & one stripe
+    order[4] = 8; order[10] = solids.pop(); order[14] = stripes.pop();
+    const rest = shuffle(solids.concat(stripes));
+    for (let i = 0; i < 15; i++) if (order[i] == null) order[i] = rest.pop();
+    const balls = [cue]; const dx = D * 0.867, dy = D + 0.6; let k = 0;
+    // rows: 0 | 1 2 | 3 4 5 | 6 7 8 9 | 10 11 12 13 14
+    for (let row = 0; row < 5; row++) for (let j = 0; j <= row; j++) { const num = order[k++]; const x = FOOT.x + row * dx, y = CY + (j - row / 2) * dy; balls.push(makeBall(num, x, y)); }
+    return balls;
+  }
+  function newGame(rivalId, guide) {
+    if (rivalId) opponentId = rivalId; if (typeof guide === 'boolean') aimGuideOn = guide;
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    Voice.clear();
+    const rival = CAST.find((c) => c.id === opponentId) || CAST[0];
+    const tok = Math.floor(Math.random() * 1e9) + 1;
+    const cue = makeBall(0, L + (Rt - L) * 0.25, CY);
+    const balls = rackBalls(); // balls[0] is another cue object; use its position for our cue & shift the ball list
+    const startCue = balls[0]; cue.x = startCue.x; cue.y = startCue.y;
+    game = {
+      tok, phase: 'aim', turn: 0, ballInHand: false, isBreak: true, guide: aimGuideOn,
+      players: [{ profile: YOU_PROFILE, human: true, group: null }, { profile: rival, human: false, group: null, accuracy: rival.accuracy }],
+      cue, balls: balls.slice(1), // object balls only; cue kept separately
+      pocketed: [], shot: null, winner: null, status: '', breakCount: 0, turns: 0,
+    };
+    stopAimHold(); const sb0 = $('btn-shoot'); if (sb0) sb0.classList.remove('charging');
+    aim = freshAim();
+    resetCamFollow(); povPivot.key = null;
+    autoScheduled = false; accum = 0;
+    $('setup-screen').classList.add('hidden'); $('win-modal').classList.add('hidden'); $('help-modal').classList.add('hidden'); $('gamefield').classList.remove('hidden');
+    fitCanvas(); ensureAudio(); if (musicEnabled) startJazz();
+    say(rival.id, pickOf(rival.lines.start));
+    setStatus('You break! Drag back from the cue ball and release.');
+    renderUi();
+  }
+  function cueOnTable() { return !!game && !game.cue.potted; }
+  function allOnTable() { return game.balls.filter((b) => !b.potted); }
+  function remainingGroup(group) { if (!group) return null; return game.balls.filter((b) => !b.potted && groupOf(b.num) === group).map((b) => b.num).sort((a, b) => a - b); }
+  function groupCleared(group) { return group && remainingGroup(group).length === 0; }
+  // Target rules for the human's NEXT shot (used by the table markers, the aim crosshair warning and the side-panel legend):
+  // open table -> any ball except the 8-ball may be hit first; own group -> only own remaining balls; group cleared -> only the 8-ball.
+  function humanTargets() {
+    const p = game ? game.players[0] : null; if (!p || !p.group) return { group: null, need8: false, legal: null };
+    const rem = remainingGroup(p.group);
+    if (!rem.length) return { group: p.group, need8: true, legal: null };
+    return { group: p.group, need8: false, legal: new Set(rem) };
+  }
+  function isLegalFirstHit(num, info) {
+    if (num === 0) return true;
+    if (info.need8) return num === 8;
+    if (!info.group) return num !== 8;
+    return info.legal.has(num);
+  }
+  function setStatus(html) { game && (game.status = html); const el = $('pool-status'); if (el) el.innerHTML = html; }
+
+  // ======================================================================
+  // Coordinate / aiming
+  // ======================================================================
+  // Pointer -> game coordinates. 2D (default view): design pixels map straight
+  // onto the felt. 3D views: a screen point is unprojected back onto the felt plane.
+  function screenPos(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+  function evPos(e) { const p = screenPos(e); return viewMode !== '2d' ? unproject(p.x, p.y) : p; }
+  function validCuePos(x, y) {
+    if (x < L + R + 2 || x > Rt - R - 2 || y < T + R + 2 || y > B - R - 2) return false;
+    for (const b of allOnTable()) { if (Math.hypot(b.x - x, b.y - y) < D + 1) return false; }
+    for (const pk of POCKETS) if (Math.hypot(pk.x - x, pk.y - y) < POCKET_R + R + 6) return false;
+    return true;
+  }
+  function canHumanAim() { return game && !game.winner && game.turn === 0 && game.phase === 'aim' && !game.ballInHand && cueOnTable(); }
+  const POV_TURN_PER_PX = 0.003;   // radians of turn per design px slid sideways while dragging in the standing 3D POV view
+  function computeAimFromPointer() {
+    if (!canHumanAim()) return;
+    if (viewMode === 'pov') {
+      // standing 3D POV: the view always stands behind the cue ball on the aim line, so the cue
+      // points straight ahead on screen. Dragging works like standing there yourself: slide the
+      // pointer left/right to turn on the spot (the view orbits around the cue ball with you and
+      // the stick stays put on screen), and pull straight down to load power - release to shoot.
+      const a = aim.dragAnchor; if (!a) return;
+      const ps = aim.pointerScreen || a;
+      const dxr = ps.x - a.x, dyr = ps.y - a.y;
+      aim.power = clamp((dyr - 16) / 215, 0, 1);
+      const ang = a.angle + dxr * POV_TURN_PER_PX;
+      aim.dir = { x: Math.cos(ang), y: Math.sin(ang) };
+      return;
+    }
+    if (viewMode !== '2d') {
+      // 3D views (elevated 3D + standing 3D POV): aim by the on-screen vector from
+      // the (projected) cue ball to the pointer, converted into world directions
+      // through the camera's own right/forward axes - drag straight back on screen
+      // and the cue fires straight ahead, drag to the left and it fires to the right.
+      const p = project(game.cue.x - CX, R, game.cue.y - CY); const ps = aim.pointerScreen || { x: p.x, y: p.y };
+      const vx = ps.x - p.x, vy = ps.y - p.y; const len = Math.hypot(vx, vy);
+      if (len < 6) return;
+      const rl = Math.hypot(RX, RZ) || 1, fl = Math.hypot(FX, FZ) || 1;
+      const rx = RX / rl, rz = RZ / rl, fx = FX / fl, fz = FZ / fl;
+      const dx = -vx * rx + vy * fx, dy = -vx * rz + vy * fz; const dl = Math.hypot(dx, dy) || 1;
+      aim.dir = { x: dx / dl, y: dy / dl };
+      aim.power = clamp((len - 16) / 215, 0, 1);
+      return;
+    }
+    const dx = aim.pointer.x - game.cue.x, dy = aim.pointer.y - game.cue.y; const len = Math.hypot(dx, dy);
+    if (len < 6) return;
+    aim.dir = { x: -dx / len, y: -dy / len };
+    aim.power = clamp((len - 16) / 215, 0, 1);
+  }
+  function rayCast(ox, oy, dx, dy) {
+    // nearest other ball or cushion along the ray (cue ball's own radius accounted for)
+    let best = { t: 1e9, type: 'none', ball: null, x: 0, y: 0 };
+    // cushions (ball centre bounds)
+    const minX = L + R, maxX = Rt - R, minY = T + R, maxY = B - R;
+    if (dx > 1e-6) { const t = (maxX - ox) / dx; if (t > 0 && t < best.t) best = { t, type: 'rail', ball: null, x: maxX, y: oy + dy * t }; }
+    if (dx < -1e-6) { const t = (minX - ox) / dx; if (t > 0 && t < best.t) best = { t, type: 'rail', ball: null, x: minX, y: oy + dy * t }; }
+    if (dy > 1e-6) { const t = (maxY - oy) / dy; if (t > 0 && t < best.t) best = { t, type: 'rail', ball: null, x: ox + dx * t, y: maxY }; }
+    if (dy < -1e-6) { const t = (minY - oy) / dy; if (t > 0 && t < best.t) best = { t, type: 'rail', ball: null, x: ox + dx * t, y: minY }; }
+    for (const b of allOnTable()) {
+      const bx = b.x - ox, by = b.y - oy; const proj = bx * dx + by * dy; if (proj <= 0) continue;
+      const perp2 = bx * bx + by * by - proj * proj; const rr = (D) * (D); if (perp2 >= rr) continue;
+      const t = proj - Math.sqrt(rr - perp2); if (t > 0 && t < best.t) best = { t, type: 'ball', ball: b, x: ox + dx * t, y: oy + dy * t };
+    }
+    return best;
+  }
+
+  // ======================================================================
+  // Shooting + physics
+  // ======================================================================
+  function executeShot(dx, dy, power) {
+    if (!game || game.winner || (game.phase !== 'aim' && game.phase !== 'ai') || !cueOnTable() || game.ballInHand) return false;
+    const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len; power = clamp(power, 0.08, 1);
+    const shooter = game.players[game.turn];
+    const groupBefore = shooter.group;
+    const clearedBefore = shooter.group && groupCleared(shooter.group);
+    game.shot = { firstHit: null, potted: [], cueScratch: false, railTouched: false, isBreak: game.isBreak, clearedBefore, groupBefore, ballsBefore: game.balls.filter((b) => !b.potted).length, turnAtStart: game.turn };
+    game.cue.vx = dx * MAXV * (0.22 + power * 0.78); game.cue.vy = dy * MAXV * (0.22 + power * 0.78);
+    game.phase = 'rolling'; stopAimHold(); aim.dragging = false; aim.dragAnchor = null; aim.charging = false; aim.assist = false; aim.power = 0;
+    ensureAudio(); sfxCue(power);
+    setStatus((game.turn === 0 ? 'You' : shooter.profile.name) + ' shoot' + (game.turn === 0 ? '' : 's') + '…');
+    renderUi();
+    return true;
+  }
+  function pocketBall(b) {
+    b.potted = true; b.vx = 0; b.vy = 0; game.pocketed.push(b.num);
+    if (b.num === 0) { game.shot.cueScratch = true; setStatus('Scratch! The cue ball went down.'); }
+    else { game.shot.potted.push(b.num); setStatus('Potted: ' + ballListText(game.shot.potted)); }
+    ensureAudio(); sfxPocket();
+  }
+  function ballListText(nums) { return nums.map((n) => n === 8 ? 'the 8-ball' : '#' + n).join(', '); }
+  function physicsStep(dt) {
+    const sh = game.shot, active = []; if (!game.cue.potted) active.push(game.cue); for (const b of game.balls) if (!b.potted) active.push(b);
+    // integrate + pockets + cushions
+    for (const b of active) {
+      let sp = Math.hypot(b.vx, b.vy);
+      if (sp > 0) {
+        b.x += b.vx * dt; b.y += b.vy * dt;
+        const decay = (70 + sp * 0.42) * dt; const nsp = Math.max(0, sp - decay);
+        if (nsp < 3.5) { b.vx = 0; b.vy = 0; } else { b.vx *= nsp / sp; b.vy *= nsp / sp; }
+      }
+      // pockets first
+      let dropped = false;
+      for (const pk of POCKETS) { if (Math.hypot(b.x - pk.x, b.y - pk.y) < POCKET_R) { pocketBall(b); dropped = true; break; } }
+      if (dropped) continue;
+      // cushions (ball centre bounds)
+      let hit = 0;
+      if (b.x < L + R) { b.x = L + R; if (b.vx < 0) { hit = Math.abs(b.vx); b.vx = -b.vx * 0.84; } } else if (b.x > Rt - R) { b.x = Rt - R; if (b.vx > 0) { hit = Math.abs(b.vx); b.vx = -b.vx * 0.84; } }
+      if (b.y < T + R) { b.y = T + R; if (b.vy < 0) { hit = Math.max(hit, Math.abs(b.vy)); b.vy = -b.vy * 0.84; } } else if (b.y > B - R) { b.y = B - R; if (b.vy > 0) { hit = Math.max(hit, Math.abs(b.vy)); b.vy = -b.vy * 0.84; } }
+      if (hit > 0) { sh.railTouched = true; ensureAudio(); sfxRail(hit / MAXV); }
+    }
+    // ball-ball collisions
+    const live = []; if (!game.cue.potted) live.push(game.cue); for (const b of game.balls) if (!b.potted) live.push(b);
+    for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
+      const a = live[i], b = live[j]; const dx = b.x - a.x, dy = b.y - a.y; const dist = Math.hypot(dx, dy);
+      if (dist >= D || dist < 0.0001) continue;
+      const nx = dx / dist, ny = dy / dist; const overlap = D - dist;
+      a.x -= nx * overlap * 0.5; a.y -= ny * overlap * 0.5; b.x += nx * overlap * 0.5; b.y += ny * overlap * 0.5;
+      const rvx = b.vx - a.vx, rvy = b.vy - a.vy; const vn = rvx * nx + rvy * ny;
+      if (vn < 0) {
+        const imp = -(1.96) * vn * 0.5;
+        a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny;
+        if ((a.num === 0 || b.num === 0) && !sh.firstHit) { sh.firstHit = a.num === 0 ? b.num : a.num; }
+        ensureAudio(); sfxClick(Math.abs(vn) / MAXV * 1.8);
+      }
+    }
+    // stop check
+    let moving = false; for (const b of live) if (Math.abs(b.vx) + Math.abs(b.vy) > 0.01) { moving = true; break; }
+    return moving;
+  }
+  function respotEight() {
+    let spot = { x: FOOT.x, y: FOOT.y };
+    const free = (p) => validCuePos(p.x, p.y) || (!allOnTable().some((b) => Math.hypot(b.x - p.x, b.y - p.y) < D + 1) && p.x < Rt - R - 4 && p.y > T + R + 4 && p.y < B - R - 4);
+    let guard = 0; while (!free(spot) && guard < 80) { spot.x += D + 2; if (spot.x > Rt - R - 14) { spot.x = FOOT.x; spot.y += D + 2; if (spot.y > B - R - 14) spot.y = T + R + 14; } guard++; }
+    let eight = game.balls.find((b) => b.num === 8);
+    if (!eight) { eight = makeBall(8, spot.x, spot.y); game.balls.push(eight); } else { eight.potted = false; eight.x = spot.x; eight.y = spot.y; eight.rx = spot.x; eight.ry = spot.y; eight.vx = 0; eight.vy = 0; }
+    game.pocketed = game.pocketed.filter((n) => n !== 8);
+  }
+  function resolveShot() {
+    if (!game || !game.shot) return;
+    const sh = game.shot; game.shot = null;
+    const p = game.players[sh.turnAtStart], opp = game.players[1 - sh.turnAtStart];
+    game.turns++;
+    const wasBreak = sh.isBreak; game.isBreak = false;
+    let foul = false, reason = '';
+    if (sh.cueScratch) { foul = true; reason = 'scratch'; }
+    else if (sh.firstHit == null) { foul = true; reason = 'no ball hit'; }
+    else {
+      const hit = sh.firstHit, hg = groupOf(hit);
+      if (p.group) {
+        const need8 = sh.clearedBefore;
+        if (need8) { if (hit !== 8) { foul = true; reason = 'must hit the 8-ball first'; } }
+        else if (hg === 'eight') { foul = true; reason = 'hit the 8-ball first'; }
+        else if (hg !== p.group) { foul = true; reason = 'hit the wrong group first'; }
+      } else if (hit === 8) { foul = true; reason = 'hit the 8-ball first on an open table'; }
+    }
+    if (!foul && !sh.railTouched && sh.potted.length === 0) { foul = true; reason = 'no rail after contact'; }
+    // 8-ball handling: on the break it is re-spotted (even with a foul); otherwise potting it ends the game one way or the other.
+    const pottedEight = sh.potted.includes(8);
+    if (pottedEight) {
+      if (wasBreak) {
+        respotEight(); sh.potted = sh.potted.filter((n) => n !== 8);
+        game.players.forEach((pl) => { pl.group = null; });
+        if (!foul) { setStatus('The 8-ball went down on the break — it gets re-spotted! Table stays open.'); }
+      } else {
+        if (sh.clearedBefore && !foul) { finishGame(p, '8-ball! ' + (p.human ? 'You' : p.profile.name) + ' cleared the table and sank the 8-ball.'); return; }
+        const who = p.human ? 'You' : p.profile.name;
+        const what = sh.clearedBefore ? (foul ? ' potted the 8-ball — but fouled!' : ' potted the 8-ball!') : (' potted the 8-ball too early' + (foul ? ' — and fouled!' : '!'));
+        finishGame(opp, who + what + ' ' + (opp.human ? 'You win!' : opp.profile.name + ' wins!'));
+        return;
+      }
+    }
+    // open-table group assignment (not on the break, not on a foul, no 8 potted)
+    let assigned = false;
+    if (!p.group && !wasBreak && !foul && sh.potted.length) {
+      const types = [...new Set(sh.potted.map(groupOf))].filter((g) => g !== 'eight');
+      if (types.length === 1) {
+        p.group = types[0]; opp.group = types[0] === 'solid' ? 'stripe' : 'solid'; assigned = true;
+      }
+    }
+    // own balls potted this shot?
+    const ownPotted = sh.potted.filter((n) => n !== 8 && (p.group ? groupOf(n) === p.group : true));
+    const doublePot = sh.potted.filter((n) => n !== 8).length >= 2;
+    // UI notes
+    const potTxt = sh.potted.length ? ' Potted: ' + ballListText(sh.potted) + '.' : '';
+    const rivalProf = game.players[1].profile;
+    if (foul) {
+      ensureAudio(); sfxFoul();
+      game.turn = 1 - game.turn; game.ballInHand = true;
+      if (!game.cue.potted) { /* remove cue from table for placement; keep object reference */ game.cue.potted = true; }
+      game.cue.vx = 0; game.cue.vy = 0;
+      setStatus('<b>Foul</b> — ' + reason + '.' + potTxt + ' ' + (opp.human ? 'You get <b>ball-in-hand</b>: click the table to place the cue ball.' : rivalProf.name + ' gets <b>ball-in-hand</b>.'));
+      if (opp.human) { game.phase = 'aim'; } else { game.phase = 'ai'; say(rivalProf.id, pickOf(rivalProf.lines.foulYou)); scheduleAi(); }
+      renderUi(); return;
+    }
+    const keepTurn = ownPotted.length > 0;
+    const prof = p.profile;
+    if (assigned) {
+      const myName = p.human ? 'You' : p.profile.name;
+      setStatus('<b>' + myName + '</b> ' + (p.human ? 'are' : 'is') + ' now <b>' + (p.group === 'solid' ? 'solids (1–7)' : 'stripes (9–15)') + '</b>.' + potTxt + (keepTurn ? ' Keep shooting!' : ''));
+      if (!p.human) say(prof.id, pickOf(doublePot ? (prof.lines.chaos || prof.lines.pot) : prof.lines.pot));
+      else if (doublePot) say(rivalProf.id, pickOf(rivalProf.lines.chaos || rivalProf.lines.pot));
+    } else if (keepTurn) {
+      if (p.human) setStatus((pottedEight && wasBreak ? '8-ball re-spotted!' : 'Nice pot!') + potTxt + ' You keep the table.');
+      else { setStatus(prof.name + ' pots ' + ballListText(ownPotted) + (pottedEight && wasBreak ? ' — 8-ball re-spotted — and keeps the table.' : ' and keeps the table.')); say(prof.id, pickOf(doublePot ? (prof.lines.chaos || prof.lines.pot) : prof.lines.pot)); }
+      if (p.human && doublePot) say(rivalProf.id, pickOf(rivalProf.lines.chaos || rivalProf.lines.pot));
+    } else if (p.human) {
+      // nothing useful potted: turn passes to the rival
+      if (!sh.potted.length) setStatus((pottedEight && wasBreak ? 'The 8-ball went down on the break — re-spotted. ' : 'No pot — ') + rivalProf.name + ' is up.');
+      else setStatus('Potted ' + ballListText(sh.potted) + ' — ' + (p.group ? 'that\'s not your group' : 'open table') + '. ' + rivalProf.name + ' is up.');
+      if (doublePot) say(rivalProf.id, pickOf(rivalProf.lines.chaos || rivalProf.lines.pot));
+    } else if (!sh.potted.length) { setStatus(prof.name + ' misses — your turn.'); say(prof.id, pickOf(prof.lines.miss)); }
+    else setStatus(prof.name + ' pots ' + ballListText(sh.potted) + ' — wrong group. Your turn.');
+    if (keepTurn) {
+      game.turn = sh.turnAtStart; game.ballInHand = false; game.phase = p.human ? 'aim' : 'ai';
+      if (p.human) setStatus(document.getElementById('pool-status').innerHTML + ' <b>Your turn.</b>'); else scheduleAi();
+    } else {
+      game.turn = 1 - game.turn; game.ballInHand = false; game.phase = game.turn === 0 ? 'aim' : 'ai';
+      if (game.turn === 1) scheduleAi(); else setStatus(document.getElementById('pool-status').innerHTML + ' <b>Your turn.</b>');
+    }
+    renderUi();
+  }
+  function finishGame(winnerPlayer, reason) {
+    game.winner = winnerPlayer.profile.id; game.phase = 'over'; game.ballInHand = false; game.tok++;
+    recordWin(game.winner);
+    const weWon = winnerPlayer.human; const prof = game.players[1].profile; const p = winnerPlayer.profile;
+    const line = weWon ? pickOf(['The table is yours — what a run!', '8-ball, game! Clean finishing.']) : pickOf(prof.lines.win);
+    if (!weWon) say(prof.id, line);
+    if (weWon) sfxWin(); else sfxRivalWin();
+    $('win-title').textContent = weWon ? 'You win! 🎱' : prof.name + ' wins!';
+    $('win-line').textContent = reason + ' ' + line;
+    $('win-icon').textContent = ''; $('win-icon').appendChild(makeFlower(weWon ? 'star' : prof.flower, 58, weWon ? '#f2c14e' : prof.color));
+    setStatus(reason);
+    renderUi();
+    const tok = game.tok; setTimeout(() => { if (game && game.tok === tok) $('win-modal').classList.remove('hidden'); }, 500);
+  }
+
+  // ======================================================================
+  // AI opponent
+  // ======================================================================
+  let aiTimer = null;
+  function scheduleAi() {
+    if (!game || game.phase !== 'ai' || game.turn !== 1) return;
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }       // one pending rival think at a time (re-scheduling replaces it)
+    const tok = game.tok;
+    aiTimer = setTimeout(() => { aiTimer = null; if (game && game.tok === tok && game.phase === 'ai' && game.turn === 1) aiTurn(); }, 850 + Math.random() * 550 + Voice.pace(4500));
+  }
+  function legalTargetNums(p) {
+    if (p.group) { const rem = remainingGroup(p.group); return rem.length ? rem : [8]; }
+    return game.balls.filter((b) => !b.potted && b.num !== 8).map((b) => b.num);
+  }
+  function pathClear(x1, y1, x2, y2, ignoreNums) {
+    const dx = x2 - x1, dy = y2 - y1; const len2 = dx * dx + dy * dy || 1;
+    for (const b of allOnTable()) {
+      if (ignoreNums.includes(b.num)) continue;
+      let t = ((b.x - x1) * dx + (b.y - y1) * dy) / len2; t = clamp(t, 0, 1);
+      const px = x1 + dx * t, py = y1 + dy * t; if (Math.hypot(b.x - px, b.y - py) < D + 1.5) return false;
+    }
+    return true;
+  }
+  function aiPlaceCue(p) {
+    // try spots behind each target pocket line; fall back to open spots
+    const res = aiFindBestShot(p, true);
+    if (res && res.cuePos) { game.cue.x = res.cuePos.x; game.cue.y = res.cuePos.y; }
+    else {
+      const spots = [{ x: L + (Rt - L) * 0.25, y: CY }, { x: 180, y: 140 }, { x: 180, y: 420 }, { x: CX, y: CY }, { x: 300, y: 180 }, { x: 300, y: 390 }];
+      let placed = false;
+      for (const s of spots) if (validCuePos(s.x, s.y)) { game.cue.x = s.x; game.cue.y = s.y; placed = true; break; }
+      if (!placed) { for (let x = L + R + 8; x < Rt - R - 8 && !placed; x += 22) for (let y = T + R + 8; y < B - R - 8 && !placed; y += 22) if (validCuePos(x, y)) { game.cue.x = x; game.cue.y = y; placed = true; } }
+    }
+    game.cue.potted = false; game.cue.vx = 0; game.cue.vy = 0; game.cue.rx = game.cue.x; game.cue.ry = game.cue.y; game.ballInHand = false;
+  }
+  function aiFindBestShot(p, includeCuePositions) {
+    const targets = legalTargetNums(p); const cuePositions = [];
+    if (includeCuePositions) {
+      // generate candidate cue spots from ghost positions, or evaluate from the current spot when it's on the table
+      const ghosts = [];
+      for (const num of targets) { const ball = game.balls.find((b) => b.num === num && !b.potted); if (!ball) continue; for (const pk of POCKETS) { const dx = pk.x - ball.x, dy = pk.y - ball.y; const d = Math.hypot(dx, dy) || 1; const gx = ball.x - dx / d * D, gy = ball.y - dy / d * D; for (const back of [110, 170, 240]) for (const spread of [-30, 0, 30]) { const px = gx - dx / d * back + (-dy / d) * spread, py = gy - dy / d * back + (dx / d) * spread; if (px > L + R + 10 && px < Rt - R - 10 && py > T + R + 10 && py < B - R - 10) ghosts.push({ x: px, y: py }); } } }
+      cuePositions.push(...ghosts.slice(0, 60), { x: L + (Rt - L) * 0.25, y: CY }, { x: CX, y: CY });
+    } else cuePositions.push({ x: game.cue.x, y: game.cue.y });
+    let best = null;
+    for (const cp of cuePositions) {
+      if (includeCuePositions) {
+        if (cp.x < L + R + 4 || cp.x > Rt - R - 4 || cp.y < T + R + 4 || cp.y > B - R - 4) continue;
+        if (game.balls.some((b) => !b.potted && Math.hypot(b.x - cp.x, b.y - cp.y) < D + 3)) continue;
+        if (POCKETS.some((pk) => Math.hypot(pk.x - cp.x, pk.y - cp.y) < POCKET_R + R + 8)) continue;
+      }
+      for (const num of targets) {
+        const ball = game.balls.find((b) => b.num === num && !b.potted); if (!ball) continue;
+        for (const pk of POCKETS) {
+          const pdx = pk.x - ball.x, pdy = pk.y - ball.y; const pd = Math.hypot(pdx, pdy) || 1; const ux = pdx / pd, uy = pdy / pd;
+          const gx = ball.x - ux * D, gy = ball.y - uy * D;
+          if (gx < L + R - 8 || gx > Rt - R + 8 || gy < T + R - 8 || gy > B - R + 8) continue;
+          const cdx = gx - cp.x, cdy = gy - cp.y; const cd = Math.hypot(cdx, cdy); if (cd < 14) continue;
+          const cut = (cdx * ux + cdy * uy) / cd; if (cut < 0.28) continue;
+          if (!pathClear(cp.x, cp.y, gx, gy, [num, 0])) continue;
+          if (!pathClear(ball.x, ball.y, pk.x, pk.y, [num, 0])) continue;
+          const score = cut * 2.4 - cd / 1500 - pd / 1000;
+          if (!best || score > best.score) best = { num, dirx: cdx / cd, diry: cdy / cd, power: clamp(0.34 + cd / 1200 + pd / 1100 + (1 - cut) * 0.3, 0.3, 0.95), score, pocket: pk, cuePos: includeCuePositions ? { x: cp.x, y: cp.y } : null };
+        }
+      }
+    }
+    return best;
+  }
+  function aiChooseShot(p) {
+    const best = aiFindBestShot(p, false);
+    if (best) return best;
+    // safety: hit the nearest legal target gently
+    const targets = legalTargetNums(p).map((n) => game.balls.find((b) => b.num === n && !b.potted)).filter(Boolean);
+    if (!targets.length) return { dirx: 1, diry: 0, power: 0.45 };
+    let pick = null, bestD = 1e9;
+    for (const b of targets) { const d = Math.hypot(b.x - game.cue.x, b.y - game.cue.y); if (d < bestD) { bestD = d; pick = b; } }
+    const dx = pick.x - game.cue.x, dy = pick.y - game.cue.y; const len = Math.hypot(dx, dy) || 1;
+    return { dirx: dx / len, diry: dy / len, power: clamp(0.3 + bestD / 1800, 0.28, 0.55) };
+  }
+  function aiTurn() {
+    if (!game || game.phase !== 'ai' || game.winner) return;
+    const p = game.players[1]; const tok = game.tok;
+    if (game.ballInHand) { aiPlaceCue(p); setStatus(p.profile.name + ' places the cue ball…'); renderUi(); }
+    if (!cueOnTable()) { game.phase = 'aim'; game.turn = 0; renderUi(); return; }
+    const shot = aiChooseShot(p);
+    // persona-based aim error
+    const err = (Math.random() * 2 - 1) * (1 - (p.accuracy == null ? 0.7 : p.accuracy)) * 0.07;
+    const cs = Math.cos(err), sn = Math.sin(err); const dx = shot.dirx * cs - shot.diry * sn, dy = shot.dirx * sn + shot.diry * cs;
+    // show a brief aiming line? (optional: store for draw)
+    game.aiAim = { x: game.cue.x, y: game.cue.y, dx, dy, t: 1 };
+    renderUi();
+    setTimeout(() => { if (!game || game.tok !== tok || game.phase !== 'ai' || game.winner) return; game.aiAim = null; executeShot(dx, dy, shot.power * (0.93 + Math.random() * 0.12)); }, 500);
+  }
+
+  // ======================================================================
+  // Human input
+  // ======================================================================
+  function humanPlaceCueAt(x, y) {
+    if (!game || game.winner || game.turn !== 0 || !game.ballInHand) return false;
+    if (!validCuePos(x, y)) return false;
+    game.cue.x = x; game.cue.y = y; game.cue.rx = x; game.cue.ry = y; game.cue.potted = false; game.cue.vx = 0; game.cue.vy = 0; game.ballInHand = false; game.phase = 'aim';
+    ensureAudio(); soundTone({ freq: 660, to: 760, dur: 0.06, type: 'triangle', vol: 0.06 });
+    setStatus('Cue ball placed. Drag back from it and release — or use <b>&lt;</b> <b>&gt;</b> to fine-tune the aim and hold <b>Shoot</b>.'); renderUi(); return true;
+  }
+  function onPointerDown(e) {
+    if (!game || game.winner) return;
+    const pos = evPos(e); aim.hover = pos; aim.pointer = pos; aim.pointerScreen = screenPos(e); aim.pointerSeen = true;
+    if (game.turn !== 0 || game.phase !== 'aim') return;
+    if (game.ballInHand) { humanPlaceCueAt(pos.x, pos.y); return; }
+    if (!cueOnTable()) return;
+    aim.dragging = true;
+    if (viewMode === 'pov') { const sp = aim.pointerScreen; aim.dragAnchor = { x: sp.x, y: sp.y, angle: Math.atan2(aim.dir.y, aim.dir.x) }; }
+    computeAimFromPointer(); try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+  }
+  function onPointerMove(e) {
+    if (!game) return; const pos = evPos(e); aim.hover = pos; aim.pointerScreen = screenPos(e); aim.pointerSeen = true;
+    if (!aim.dragging) return;
+    aim.pointer = pos; computeAimFromPointer();
+  }
+  function onPointerUp(e) {
+    if (!game) return;
+    aim.pointerScreen = screenPos(e); aim.pointerSeen = true;
+    if (!aim.dragging) return;
+    aim.dragging = false;
+    const pos = evPos(e); aim.pointer = pos; computeAimFromPointer(); aim.dragAnchor = null;
+    if (aim.power >= 0.05 && canHumanAim()) executeShot(aim.dir.x, aim.dir.y, aim.power);
+    else { aim.power = 0; setStatus('Pull back further from the cue ball to shoot!'); }
+  }
+  function onPointerCancel() { aim.dragging = false; aim.dragAnchor = null; aim.power = 0; }
+
+  // ---------- Precision aiming (accessibility / steady hands): < > nudge buttons + hold-to-charge Shoot ----------
+  const FINE_STEP = 0.0055;     // radians per tap (~0.32°): at 2 m of table that is about half a ball-width of movement
+  const CHARGE_MS = 1100;       // hold time for a full-power shot
+  function rotateAim(delta) { const a = Math.atan2(aim.dir.y, aim.dir.x) + delta; aim.dir.x = Math.cos(a); aim.dir.y = Math.sin(a); }
+  function stopAimHold() {
+    if (aim.holdTimer) { clearTimeout(aim.holdTimer); aim.holdTimer = null; }
+    if (aim.holdRepeat) { clearInterval(aim.holdRepeat); aim.holdRepeat = null; }
+    const l = $('btn-aim-left'), r = $('btn-aim-right'); if (l) l.classList.remove('holding'); if (r) r.classList.remove('holding');
+    aim.holdDir = 0;
+  }
+  function startAimHold(sign, btn) {
+    if (!canHumanAim()) return;
+    stopAimHold(); aim.assist = true; aim.holdDir = sign; aim.holdT0 = performance.now();
+    rotateAim(sign * FINE_STEP); if (btn) btn.classList.add('holding');
+    ensureAudio(); soundTone({ freq: sign < 0 ? 560 : 620, dur: 0.035, type: 'triangle', vol: 0.05 });
+    aim.holdTimer = setTimeout(() => {
+      aim.holdTimer = null;
+      aim.holdRepeat = setInterval(() => {
+        if (!canHumanAim() || aim.holdDir !== sign) { stopAimHold(); return; }
+        // accelerate gently the longer the button is held: 1x for the first ~0.4 s, then up to 6x (still small steps)
+        const mult = 1 + Math.min(5, Math.floor((performance.now() - aim.holdT0) / 420));
+        rotateAim(sign * FINE_STEP * mult);
+      }, 42);
+    }, 260);
+  }
+  function nudgeAim(sign, mult) {
+    if (!canHumanAim()) return false;
+    stopAimHold(); aim.assist = true; rotateAim(sign * FINE_STEP * (mult || 1));
+    ensureAudio(); soundTone({ freq: sign < 0 ? 560 : 620, dur: 0.03, type: 'triangle', vol: 0.045 });
+    return true;
+  }
+  function startCharge() {
+    if (!canHumanAim() || aim.charging) return;
+    stopAimHold(); aim.assist = true; aim.charging = true; aim.chargeT0 = performance.now(); aim.power = 0;
+    const b = $('btn-shoot'); if (b) b.classList.add('charging');
+    ensureAudio(); updateShootUi();
+  }
+  function releaseCharge(fire) {
+    if (!aim.charging) return;
+    aim.charging = false; const b = $('btn-shoot'); if (b) b.classList.remove('charging');
+    const pw = clamp(aim.power, 0, 1);
+    if (fire !== false && pw >= 0.05 && canHumanAim()) { executeShot(aim.dir.x, aim.dir.y, Math.max(0.08, pw)); }
+    else { aim.power = 0; if (canHumanAim()) { setStatus('Hold <b>Shoot</b> a little longer to build power, then release to strike.'); } updateShootUi(); }
+  }
+  function updateShootUi() {
+    const fill = $('shoot-fill'), lbl = $('shoot-label'), b = $('btn-shoot'); if (!fill) return;
+    const pct = Math.round(clamp(aim.power, 0, 1) * 100);
+    fill.style.width = pct + '%';
+    if (lbl) lbl.textContent = aim.charging ? 'Release to shoot · ' + pct + '%' : 'Hold to shoot';
+    if (b) b.classList.toggle('charging', !!aim.charging);
+  }
+  function updateAimControls() {
+    const can = !!canHumanAim();
+    for (const id of ['btn-aim-left', 'btn-aim-right', 'btn-shoot']) { const b = $(id); if (b) b.disabled = !can; }
+    const bar = $('aim-controls'); if (bar) bar.classList.toggle('ready', can);
+    if (!can) { stopAimHold(); if (aim.charging) { aim.charging = false; aim.power = 0; } }
+    updateShootUi();
+  }
+  function bindAimButtons() {
+    const bindHold = (id, sign) => {
+      const btn = $(id); if (!btn) return;
+      btn.addEventListener('pointerdown', (e) => { if (btn.disabled) return; e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (err) {} startAimHold(sign, btn); });
+      const end = () => { if (aim.holdDir === sign) stopAimHold(); };
+      btn.addEventListener('pointerup', end); btn.addEventListener('pointercancel', end); btn.addEventListener('lostpointercapture', end);
+      btn.addEventListener('keydown', (e) => { if (e.code !== 'Space' && e.code !== 'Enter') return; e.preventDefault(); if (e.repeat || btn.disabled) return; startAimHold(sign, btn); });
+      btn.addEventListener('keyup', (e) => { if (e.code !== 'Space' && e.code !== 'Enter') return; e.preventDefault(); if (aim.holdDir === sign) stopAimHold(); });
+      btn.addEventListener('contextmenu', (e) => e.preventDefault());
+    };
+    bindHold('btn-aim-left', -1); bindHold('btn-aim-right', 1);
+    const shoot = $('btn-shoot'); if (!shoot) return;
+    shoot.addEventListener('pointerdown', (e) => { if (shoot.disabled) return; e.preventDefault(); try { shoot.setPointerCapture(e.pointerId); } catch (err) {} startCharge(); });
+    shoot.addEventListener('pointerup', () => releaseCharge(true));
+    shoot.addEventListener('pointercancel', () => releaseCharge(false));
+    shoot.addEventListener('lostpointercapture', () => { if (aim.charging) releaseCharge(true); });
+    shoot.addEventListener('keydown', (e) => { if (e.code !== 'Space' && e.code !== 'Enter') return; e.preventDefault(); if (e.repeat || shoot.disabled) return; startCharge(); });
+    shoot.addEventListener('keyup', (e) => { if (e.code !== 'Space' && e.code !== 'Enter') return; e.preventDefault(); if (aim.charging) releaseCharge(true); });
+    shoot.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  function onKey(e) {
+    const hm = $('help-modal'); if (hm && !hm.classList.contains('hidden')) return;   // the rules pop-up is open: leave the table alone
+    if (e.code === 'KeyG' && !e.repeat) { toggleGuide(); e.preventDefault(); return; }
+    // turn the cue: ← / → or A / D (for keyboards that wandered off without arrow keys)
+    if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'KeyA' || e.code === 'KeyD') {
+      if (!canHumanAim() || e.ctrlKey || e.altKey || e.metaKey) return;
+      const left = e.code === 'ArrowLeft' || e.code === 'KeyA';
+      e.preventDefault(); aim.assist = true;
+      rotateAim((left ? -1 : 1) * FINE_STEP * (e.shiftKey ? 0.5 : 1));
+      if (!e.repeat) { ensureAudio(); soundTone({ freq: left ? 560 : 620, dur: 0.03, type: 'triangle', vol: 0.045 }); }
+      return;
+    }
+    // Hold SPACE anywhere during your aim turn to charge, release to strike - no need to click/focus the Shoot button first.
+    // Exceptions: the < / > aim buttons use Space to turn the cue (their own handlers), and the Shoot button charges itself.
+    if (e.code === 'Space' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      const t = e.target; const ae = t && t.closest ? t : null;
+      if (ae && ae.closest && (ae.closest('#btn-aim-left') || ae.closest('#btn-aim-right') || ae.closest('#btn-shoot'))) return;
+      if (!canHumanAim()) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      startCharge();
+    }
+  }
+  function onKeyUp(e) {
+    if (e.code !== 'Space') return;
+    // the Shoot button handles its own Space release first (it clears aim.charging), so this only fires for the global Space hold
+    if (aim.charging) { e.preventDefault(); releaseCharge(true); }
+  }
+  function toggleGuide() { aimGuideOn = !aimGuideOn; if (game) game.guide = aimGuideOn; try { localStorage.setItem('poolguide', aimGuideOn ? '1' : '0'); } catch (e) {} updateGuideUi(); ensureAudio(); soundTone({ freq: 620, to: 800, dur: 0.06, type: 'triangle', vol: 0.06 }); }
+  function updateGuideUi() {
+    const b = $('btn-guide'); if (b) { b.textContent = 'Aim guide: ' + (aimGuideOn ? 'On' : 'Off'); b.setAttribute('aria-pressed', aimGuideOn ? 'false' : 'true'); }
+    for (const btn of document.querySelectorAll('.opt-btn')) btn.classList.toggle('active', (btn.dataset.guide === 'on') === aimGuideOn);
+  }
+
+  // ======================================================================
+  // UI panels
+  // ======================================================================
+  function ballChip(num) { const chip = document.createElement('span'); const color = BALL_COLORS[num]; if (num >= 9 && num <= 15) { chip.className = 'bchip stripe'; chip.style.setProperty('--bc', color); const s = document.createElement('span'); s.textContent = String(num); chip.appendChild(s); } else { chip.className = 'bchip'; chip.style.background = color; chip.textContent = String(num); } chip.title = 'Ball ' + num; return chip; }
+  function renderUi() {
+    if (!game) return;
+    const p0 = game.players[0], p1 = game.players[1];
+    const turnP = game.players[game.turn];
+    $('turn-avatar').textContent = ''; $('turn-avatar').appendChild(makeFlower(turnP.profile.flower, 24, turnP.profile.color));
+    $('turn-player').textContent = turnP.human ? 'You' : turnP.profile.name;
+    let sub = '';
+    if (game.winner) sub = 'Game over';
+    else if (turnP.human) sub = game.ballInHand ? 'Ball-in-hand — click the table to place the cue ball' : (game.isBreak ? 'Your break — drag back & release' : 'Drag back from the cue ball & release');
+    else sub = game.ballInHand ? 'Ball-in-hand — lining up a spot…' : 'Lining up the next shot…';
+    $('turn-sub').textContent = sub;
+    $('turn-box').classList.toggle('active', !game.winner && game.turn === 0);
+    $('turn-badge').textContent = game.winner ? 'GAME OVER' : (game.turn === 0 ? 'YOUR TURN' : 'RIVAL TURN');
+    $('turn-badge').style.opacity = game.winner ? '.5' : '1';
+    $('opp-name-inline').textContent = p1.profile.name;
+    const tag = (grp) => grp ? (grp === 'solid' ? 'Solids · 1–7' : 'Stripes · 9–15') : 'Open table';
+    $('group-you-tag').textContent = tag(p0.group); $('group-you-tag').classList.toggle('open', !p0.group);
+    $('group-opp-tag').textContent = tag(p1.group); $('group-opp-tag').classList.toggle('open', !p1.group);
+    const fillChips = (boxId, pl) => { const box = $(boxId); box.textContent = ''; if (!pl.group) { const s = document.createElement('span'); s.className = 'no-balls'; s.textContent = 'Table is open — first legal pot picks the group.'; box.appendChild(s); return; } const rem = remainingGroup(pl.group); if (!rem.length) { const done = document.createElement('span'); done.className = 'no-balls'; done.textContent = 'Group cleared! 🎯 Target: the 8-ball.'; box.appendChild(done); return; } for (const n of rem) box.appendChild(ballChip(n)); const eight = document.createElement('span'); eight.className = 'no-balls'; eight.style.marginLeft = '3px'; eight.textContent = '→ then the 8-ball'; box.appendChild(eight); };
+    fillChips('group-you-chips', p0); fillChips('group-opp-chips', p1);
+    // legend that explains the gold "your target" rings and the red "wrong ball under your aim" circle
+    const legend = $('group-legend');
+    if (legend) {
+      if (p0.group) {
+        const cleared = remainingGroup(p0.group).length === 0; const grpName = p0.group === 'solid' ? 'solids' : 'stripes';
+        legend.innerHTML = '<span class="lg"><i class="lg-dot gold"></i><span>' + (cleared ? 'Gold ring = the 8-ball (your target)' : 'Gold ring = your ' + grpName + ' (aim at these)') + '</span></span><span class="lg"><i class="lg-dot red"></i><span>Red circle = the wrong ball under your aim (foul)' + (cleared ? ' — only the 8-ball is legal now' : ' — ' + p1.profile.name + '\'s ' + (p0.group === 'solid' ? 'stripes' : 'solids') + ' &amp; the 8-ball') + '</span></span>';
+      } else {
+        legend.innerHTML = '<span class="lg"><i class="lg-dot red"></i><span>Open table: any ball except the 8-ball is fair game — a red circle warns you when your aim is on a foul ball</span></span>';
+      }
+    }
+    $('pool-status').innerHTML = game.status || '';
+    $('opp-current').textContent = (CAST.find((c) => c.id === opponentId) || {}).name || '';
+    updateAimControls();
+    updateGuideUi();
+  }
+
+  // ======================================================================
+  // Canvas rendering — a real 3D view. A pinhole camera hangs over the near rail and looks
+  // across the table; every frame the table, balls, cue and aim marks are projected through it,
+  // so the far rail is smaller, near balls are bigger, and everything has real depth and shadows.
+  // The physics itself still runs on the flat 2D felt plane — only the drawing is 3D.
+  // World axes: x = right across the table, y = height above the felt, z = toward the near rail.
+  // (game x/y map to world x/z as: world = game - table centre.)
+  // ======================================================================
+  const CAM = { x: 0, y: 820, z: 700 };              // camera position (mutated by setCamera)
+  let CAM_F = 820, CAM_CX = W / 2, CAM_CY = 225;     // focal length + principal point (design px)
+  let RX = 1, RY = 0, RZ = 0, UX = 0, UY = 1, UZ = 0, FX = 0, FY = 0, FZ = -1; // camera basis (right, up, forward)
+  const FELT_X = 458, FELT_Z = 238;                  // felt half-extents
+  const SLAB_X = 500, SLAB_Z = 280, SLAB_TOP = 12, SLAB_BOT = -38;   // wooden slab (rails + body)
+  const CUSH_W = 26, FLOOR_Y = -250;
+  function setCamera(px, py, pz, tx, ty, tz) {
+    CAM.x = px; CAM.y = py; CAM.z = pz;
+    let fx = tx - px, fy = ty - py, fz = tz - pz; const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
+    // right = normalize(forward x worldUp) keeps the camera level; up = right x forward
+    let rx = -fz, rz = fx; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
+    FX = fx; FY = fy; FZ = fz; RX = rx; RY = 0; RZ = rz;
+    UX = -rz * fy; UY = rz * fx - rx * fz; UZ = rx * fy;
+  }
+  // ---------- ball-in-hand cameras (3D + 3D POV) ----------
+  // When the cue ball is in hand - you placing it, or the rival placing theirs - the 3D views are no
+  // longer parked on one fixed table: the camera leans toward the spot being chosen and stays with
+  // the placed ball for that shot; in 3D POV the standing view also walks round to stand behind the
+  // ball once it is down (and behind the rival's ball when they place theirs). The lean is a pure
+  // pan (camera + look target shifted together, clamped so the whole table stays in frame), so the
+  // pointer still lands exactly where you point: the ghost stays under the cursor as the table glides.
+  const FOLLOW_3D = 0.16;                    // elevated 3D lean toward the ghost/placed ball (fraction of its offset from table centre)
+  const FOLLOW_3D_X = 40, FOLLOW_3D_Z = 74;  // world-unit pan limits that keep the whole table in the 3D frame
+  const POV_LEAN = 0.2;                      // POV placement view lean toward the ghost
+  const POV_LEAN_X = 86, POV_LEAN_Z = 56;
+  const POV_WALK_MS = 320;                   // how long the standing POV view takes to walk round to its new spot
+  const POV_WALK_R = 665;                    // minimum radius from the table centre the walk keeps (outside the slab)
+  const follow = {
+    leanPov: { x: 0, z: 0 },
+    orbit: { key: null, x: 0, z: 0, holdX: 0, holdZ: 0, stage: '' },
+    enabled: true,                           // test hook: PetalPool.setCamFollow(false) parks the cameras like before
+  };
+  // POV "walk": when the standing view moves to a new spot (you just put the cue ball down, or
+  // the rival has placed theirs and lined up) the camera eases across instead of cutting.
+  const povWalk = { active: false, t0: 0, p0: { x: 0, y: 0, z: 0 }, l0: { x: 0, y: 0, z: 0 }, c0: 300 };
+  const povLook = { x: 0, y: 0, z: 0 };
+  function beginPovWalk() {
+    povWalk.active = true; povWalk.t0 = performance.now();
+    povWalk.p0.x = CAM.x; povWalk.p0.y = CAM.y; povWalk.p0.z = CAM.z;
+    povWalk.l0.x = povLook.x; povWalk.l0.y = povLook.y; povWalk.l0.z = povLook.z;
+    povWalk.c0 = CAM_CY;
+  }
+  function resetCamFollow() {
+    follow.leanPov.x = 0; follow.leanPov.z = 0;
+    follow.orbit.key = null; follow.orbit.x = 0; follow.orbit.z = 0; follow.orbit.holdX = 0; follow.orbit.holdZ = 0; follow.orbit.stage = '';
+    povWalk.active = false;
+    povLook.x = 0; povLook.y = 0; povLook.z = 0;
+  }
+  function smoothTo(cur, tx, tz, tau) {
+    const k = 1 - Math.exp(-Math.max(0.001, frameDt) / tau);
+    cur.x += (tx - cur.x) * k; cur.z += (tz - cur.z) * k;
+    if (Math.abs(tx - cur.x) < 0.05) cur.x = tx;
+    if (Math.abs(tz - cur.z) < 0.05) cur.z = tz;
+  }
+  function bihHoverSpot() { return aim.pointerSeen ? aim.hover : { x: L + (Rt - L) * 0.25, y: CY }; }
+  // while you are placing the cue ball, keep the ghost exactly under the pointer even as the camera leans
+  function refreshHoverFromPointer() {
+    if (viewMode === '2d' || !follow.enabled) return;
+    if (!game || game.turn !== 0 || !game.ballInHand || game.phase !== 'aim' || !aim.pointerSeen) return;
+    const q = unproject(aim.pointerScreen.x, aim.pointerScreen.y);
+    aim.hover = q; aim.pointer = q;
+  }
+  // Elevated 3D view: lean toward the ghost while you place the cue ball, lean toward the rival's ball
+  // while they place theirs, stay with the placed ball for that shot, then drift back to the home view
+  // when the next turn starts (the lean is held rock-steady through every shot, so the roll is still
+  // watched from one fixed camera).
+  function updateOrbitFollow() {
+    const o = follow.orbit;
+    if (!game || game.winner || !follow.enabled) { smoothTo(o, 0, 0, 0.12); return; }
+    const key = game.tok + ':' + game.turns;
+    const bih = game.ballInHand && (game.phase === 'aim' || game.phase === 'ai');
+    if (bih && (o.key !== key || o.stage === 'lock')) {
+      o.key = key; o.holdX = 0; o.holdZ = 0;
+      o.stage = game.turn === 0 ? 'hover' : 'cpu-place';
+      if (game.turn === 0 && !aim.pointerSeen) aim.hover = bihHoverSpot();
+    }
+    let tx = 0, tz = 0;
+    if (o.key === key) {
+      if (o.stage === 'hover') {
+        if (game.ballInHand) {
+          const h = bihHoverSpot();
+          tx = clamp(FOLLOW_3D * (h.x - CX), -FOLLOW_3D_X, FOLLOW_3D_X);
+          tz = clamp(FOLLOW_3D * (h.y - CY), -FOLLOW_3D_Z, FOLLOW_3D_Z);
+        } else {
+          o.stage = 'lock';
+          o.holdX = clamp(FOLLOW_3D * (game.cue.x - CX), -FOLLOW_3D_X, FOLLOW_3D_X);
+          o.holdZ = clamp(FOLLOW_3D * (game.cue.y - CY), -FOLLOW_3D_Z, FOLLOW_3D_Z);
+          tx = o.holdX; tz = o.holdZ;
+        }
+      } else if (o.stage === 'cpu-place') {
+        if (game.aiAim) {
+          o.stage = 'cpu-aim';
+          tx = clamp(FOLLOW_3D * (game.aiAim.x - CX), -FOLLOW_3D_X, FOLLOW_3D_X);
+          tz = clamp(FOLLOW_3D * (game.aiAim.y - CY), -FOLLOW_3D_Z, FOLLOW_3D_Z);
+        }
+      } else if (o.stage === 'cpu-aim') {
+        if (game.aiAim) {
+          tx = clamp(FOLLOW_3D * (game.aiAim.x - CX), -FOLLOW_3D_X, FOLLOW_3D_X);
+          tz = clamp(FOLLOW_3D * (game.aiAim.y - CY), -FOLLOW_3D_Z, FOLLOW_3D_Z);
+        }
+        if (game.phase === 'rolling' || !game.aiAim) { o.stage = 'lock'; o.holdX = o.x; o.holdZ = o.z; tx = o.holdX; tz = o.holdZ; }
+      } else { tx = o.holdX; tz = o.holdZ; }
+    }
+    smoothTo(o, tx, tz, 0.11);
+  }
+  function setOrbitCamera() {
+    CAM_F = 820; CAM_CX = W / 2; CAM_CY = 225;
+    const lx = follow.orbit.x, lz = follow.orbit.z;
+    // pan toward the ghost / placed ball, and ease the camera back along the same view axis by
+    // just enough that the near corners of the table never leave the frame (pure dolly + pan,
+    // so the view direction - and therefore the aim maths - is unchanged)
+    const k = 1 + (Math.abs(lx) / FOLLOW_3D_X) * 0.14 + (Math.abs(lz) / FOLLOW_3D_Z) * 0.05;
+    const tx = lx, tz = -40 + lz;
+    setCamera(lx, 820 * k, tz + 740 * k, tx, 0, tz);
+  }
+  // Standing-at-the-table camera (3D POV): you stand just outside the rail directly
+  // behind the cue ball on the line of the shot, eye ~140 above the felt, looking
+  // down the table. On your own turn the view orbits the cue ball with your aim line
+  // (turning your cue with < >, the arrow keys or a sideways drag turns your whole
+  // standing view with it - the stick stays put on screen). It is anchored to the cue
+  // ball for the rest of your shot, so you watch the balls roll from where you stand.
+  // The rival's view locks onto their aim line; ball-in-hand steps back to a steady full-table
+  // placement view that leans toward your ghost ball, then walks round to stand behind the ball
+  // once it is down (and behind the rival's ball when they place theirs). The camera always stays
+  // outside the table frame.
+  let povPivot = { key: null, ax: CX - 226, ay: CY, dx: 1, dy: 0, place: false };
+  function povTargetFrom(px, py) {
+    const info = humanTargets();
+    let best = null, bd = 1e9;
+    for (let pass = 0; pass < 2 && !best; pass++) {
+      for (const b of game.balls) {
+        if (b.potted) continue;
+        if (pass === 0 && !isLegalFirstHit(b.num, info)) continue;
+        const d = Math.hypot(b.x - px, b.y - py);
+        if (d < 34) continue;
+        if (d < bd) { bd = d; best = b; }
+      }
+    }
+    const tx = best ? best.x : CX, ty = best ? best.y : CY;
+    const dx = tx - px, dy = ty - py, l = Math.hypot(dx, dy);
+    if (l < 6) return { dx: 1, dy: 0 };
+    return { dx: dx / l, dy: dy / l };
+  }
+  function updatePovPivot() {
+    if (!game || game.winner) return;
+    if (game.turn === 1) {
+      // rival's turn: once they have lined up (including right after placing the cue ball from
+      // hand), walk round and stand behind their cue ball on their line
+      if (game.aiAim) {
+        const key = 'ai:' + game.tok + ':' + game.turns;
+        if (povPivot.key !== key) {
+          const prev = povPivot.key;
+          povPivot.key = key; povPivot.place = false; povPivot.ax = game.aiAim.x; povPivot.ay = game.aiAim.y;
+          const l = Math.hypot(game.aiAim.dx, game.aiAim.dy) || 1;
+          povPivot.dx = game.aiAim.dx / l; povPivot.dy = game.aiAim.dy / l;
+          if (follow.enabled && prev) beginPovWalk();
+        }
+      }
+      return;
+    }
+    if (game.ballInHand) {
+      // placing the cue ball: a steady pulled-back view over the whole felt that leans toward
+      // the ghost ball as you move the pointer (so the pointer still maps straight onto the felt)
+      const key = 'bh:' + game.tok + ':' + game.turns;
+      if (povPivot.key !== key) {
+        povPivot.key = key; povPivot.place = true; povWalk.active = false;
+        follow.leanPov.x = 0; follow.leanPov.z = 0;
+        aim.hover = bihHoverSpot();
+      }
+      return;
+    }
+    const key = 'h:' + game.tok + ':' + game.turns;
+    if (povPivot.key === key) return;           // same turn (aiming or watching your shot roll): keep the view
+    const prev = povPivot.key;
+    povPivot.key = key; povPivot.place = false;
+    if (!cueOnTable()) return;
+    povPivot.ax = game.cue.x; povPivot.ay = game.cue.y;
+    const dir = povTargetFrom(game.cue.x, game.cue.y);
+    povPivot.dx = dir.dx; povPivot.dy = dir.dy;
+    if (game.phase === 'aim' && game.turn === 0) {
+      // new shot: cue ready in hand, pointing at your nearest legal target
+      aim.dir.x = dir.dx; aim.dir.y = dir.dy; aim.power = 0;
+    }
+    if (follow.enabled && prev) beginPovWalk();       // walk from wherever you were to behind the ball
+  }
+  function setPovCamera() {
+    CAM_F = 720; CAM_CX = W / 2; CAM_CY = 300;
+    if (povPivot.place) {
+      // ball-in-hand: step back and look down over the whole table (still 3D, just the full felt
+      // in frame) so any spot can be picked with the pointer, leaning gently toward the ghost
+      const hx0 = L + (Rt - L) * 0.25 - CX;       // head spot
+      if (follow.enabled && game) {
+        const h = bihHoverSpot();
+        smoothTo(follow.leanPov, clamp(POV_LEAN * (h.x - CX), -POV_LEAN_X, POV_LEAN_X), clamp(POV_LEAN * (h.y - CY), -POV_LEAN_Z, POV_LEAN_Z), 0.1);
+      } else { follow.leanPov.x = 0; follow.leanPov.z = 0; }
+      const lx = follow.leanPov.x, lz = follow.leanPov.z;
+      // pan toward the ghost and ease the camera back along the same view axis just enough that
+      // the near corners stay on screen at full lean (pure dolly + pan: view direction unchanged,
+      // so the pointer -> felt mapping stays exact and the ghost keeps sitting under the cursor)
+      const k = 1 + (Math.abs(lx) / POV_LEAN_X) * 0.16 + (Math.abs(lz) / POV_LEAN_Z) * 0.04;
+      povWalk.active = false;
+      CAM_CY = 285;
+      const tx = hx0 + 520 + lx;
+      // base camera (hx0-800, 440) looks at (hx0+520, 0): scale that offset by k around the target
+      setCamera(tx - 1320 * k, 440 * k, lz, tx, 0, lz);
+      povLook.x = tx; povLook.y = 0; povLook.z = lz;
+      return;
+    }
+    let dx = povPivot.dx, dz = povPivot.dy;
+    // your own turn (aiming, or watching your shot roll): stand directly behind whatever your cue is
+    // pointing at, so turning the cue turns your whole view around the cue ball while the stick stays put
+    if (povPivot.key && povPivot.key.indexOf('h:') === 0) { const l = Math.hypot(aim.dir.x, aim.dir.y) || 1; dx = aim.dir.x / l; dz = aim.dir.y / l; }
+    const bx = povPivot.ax - CX, bz = povPivot.ay - CY;
+    const ex = SLAB_X + 26, ez = SLAB_Z + 26;
+    // distance back that puts the camera just outside the table frame AND keeps
+    // every corner of the table in front of the lens (max over the four corners)
+    let back = 0;
+    for (const cxw of [-ex, ex]) for (const czw of [-ez, ez]) back = Math.max(back, (bx - cxw) * dx + (bz - czw) * dz);
+    const D = back + 58;
+    const H = 138;
+    let px = bx - dx * D, py = H, pz = bz - dz * D;
+    let tx = bx + dx * 210, ty = 0, tz = bz + dz * 210;
+    if (follow.enabled && povWalk.active) {
+      // ease across from where the camera was (the placement view / the old standing spot) to the new
+      // stand by walking ROUND the table, not over it: swing round the table centre (polar in xz)
+      // with an outward bulge so the lens always stays outside the frame, then settle exactly on the stand
+      const u = clamp((performance.now() - povWalk.t0) / POV_WALK_MS, 0, 1);
+      const e = u * u * (3 - 2 * u);
+      const r0 = Math.hypot(povWalk.p0.x, povWalk.p0.z), r1 = Math.hypot(px, pz);
+      let da = Math.atan2(pz, px) - Math.atan2(povWalk.p0.z, povWalk.p0.x);
+      while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      const base = r0 + (r1 - r0) * e;
+      const r = base + Math.sin(Math.PI * e) * Math.max(0, POV_WALK_R - base);
+      const ang = Math.atan2(povWalk.p0.z, povWalk.p0.x) + da * e;
+      px = Math.cos(ang) * r; pz = Math.sin(ang) * r; py = povWalk.p0.y + (py - povWalk.p0.y) * e;
+      tx = povWalk.l0.x + (tx - povWalk.l0.x) * e; ty = povWalk.l0.y + (ty - povWalk.l0.y) * e; tz = povWalk.l0.z + (tz - povWalk.l0.z) * e;
+      CAM_CY = povWalk.c0 + (CAM_CY - povWalk.c0) * e;
+      if (u >= 1) povWalk.active = false;
+    } else povWalk.active = false;
+    setCamera(px, py, pz, tx, ty, tz);
+    povLook.x = tx; povLook.y = ty; povLook.z = tz;
+  }
+  function project(wx, wy, wz) {
+    const vx = wx - CAM.x, vy = wy - CAM.y, vz = wz - CAM.z;
+    const cx = vx * RX + vy * RY + vz * RZ;
+    const cy = vx * UX + vy * UY + vz * UZ;
+    const cz = vx * FX + vy * FY + vz * FZ;
+    const s = CAM_F / cz;
+    return { x: CAM_CX + cx * s, y: CAM_CY - cy * s, s, z: cz };
+  }
+  // screen point -> felt-plane point in game coordinates (used for aiming and ball-in-hand)
+  function unproject(sx, sy) {
+    const ax = (sx - CAM_CX) / CAM_F, ay = (CAM_CY - sy) / CAM_F;
+    const dx = RX * ax + UX * ay + FX, dy = RY * ax + UY * ay + FY, dz = RZ * ax + UZ * ay + FZ;
+    if (dy > -1e-4) return { x: clamp(CX + CAM.x + dx * 3000, -300, 1300), y: clamp(CY + CAM.z + dz * 3000, -300, 860) };
+    const t = -CAM.y / dy;
+    return { x: clamp(CX + CAM.x + dx * t, -300, 1300), y: clamp(CY + CAM.z + dz * t, -300, 860) };
+  }
+  function depthOf(b) { return (b.x - CX - CAM.x) * FX + (R - CAM.y) * FY + (b.y - CY - CAM.z) * FZ; }   // bigger = farther from the camera
+  function fitCanvas() {
+    if (!canvas) return;
+    const field = $('gamefield'), col = $('table-column'), panel = $('side-panel'), app = $('app');
+    const narrow = window.innerWidth <= 1020;
+    let availW, availH;
+    if (narrow) {
+      availW = Math.max(220, ((field && field.clientWidth) || (window.innerWidth - 30)) - 2);
+      availH = Math.max(220, Math.round(window.innerHeight * 0.5));
+    } else if (field && field.clientWidth > 0) {
+      // the table column takes whatever is left beside the right-hand panel; the panel sits at the far right of the screen
+      const gap = parseFloat(getComputedStyle(field).columnGap) || 12;
+      const panelW = panel ? panel.getBoundingClientRect().width : 0;
+      availW = Math.max(300, field.clientWidth - panelW - gap - 2);
+      // height: whatever is left in the window once the header/speech above and the controls/hint below are counted
+      const colTop = col ? col.getBoundingClientRect().top : 0;
+      let under = 0;
+      if (col) {
+        const rg = parseFloat(getComputedStyle(col).rowGap) || 8;
+        for (const el of col.children) { if (el === canvas.parentElement) continue; under += el.getBoundingClientRect().height + rg; }
+      }
+      const padB = app ? (parseFloat(getComputedStyle(app).paddingBottom) || 10) : 10;
+      availH = Math.max(240, window.innerHeight - colTop - under - padB - 2);
+    } else {
+      availW = Math.max(300, window.innerWidth - 30 - 292 - 12 - 22);
+      availH = Math.max(240, window.innerHeight - 196);
+    }
+    const scale = Math.max(0.2, Math.min(availW / W, availH / H));
+    const cssW = Math.round(W * scale), cssH = Math.round(H * scale);
+    // backing store matches the on-screen box at device resolution so the table stays crisp when stretched large
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const bw = Math.round(cssW * dpr), bh = Math.round(cssH * dpr);
+    if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
+    canvas.style.width = cssW + 'px'; canvas.style.height = cssH + 'px';
+  }
+  function quad(c, p0, p1, p2, p3, fill) { if (!(p0.z > 8) || !(p1.z > 8) || !(p2.z > 8) || !(p3.z > 8)) return; c.beginPath(); c.moveTo(p0.x, p0.y); c.lineTo(p1.x, p1.y); c.lineTo(p2.x, p2.y); c.lineTo(p3.x, p3.y); c.closePath(); c.fillStyle = fill; c.fill(); }
+  function feltPath(c) { const a = project(-FELT_X, 0, -FELT_Z), b = project(FELT_X, 0, -FELT_Z), d = project(FELT_X, 0, FELT_Z), e = project(-FELT_X, 0, FELT_Z); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.lineTo(d.x, d.y); c.lineTo(e.x, e.y); c.closePath(); }
+  // cushion runs along each rail, broken at the pockets: [axis, fixed edge, from, to, inner face visible?]
+  const CUSH_SEGS = [
+    ['x', -FELT_Z, -424, -28, true], ['x', -FELT_Z, 28, 424, true],                 // far rail
+    ['x', FELT_Z, -424, -28, false], ['x', FELT_Z, 28, 424, false],                 // near rail (inner face turned away)
+    ['z', -FELT_X, -204, 204, true], ['z', FELT_X, -204, 204, true],                // side rails
+  ];
+  function drawTable3D(c) {
+    // soft shadow pool on the floor under the table
+    const fc = project(0, FLOOR_Y + 1, 30);
+    if (fc.z > 20) {
+      const frx = 620 * fc.s;
+      const fg = c.createRadialGradient(fc.x, fc.y, frx * 0.2, fc.x, fc.y, frx);
+      fg.addColorStop(0, 'rgba(0,0,0,.36)'); fg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.save(); c.translate(fc.x, fc.y); c.scale(1, 0.42); c.beginPath(); c.arc(0, 0, frx, 0, 6.283); c.fillStyle = fg; c.fill(); c.restore();
+    }
+    // legs (far pair first; the slab covers their tops)
+    for (const lz of [-200, 200]) for (const lx of [-420, 420]) {
+      const zf = lz + 32;
+      const a = project(lx - 32, SLAB_BOT, zf), b = project(lx + 32, SLAB_BOT, zf), d = project(lx + 32, FLOOR_Y, zf), e = project(lx - 32, FLOOR_Y, zf);
+      const g = c.createLinearGradient(0, a.y, 0, e.y); g.addColorStop(0, '#33200f'); g.addColorStop(1, '#170d05');
+      quad(c, a, b, d, e, g);
+    }
+    // wooden slab: all four side faces (drawn far-to-near so whichever side the
+    // camera stands on reads as solid wood), then the rail-top surface
+    const sideDefs = [
+      [[-SLAB_X, SLAB_Z], [SLAB_X, SLAB_Z]],     // near side
+      [[-SLAB_X, -SLAB_Z], [SLAB_X, -SLAB_Z]],   // far side
+      [[-SLAB_X, -SLAB_Z], [-SLAB_X, SLAB_Z]],   // left side
+      [[SLAB_X, -SLAB_Z], [SLAB_X, SLAB_Z]],     // right side
+    ];
+    const sideQuads = [];
+    for (const [[x0, z0], [x1, z1]] of sideDefs) {
+      const t0 = project(x0, SLAB_TOP, z0), t1 = project(x1, SLAB_TOP, z1), b0 = project(x0, SLAB_BOT, z0), b1 = project(x1, SLAB_BOT, z1);
+      sideQuads.push({ t0, t1, b0, b1, depth: (t0.z + t1.z) / 2 });
+    }
+    sideQuads.sort((a, b) => b.depth - a.depth);
+    for (const q of sideQuads) {
+      const fg2 = c.createLinearGradient(0, q.t0.y, 0, q.b0.y); fg2.addColorStop(0, '#4a3018'); fg2.addColorStop(0.5, '#33200f'); fg2.addColorStop(1, '#1f1308');
+      quad(c, q.t0, q.t1, q.b1, q.b0, fg2);
+      if (q.t0.z > 8 && q.t1.z > 8) { c.strokeStyle = 'rgba(255,225,180,.22)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(q.t0.x, q.t0.y); c.lineTo(q.t1.x, q.t1.y); c.stroke(); }
+    }
+    const st0 = project(-SLAB_X, SLAB_TOP, -SLAB_Z), st1 = project(SLAB_X, SLAB_TOP, -SLAB_Z), st2 = project(SLAB_X, SLAB_TOP, SLAB_Z), st3 = project(-SLAB_X, SLAB_TOP, SLAB_Z);
+    const wg = c.createLinearGradient(0, st0.y, 0, st3.y); wg.addColorStop(0, '#54371d'); wg.addColorStop(0.55, '#6b4727'); wg.addColorStop(1, '#7d5530');
+    quad(c, st0, st1, st2, st3, wg);
+    if (st0.z > 8 && st1.z > 8) { c.strokeStyle = 'rgba(255,230,190,.20)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(st0.x, st0.y); c.lineTo(st1.x, st1.y); c.stroke(); }
+    // felt bed (recessed below the rails)
+    const f0 = project(-FELT_X, 0, -FELT_Z), f1 = project(FELT_X, 0, -FELT_Z), f2 = project(FELT_X, 0, FELT_Z), f3 = project(-FELT_X, 0, FELT_Z);
+    const felt = c.createLinearGradient(0, f0.y, 0, f2.y); felt.addColorStop(0, '#1d6a4f'); felt.addColorStop(0.5, '#267a5d'); felt.addColorStop(1, '#2f8f68');
+    quad(c, f0, f1, f2, f3, felt);
+    c.save(); feltPath(c); c.clip();
+    // lamp-light pool + shadow tucked under the far cushion
+    const lc = project(0, 0, -30); const lg = c.createRadialGradient(lc.x, lc.y, 20, lc.x, lc.y, 430);
+    lg.addColorStop(0, 'rgba(140,230,190,.13)'); lg.addColorStop(1, 'rgba(140,230,190,0)');
+    c.fillStyle = lg; c.fillRect(0, 0, W, H);
+    const sh = c.createLinearGradient(0, f0.y, 0, f0.y + 46); sh.addColorStop(0, 'rgba(0,0,0,.30)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = sh; c.fillRect(0, f0.y - 2, W, 50);
+    c.restore();
+    // head string + foot spot
+    const hs0 = project(L + (Rt - L) * 0.25 - CX, 0.4, -FELT_Z + 4), hs1 = project(L + (Rt - L) * 0.25 - CX, 0.4, FELT_Z - 4);
+    c.save(); c.setLineDash([6, 8]); c.strokeStyle = 'rgba(255,255,255,.15)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(hs0.x, hs0.y); c.lineTo(hs1.x, hs1.y); c.stroke(); c.restore();
+    const fp = project(FOOT.x - CX, 0.4, FOOT.y - CY);
+    if (fp.z > 8) { c.fillStyle = 'rgba(255,255,255,.28)'; c.beginPath(); c.ellipse(fp.x, fp.y, 3.5 * fp.s, 3.5 * fp.s * 0.72, 0, 0, 6.283); c.fill(); }
+    // cushions: top strip on the rail + (where it faces the camera) the inner face down to the felt
+    for (const [axis, fixed, from, to, faceVisible] of CUSH_SEGS) {
+      const out = fixed < 0 ? -CUSH_W : CUSH_W;   // outward = away from the table centre
+      if (faceVisible) {
+        const a = axis === 'x' ? project(from, 0, fixed) : project(fixed, 0, from);
+        const b = axis === 'x' ? project(to, 0, fixed) : project(fixed, 0, to);
+        const d = axis === 'x' ? project(to, SLAB_TOP, fixed) : project(fixed, SLAB_TOP, to);
+        const e = axis === 'x' ? project(from, SLAB_TOP, fixed) : project(fixed, SLAB_TOP, from);
+        const g = c.createLinearGradient(0, e.y, 0, a.y); g.addColorStop(0, '#2c8563'); g.addColorStop(1, '#123c2d');
+        quad(c, a, b, d, e, g);
+      }
+      const a = axis === 'x' ? project(from, SLAB_TOP, fixed) : project(fixed, SLAB_TOP, from);
+      const b = axis === 'x' ? project(to, SLAB_TOP, fixed) : project(fixed, SLAB_TOP, to);
+      const d = axis === 'x' ? project(to, SLAB_TOP, fixed + out) : project(fixed + out, SLAB_TOP, to);
+      const e = axis === 'x' ? project(from, SLAB_TOP, fixed + out) : project(fixed + out, SLAB_TOP, from);
+      const g = c.createLinearGradient(a.x, a.y, e.x, e.y); g.addColorStop(0, '#2f8f68'); g.addColorStop(1, '#17513c');
+      quad(c, a, b, d, e, g);
+      // bright nose line where the cushion meets the felt
+      if (a.z > 8 && b.z > 8) { c.strokeStyle = 'rgba(150,235,195,.35)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); }
+    }
+    // pockets: dark holes cut into the cushions
+    for (const pk of POCKETS) {
+      const p = project(pk.x - CX, 7, pk.y - CY);
+      if (!(p.z > 8)) continue;
+      const rx = (POCKET_R + 8) * p.s, ry = rx * 0.78;
+      const g = c.createRadialGradient(p.x, p.y, rx * 0.15, p.x, p.y, rx);
+      g.addColorStop(0, '#000'); g.addColorStop(0.7, '#04060a'); g.addColorStop(1, 'rgba(4,6,10,0)');
+      c.save(); c.translate(p.x, p.y); c.scale(1, ry / rx); c.beginPath(); c.arc(0, 0, rx, 0, 6.283); c.fillStyle = g; c.fill(); c.restore();
+      c.strokeStyle = 'rgba(255,220,160,.16)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(p.x, p.y, rx * 0.86, ry * 0.86, 0, 0, 6.283); c.stroke();
+    }
+    // rail diamonds / sights, inlaid in the wood beyond the cushions
+    c.fillStyle = '#f1e3c2';
+    const dot = (wx, wz) => { const p = project(wx, SLAB_TOP + 0.5, wz); if (!(p.z > 8)) return; c.beginPath(); c.ellipse(p.x, p.y, 3.1 * p.s, 3.1 * p.s * 0.72, 0, 0, 6.283); c.fill(); };
+    for (const wx of [-339, -226, -113, 113, 226, 339]) { dot(wx, -259); dot(wx, 259); }
+    for (const wz of [-116, 0, 116]) { dot(-479, wz); dot(479, wz); }
+  }
+  function roundRect(c, x, y, w, h, r) { const rr = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + rr, y); c.arcTo(x + w, y, x + w, y + h, rr); c.arcTo(x + w, y + h, x, y + h, rr); c.arcTo(x, y + h, x, y, rr); c.arcTo(x, y, x + w, y, rr); c.closePath(); }
+  // ======================================================================
+  // Rolling balls: each ball is a tiny per-pixel sphere (44x44 offscreen sprite) whose markings really rotate as it
+  // travels - rolling without slipping rotates the number cap and the stripe band around the ball, so the number
+  // rolls under the ball and away. When a ball comes to rest its markings ease back to the top, so every number is
+  // upright and readable on your turn. Sprites are only repainted when the orientation actually changes.
+  // ======================================================================
+  function hexRgb(hex) { const h = String(hex || '#ffffff').replace('#', ''); const nn = parseInt(h.length === 3 ? h.split('').map((x) => x + x).join('') : h, 16); return [(nn >> 16) & 255, (nn >> 8) & 255, nn & 255]; }
+  const BAND_B = 0.56;                       // stripe band half-width on the unit sphere (|p.s| <= 0.56)
+  const CAP_COS = Math.cos(Math.asin(0.52)); // white number cap half-angle (projects to 0.52 R at rest - the old badge size)
+  const CUE_DOT_COS = Math.cos(Math.asin(0.17));
+  const WHITE_RGB = [255, 250, 240], CUE_DOT_RGB = [214, 76, 76];
+  const BALL_SS = 2, BALL_PX = D * BALL_SS, BALL_HALF = BALL_PX / 2;
+  const ballGrid = (() => {
+    const n = BALL_PX, nx = new Float32Array(n * n), ny = new Float32Array(n * n), nz = new Float32Array(n * n), shade = new Float32Array(n * n), spec = new Float32Array(n * n), cov = new Float32Array(n * n);
+    const lx0 = -0.48, ly0 = -0.62, lz0 = 0.62; const ll = Math.hypot(lx0, ly0, lz0); const lx = lx0 / ll, ly = ly0 / ll, lz = lz0 / ll;
+    const hx = lx, hy = ly, hz = lz + 1; const hl = Math.hypot(hx, hy, hz); const Hx = hx / hl, Hy = hy / hl, Hz = hz / hl;
+    for (let py = 0; py < n; py++) for (let px = 0; px < n; px++) {
+      const ux = (px + 0.5 - BALL_HALF) / BALL_HALF, uy = (py + 0.5 - BALL_HALF) / BALL_HALF; const rr = Math.hypot(ux, uy); const i = py * n + px;
+      const c0 = Math.max(0, Math.min(1, BALL_HALF * (1 - rr) + 0.5)); if (c0 <= 0) continue;
+      let ax, ay, az; if (rr > 1) { ax = ux / rr; ay = uy / rr; az = 0; } else { ax = ux; ay = uy; az = Math.sqrt(1 - rr * rr); }
+      nx[i] = ax; ny[i] = ay; nz[i] = az; cov[i] = c0;
+      shade[i] = 0.58 + 0.56 * Math.max(0, ax * lx + ay * ly + az * lz);
+      spec[i] = Math.pow(Math.max(0, ax * Hx + ay * Hy + az * Hz), 28) * 0.5;
+    }
+    return { n, nx, ny, nz, shade, spec, cov };
+  })();
+  function norm3(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; v[0] /= l; v[1] /= l; v[2] /= l; return v; }
+  // rotate the ball's marking vectors by th radians about the horizontal axis (ax, ay, 0) = perpendicular to the travel direction
+  function rollBall(b, ax, ay, th) {
+    const cs = Math.cos(th), sn = Math.sin(th);
+    for (const v of [b.m, b.s]) {
+      const vx = v[0], vy = v[1], vz = v[2]; const dot = ax * vx + ay * vy;
+      v[0] = vx * cs + (ay * vz) * sn + ax * dot * (1 - cs);
+      v[1] = vy * cs + (-ax * vz) * sn + ay * dot * (1 - cs);
+      v[2] = vz * cs + (ax * vy - ay * vx) * sn;
+      norm3(v);
+    }
+    // keep the stripe axis perpendicular to the number-spot vector
+    const d = b.m[0] * b.s[0] + b.m[1] * b.s[1] + b.m[2] * b.s[2];
+    b.s[0] -= b.m[0] * d; b.s[1] -= b.m[1] * d; b.s[2] -= b.m[2] * d; norm3(b.s);
+  }
+  // a stopped ball eases its markings back to the home pose (number up, stripe band level) so every number reads at rest
+  function settleBall(b, dt) {
+    const k = 1 - Math.exp(-Math.max(0.001, dt) * 7.5);
+    b.m[0] += (0 - b.m[0]) * k; b.m[1] += (0 - b.m[1]) * k; b.m[2] += (1 - b.m[2]) * k; norm3(b.m);
+    let d = b.m[0] * b.s[0] + b.m[1] * b.s[1] + b.m[2] * b.s[2];
+    b.s[0] -= b.m[0] * d; b.s[1] -= b.m[1] * d; b.s[2] -= b.m[2] * d;
+    b.s[0] += (0 - b.s[0]) * k; b.s[1] += (1 - b.s[1]) * k; b.s[2] += (0 - b.s[2]) * k; norm3(b.s);
+    if (Math.abs(b.m[0]) + Math.abs(b.m[1]) + Math.abs(b.m[2] - 1) + Math.abs(b.s[0]) + Math.abs(b.s[1] - 1) + Math.abs(b.s[2]) < 0.015) {
+      b.m[0] = 0; b.m[1] = 0; b.m[2] = 1; b.s[0] = 0; b.s[1] = 1; b.s[2] = 0; b.resting = true;
+    }
+  }
+  function paintBallSprite(b) {
+    let spr = b._spr;
+    if (!spr) { const cv = document.createElement('canvas'); cv.width = BALL_PX; cv.height = BALL_PX; const g = cv.getContext('2d'); spr = b._spr = { cv, g, img: g.createImageData(BALL_PX, BALL_PX) }; }
+    const data = spr.img.data, G = ballGrid, n = G.n, n2 = n * n;
+    const isCue = b.num === 0, isStripe = !!b.stripe;
+    const col = isCue ? [244, 239, 226] : (isStripe ? hexRgb(b.color) : hexRgb(b.color));
+    const cr = col[0], cg = col[1], cb = col[2]; const wr = WHITE_RGB[0], wg = WHITE_RGB[1], wb = WHITE_RGB[2];
+    const mx = b.m[0], my = b.m[1], mz = b.m[2], sx = b.s[0], sy = b.s[1], sz = b.s[2];
+    for (let i = 0; i < n2; i++) {
+      const o = i * 4, c0 = G.cov[i];
+      if (c0 <= 0) { data[o + 3] = 0; continue; }
+      const nx = G.nx[i], ny = G.ny[i], nz = G.nz[i];
+      let r, g2, bl;
+      if (isCue) {
+        if (nx * mx + ny * my + nz * mz >= CUE_DOT_COS) { r = CUE_DOT_RGB[0]; g2 = CUE_DOT_RGB[1]; bl = CUE_DOT_RGB[2]; } else { r = cr; g2 = cg; bl = cb; }
+      } else if (isStripe) {
+        // striped ball: white body, coloured band around the equator, white number cap on top
+        if (Math.abs(nx * sx + ny * sy + nz * sz) <= BAND_B) { r = cr; g2 = cg; bl = cb; } else { r = wr; g2 = wg; bl = wb; }
+        if (nx * mx + ny * my + nz * mz >= CAP_COS) { r = wr; g2 = wg; bl = wb; }
+      } else {
+        // solid ball: full colour body + white number cap on top
+        if (nx * mx + ny * my + nz * mz >= CAP_COS) { r = wr; g2 = wg; bl = wb; } else { r = cr; g2 = cg; bl = cb; }
+      }
+      const sh = G.shade[i], sp = G.spec[i];
+      data[o] = Math.min(255, r * sh + sp * 255); data[o + 1] = Math.min(255, g2 * sh + sp * 255); data[o + 2] = Math.min(255, bl * sh + sp * 255); data[o + 3] = Math.round(255 * c0);
+    }
+    spr.g.putImageData(spr.img, 0, 0);
+  }
+  function drawBall(c, b, alpha, ghost) {
+    if (b.potted) return;
+    if (ghost || !b.m) {
+      // ball-in-hand placement preview (plain ghost, no markings)
+      const gp = project(b.x - CX, R, b.y - CY);
+      if (!(gp.z > 8)) return;
+      c.save(); c.globalAlpha = alpha == null ? 1 : alpha; c.fillStyle = b.color || '#f4efe2'; c.beginPath(); c.arc(gp.x, gp.y, R * gp.s, 0, 6.283); c.fill();
+      c.lineWidth = 1; c.strokeStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.arc(gp.x, gp.y, R * gp.s - 0.4, 0, 6.283); c.stroke(); c.restore(); return;
+    }
+    // roll bookkeeping: distance travelled since the last drawn frame turns into rotation (theta = distance / radius)
+    const dx = b.x - b.rx, dy = b.y - b.ry; const moved = Math.hypot(dx, dy);
+    if (moved > 140) { b.rx = b.x; b.ry = b.y; }       // teleported (ball-in-hand placement, re-spot): no phantom roll (a fast frame moves < 90 px)
+    else if (moved > 0.03) {
+      let th = moved / R; if (th > 0.6) th = 0.6;     // cap the per-frame spin so a 1500 px/s break doesn't strobe
+      rollBall(b, -dy / moved, dx / moved, th);
+      b.rx = b.x; b.ry = b.y; b.resting = false;
+    } else if (!b.resting) settleBall(b, frameDt);
+    // repaint the sphere sprite only when the orientation changed
+    const m = b.m, s = b.s, o = b._o || (b._o = { d: 9 });
+    const delta = Math.abs(m[0] - (o.mx || 0)) + Math.abs(m[1] - (o.my || 0)) + Math.abs(m[2] - (o.mz == null ? 9 : o.mz)) + Math.abs(s[0] - (o.sx || 0)) + Math.abs(s[1] - (o.sy == null ? 9 : o.sy)) + Math.abs(s[2] - (o.sz || 0));
+    if (!b._spr || delta > 0.002) { paintBallSprite(b); o.mx = m[0]; o.my = m[1]; o.mz = m[2]; o.sx = s[0]; o.sy = s[1]; o.sz = s[2]; }
+    // project: the ball sits R above the felt, so its centre is lifted and it shrinks with distance
+    const p = project(b.x - CX, R, b.y - CY); if (!(p.z > 8)) return; const rs = R * p.s;
+    // shadow on the felt, offset away from the lamp
+    const sp = project(b.x - CX + 3, 0.5, b.y - CY + 4); if (!(sp.z > 8)) return;
+    c.fillStyle = 'rgba(0,0,0,.30)'; c.beginPath(); c.ellipse(sp.x, sp.y, rs * 1.05, rs * 0.74, 0, 0, 6.283); c.fill();
+    c.save(); c.globalAlpha = alpha == null ? 1 : alpha;
+    c.imageSmoothingEnabled = true;
+    c.drawImage(b._spr.cv, p.x - rs, p.y - rs, rs * 2, rs * 2);
+    // the number rides on the white cap: it slides with the roll, squashes as the cap tilts, and disappears round the far side
+    if (b.num > 0) {
+      const vis = (m[2] - 0.05) / 0.24;
+      if (vis > 0) {
+        const cx = p.x + rs * m[0], cy = p.y + rs * m[1]; const tilt = Math.atan2(m[1], m[0]); const fore = Math.max(0.3, Math.min(1, m[2] + 0.06));
+        c.save(); c.globalAlpha = (alpha == null ? 1 : alpha) * Math.min(1, vis);
+        if (Math.hypot(m[0], m[1]) > 0.02) { c.translate(cx, cy); c.rotate(tilt); c.scale(fore, 1); c.rotate(-tilt); } else c.translate(cx, cy);
+        c.fillStyle = '#1c1812'; c.font = '800 ' + Math.max(5.5, rs * 0.86).toFixed(1) + 'px "Segoe UI", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(b.num), 0, 0.5);
+        c.restore();
+      }
+    }
+    c.restore();
+  }
+  // Target markers on the table while it is the human's turn to aim:
+  // gold ring = your legal target balls (only once a group is owned). Wrong balls are NOT outlined all the time -
+  // a single red circle appears around the wrong ball only while your aim is actually on it (see drawAim).
+  function drawTargetHints(c) {
+    if (!game || game.winner || game.turn !== 0 || game.phase !== 'aim') return;
+    const info = humanTargets(); if (!info.group) return;
+    const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 240);
+    for (const b of game.balls) {
+      if (b.potted || !isLegalFirstHit(b.num, info)) continue;
+      const p = project(b.x - CX, R, b.y - CY); if (!(p.z > 8)) continue;
+      c.save();
+      c.strokeStyle = 'rgba(255,224,138,' + (0.62 + 0.3 * pulse).toFixed(2) + ')'; c.lineWidth = 2.3;
+      c.beginPath(); c.arc(p.x, p.y, R * p.s + 3.8, 0, 6.283); c.stroke();
+      c.restore();
+    }
+  }
+  // red pill shown next to the crosshair / ghost ball when the first ball the cue would touch is a foul
+  function drawWarnPill(c, x, y, text) {
+    c.save(); c.font = '800 12px "Segoe UI", system-ui, sans-serif';
+    const tw = c.measureText(text).width, w = tw + 30, h = 24;
+    const px = clamp(x - w / 2, 58, W - 58 - w); let py = y - 46; if (py < 54) py = y + 30; if (py > H - 58 - h) py = y - 46;
+    c.fillStyle = 'rgba(34,8,10,.92)'; roundRect(c, px, py, w, h, 12); c.fill();
+    c.strokeStyle = 'rgba(255,110,110,.95)'; c.lineWidth = 1.6; roundRect(c, px, py, w, h, 12); c.stroke();
+    const ix = px + 14, iy = py + h / 2;
+    c.strokeStyle = '#ff8a8a'; c.lineWidth = 2.2; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(ix - 3.6, iy - 3.6); c.lineTo(ix + 3.6, iy + 3.6); c.moveTo(ix + 3.6, iy - 3.6); c.lineTo(ix - 3.6, iy + 3.6); c.stroke();
+    c.fillStyle = '#ffe3e3'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(text, px + 24, py + h / 2 + 0.5);
+    c.restore();
+  }
+  // draw a 3D cue stick from behind the ball: the tip hovers just above the felt at (x - dx*back),
+  // the butt trails 250 units further back and rises, so the stick reads as a real stick in the room
+  function drawCueStick(c, x, y, dx, dy, back, st, alpha) {
+    const len = 250; const x0 = x - dx * back, y0 = y - dy * back, x1 = x - dx * (back + len), y1 = y - dy * (back + len);
+    const p0 = project(x0 - CX, 9, y0 - CY), p1 = project(x1 - CX, 61, y1 - CY);
+    if (!(p0.z > 8) || !(p1.z > 8)) return;
+    c.save(); if (alpha != null) c.globalAlpha *= alpha; c.lineCap = 'round';
+    // soft shadow of the stick on the felt
+    const s0 = project(x0 - CX, 0.5, y0 - CY), s1 = project(x1 - CX, 0.5, y1 - CY);
+    c.strokeStyle = 'rgba(0,0,0,.20)'; c.lineWidth = Math.max(2, 4.5 * p0.s); c.beginPath(); c.moveTo(s0.x, s0.y); c.lineTo(s1.x, s1.y); c.stroke();
+    // tapered body: ferrule -> dark collar -> gold ring -> maple shaft -> gold ring -> flower-coloured wrap -> dark butt
+    const ax = p1.x - p0.x, ay = p1.y - p0.y; const al = Math.hypot(ax, ay) || 1;
+    const nx = -ay / al, ny = ax / al;
+    const w0 = 3.4 * p0.s, w1 = 7.8 * p1.s;
+    const g = c.createLinearGradient(p0.x, p0.y, p1.x, p1.y); for (const [p, col] of stickStops(st)) g.addColorStop(p, col);
+    c.fillStyle = g;
+    c.beginPath(); c.moveTo(p0.x + nx * w0, p0.y + ny * w0); c.lineTo(p1.x + nx * w1, p1.y + ny * w1); c.lineTo(p1.x - nx * w1, p1.y - ny * w1); c.lineTo(p0.x - nx * w0, p0.y - ny * w0); c.closePath(); c.fill();
+    // thin highlight along the top edge of the shaft
+    c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = Math.max(0.8, 1.2 * p0.s);
+    c.beginPath(); c.moveTo(p0.x + nx * w0 * 0.45 + ax * 0.06, p0.y + ny * w0 * 0.45 + ay * 0.06); c.lineTo(p1.x + nx * w1 * 0.45, p1.y + ny * w1 * 0.45); c.stroke();
+    c.restore();
+  }
+  // aim marks that lie flat on the felt are drawn BEFORE the balls (balls sit on top of them);
+  // sticks, target rings, warnings and the power arc are drawn AFTER the balls
+  function drawAimFelt(c) {
+    if (!game || game.winner) return;
+    if (game.aiAim) { // rival lining up: a faint projected guide line
+      const a = game.aiAim;
+      const p0 = project(a.x + a.dx * R - CX, 0.8, a.y + a.dy * R - CY), p1 = project(a.x + a.dx * 120 - CX, 0.8, a.y + a.dy * 120 - CY);
+      if (p0.z > 8 && p1.z > 8) { c.save(); c.strokeStyle = 'rgba(255,255,255,.28)'; c.setLineDash([6, 8]); c.lineWidth = 1.6; c.beginPath(); c.moveTo(p0.x, p0.y); c.lineTo(p1.x, p1.y); c.stroke(); c.restore(); }
+    }
+    if (game.turn === 0 && game.phase === 'aim' && game.ballInHand) {
+      // ghost cue placement preview
+      const pos = aim.hover; const ok = validCuePos(pos.x, pos.y);
+      const rp = project(pos.x - CX, 0.6, pos.y - CY); if (!(rp.z > 8)) return;
+      // preview: from a legal spot, a faint dashed line shows the shot the standing view will be
+      // looking down once the ball is set here (aimed at the nearest legal ball, same as the pivot)
+      if (ok) {
+        const pd = povTargetFrom(pos.x, pos.y); const ph = rayCast(pos.x, pos.y, pd.dx, pd.dy);
+        const q0 = project(pos.x + pd.dx * R - CX, 0.8, pos.y + pd.dy * R - CY), q1 = project(ph.x - CX, 0.8, ph.y - CY);
+        c.save();
+        if (q0.z > 8 && q1.z > 8) { c.strokeStyle = 'rgba(255,255,255,.42)'; c.lineWidth = 1.8; c.setLineDash([7, 8]); c.beginPath(); c.moveTo(q0.x, q0.y); c.lineTo(q1.x, q1.y); c.stroke(); }
+        if (ph.type === 'ball') { const gp = project(ph.x - CX, R, ph.y - CY); if (gp.z > 8) { c.strokeStyle = 'rgba(255,255,255,.36)'; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.arc(gp.x, gp.y, R * gp.s, 0, 6.283); c.stroke(); } }
+        c.restore();
+      }
+      c.save(); c.globalAlpha = ok ? .78 : .35; drawBall(c, { num: 0, x: pos.x, y: pos.y, color: '#f4efe2', stripe: false, potted: false }, 1, true);
+      c.strokeStyle = ok ? 'rgba(255,255,255,.85)' : 'rgba(255,120,120,.9)'; c.lineWidth = 2; c.setLineDash([4, 4]); c.beginPath(); c.ellipse(rp.x, rp.y, (R + 3) * rp.s, (R + 3) * rp.s * 0.72, 0, 0, 6.283); c.stroke(); c.restore(); return;
+    }
+    if (!(aim.dragging || aim.assist) || !canHumanAim() || !game.guide) return;
+    const { x, y } = game.cue; const dx = aim.dir.x, dy = aim.dir.y;
+    const hit = rayCast(x, y, dx, dy);
+    const info = humanTargets();
+    const bad = hit.type === 'ball' && hit.ball && !isLegalFirstHit(hit.ball.num, info);
+    // dashed cue path up to first contact (turns red when the first ball the cue would touch is a foul to hit)
+    const p0 = project(x + dx * R - CX, 0.8, y + dy * R - CY), p1 = project(hit.x - CX, 0.8, hit.y - CY);
+    c.save();
+    if (p0.z > 8 && p1.z > 8) { c.strokeStyle = bad ? 'rgba(255,118,118,.95)' : 'rgba(255,255,255,.78)'; c.lineWidth = bad ? 2.4 : 2; c.setLineDash([8, 8]); c.beginPath(); c.moveTo(p0.x, p0.y); c.lineTo(p1.x, p1.y); c.stroke(); }
+    if (hit.type === 'ball' && hit.ball) {
+      // ghost ball at contact (red dashed ring for a wrong ball) + object ball direction arrow (only for a legal first hit)
+      const gp = project(hit.x - CX, R, hit.y - CY);
+      if (gp.z > 8) { c.setLineDash([3, 4]); c.strokeStyle = bad ? 'rgba(255,118,118,.95)' : 'rgba(255,255,255,.75)'; c.lineWidth = bad ? 2.2 : 1.8; c.beginPath(); c.arc(gp.x, gp.y, R * gp.s, 0, 6.283); c.stroke(); }
+      if (!bad) {
+        const ox = hit.ball.x - hit.x, oy = hit.ball.y - hit.y; const ol = Math.hypot(ox, oy) || 1; const ux = ox / ol, uy = oy / ol;
+        const e0 = project(hit.ball.x + ux * R - CX, 0.8, hit.ball.y + uy * R - CY), e1 = project(hit.ball.x + ux * (R + 86) - CX, 0.8, hit.ball.y + uy * (R + 86) - CY);
+        if (e0.z > 8 && e1.z > 8) {
+          c.setLineDash([]); c.strokeStyle = 'rgba(255,224,138,.92)'; c.lineWidth = 3; c.beginPath(); c.moveTo(e0.x, e0.y); c.lineTo(e1.x, e1.y); c.stroke();
+          const ax = e1.x - e0.x, ay = e1.y - e0.y; const al = Math.hypot(ax, ay) || 1; const vx = ax / al, vy = ay / al;
+          c.fillStyle = 'rgba(255,224,138,.92)'; c.beginPath(); c.moveTo(e1.x + vx * 9, e1.y + vy * 9); c.lineTo(e1.x - vy * 5, e1.y + vx * 5); c.lineTo(e1.x + vy * 5, e1.y - vx * 5); c.closePath(); c.fill();
+        }
+      }
+    }
+    c.restore();
+  }
+  function drawAimTop(c) {
+    if (!game || game.winner) return;
+    if (game.aiAim) {
+      const aiSt = stickForOwner(game.players[1].profile.id);
+      if (viewMode === 'pov') drawPovCue(c, game.aiAim.x, game.aiAim.y, game.aiAim.dx, game.aiAim.dy, 26, aiSt, 0.96);
+      else drawCueStick(c, game.aiAim.x, game.aiAim.y, game.aiAim.dx, game.aiAim.dy, 26, aiSt, 0.94);
+    }
+    if (!(aim.dragging || aim.assist) || !canHumanAim()) return;
+    const { x, y } = game.cue; const dx = aim.dir.x, dy = aim.dir.y;
+    // your cue stick behind the ball (pulled back proportional to power), drawn in your chosen stick's colours
+    const back = 22 + aim.power * 95;
+    // (in the standing 3D POV view the cue is drawn screen-space in your own hand - drawPovCue)
+    if (viewMode !== 'pov') drawCueStick(c, x, y, dx, dy, back, stickById(selectedStick));
+    if (game.guide) {
+      const hit = rayCast(x, y, dx, dy);
+      const info = humanTargets();
+      const bad = hit.type === 'ball' && hit.ball && !isLegalFirstHit(hit.ball.num, info);
+      if (bad) {
+        // red circle around the wrong ball the crosshair is on - this is the only moment a wrong ball gets circled
+        const tb = hit.ball; const tp = project(tb.x - CX, R, tb.y - CY); if (!(tp.z > 8)) return; const rp = 0.5 + 0.5 * Math.sin(performance.now() / 130);
+        c.save();
+        c.strokeStyle = 'rgba(255,92,92,' + (0.82 + 0.18 * rp).toFixed(2) + ')'; c.lineWidth = 3.4;
+        c.beginPath(); c.arc(tp.x, tp.y, R * tp.s + 6.2, 0, 6.283); c.stroke();
+        c.strokeStyle = 'rgba(255,120,120,' + (0.22 + 0.2 * rp).toFixed(2) + ')'; c.lineWidth = 6.5;
+        c.beginPath(); c.arc(tp.x, tp.y, R * tp.s + 6.2, 0, 6.283); c.stroke();
+        c.restore();
+        // crosshair warning pill: tells the player exactly which ball is the foul before they let go
+        const n = tb.num; const grpName = info.group === 'solid' ? 'solids' : 'stripes';
+        let warn;
+        if (n === 8) warn = info.group && !info.need8 ? 'Foul — clear your ' + grpName + ' before the 8-ball' : "Foul — don't hit the 8-ball first";
+        else if (info.need8) warn = 'Foul — only the 8-ball is legal now';
+        else warn = 'Foul — #' + n + ' is ' + (groupOf(n) === 'solid' ? 'solids' : 'stripes') + ', not yours';
+        drawWarnPill(c, tp.x, tp.y - R * tp.s, warn);
+      }
+    }
+    // power arc around the cue ball, drawn flat on the felt
+    const rad = R + 9;
+    const arcPt = (a) => project(x - CX + Math.cos(a) * rad, 0.8, y - CY + Math.sin(a) * rad);
+    c.save(); c.lineWidth = 4; c.lineCap = 'round';
+    c.strokeStyle = 'rgba(0,0,0,.35)'; c.beginPath();
+    for (let i = 0; i <= 24; i++) { const p = arcPt(-Math.PI * 0.5 + Math.PI * i / 24); i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y); }
+    c.stroke();
+    c.strokeStyle = aim.power > 0.75 ? '#ff7a5a' : aim.power > 0.45 ? '#f6c453' : '#7de0bd'; c.beginPath();
+    const end = -Math.PI * 0.5 + Math.PI * clamp(aim.power, 0, 1);
+    for (let i = 0; i <= 24; i++) { const p = arcPt(-Math.PI * 0.5 + (end + Math.PI * 0.5) * i / 24); i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y); }
+    c.stroke(); c.restore();
+  }
+  // ======================================================================
+  // Classic 2D top-down rendering (default view) - the original table look:
+  // the whole felt in view, no perspective distortion, every ball exactly
+  // where it really is. The 3D view above is the optional mode.
+  // ======================================================================
+  function drawTable2D(c) {
+    // wooden outer frame
+    const wood = c.createLinearGradient(0, 8, 0, 552);
+    wood.addColorStop(0, '#7a5230'); wood.addColorStop(0.45, '#5f3f23'); wood.addColorStop(1, '#3d2917');
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 22; c.shadowOffsetY = 8;
+    roundRect(c, 8, 8, 984, 544, 26); c.fillStyle = wood; c.fill();
+    c.restore();
+    c.strokeStyle = 'rgba(255,220,170,.16)'; c.lineWidth = 1.5; roundRect(c, 12, 12, 976, 536, 23); c.stroke();
+    // dark-green cushion band between the frame and the felt
+    const cushion = c.createLinearGradient(0, 28, 0, 48);
+    cushion.addColorStop(0, '#1a5c46'); cushion.addColorStop(1, '#0f3e2f');
+    c.fillStyle = cushion;
+    roundRect(c, 28, 28, 944, 512, 16); c.fill();
+    // felt
+    const felt = c.createRadialGradient(CX, CY - 24, 40, CX, CY, 540);
+    felt.addColorStop(0, '#328f6d'); felt.addColorStop(0.6, '#26795c'); felt.addColorStop(1, '#1a5a44');
+    c.fillStyle = felt; c.fillRect(L, T, Rt - L, B - T);
+    // soft inner shade along the felt edges
+    c.save();
+    c.strokeStyle = 'rgba(0,0,0,.30)'; c.lineWidth = 2; c.strokeRect(L + 1, T + 1, Rt - L - 2, B - T - 2);
+    c.strokeStyle = 'rgba(0,0,0,.16)'; c.lineWidth = 6; c.strokeRect(L + 4, T + 4, Rt - L - 8, B - T - 8);
+    c.restore();
+    // head string (quarter line) + foot spot
+    c.save();
+    c.strokeStyle = 'rgba(255,255,255,.10)'; c.setLineDash([6, 7]); c.lineWidth = 1.4;
+    c.beginPath(); c.moveTo(L + (Rt - L) * 0.25, T + 7); c.lineTo(L + (Rt - L) * 0.25, B - 7); c.stroke();
+    c.setLineDash([]);
+    c.fillStyle = 'rgba(255,255,255,.14)'; c.beginPath(); c.arc(FOOT.x, FOOT.y, 2.4, 0, 6.283); c.fill();
+    c.restore();
+    // diamond sights on the rails
+    c.save(); c.fillStyle = 'rgba(255,247,228,.85)';
+    for (const fx of [0.125, 0.25, 0.75, 0.875]) {
+      for (const yy of [38, 522]) { c.beginPath(); c.arc(L + (Rt - L) * fx, yy, 2.3, 0, 6.283); c.fill(); }
+    }
+    for (const fy of [0.25, 0.75]) {
+      for (const xx of [38, 962]) { c.beginPath(); c.arc(xx, T + (B - T) * fy, 2.3, 0, 6.283); c.fill(); }
+    }
+    c.restore();
+    // pockets: outer rim ring + deep hole
+    for (const pk of POCKETS) {
+      c.save();
+      c.beginPath(); c.arc(pk.x, pk.y, POCKET_R + 5, 0, 6.283); c.fillStyle = '#12100c'; c.fill();
+      c.strokeStyle = 'rgba(210,170,110,.35)'; c.lineWidth = 1.5; c.stroke();
+      const hole = c.createRadialGradient(pk.x, pk.y - 4, 2, pk.x, pk.y, POCKET_R);
+      hole.addColorStop(0, '#000000'); hole.addColorStop(0.75, '#050806'); hole.addColorStop(1, '#101a14');
+      c.beginPath(); c.arc(pk.x, pk.y, POCKET_R, 0, 6.283); c.fillStyle = hole; c.fill();
+      c.restore();
+    }
+  }
+  function drawBall2D(c, b, alpha, ghost) {
+    if (b.potted) return;
+    if (ghost || !b.m) {
+      c.save(); c.globalAlpha = alpha == null ? 1 : alpha;
+      c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(b.x + 1.8, b.y + 2.6, R * 1.02, R * 0.9, 0, 0, 6.283); c.fill();
+      c.fillStyle = b.color || '#f4efe2'; c.beginPath(); c.arc(b.x, b.y, R, 0, 6.283); c.fill();
+      c.lineWidth = 1; c.strokeStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.arc(b.x, b.y, R - 0.4, 0, 6.283); c.stroke(); c.restore(); return;
+    }
+    // roll bookkeeping (same as the 3D view): distance travelled turns into rotation
+    const dx = b.x - b.rx, dy = b.y - b.ry; const moved = Math.hypot(dx, dy);
+    if (moved > 140) { b.rx = b.x; b.ry = b.y; }
+    else if (moved > 0.03) {
+      let th = moved / R; if (th > 0.6) th = 0.6;
+      rollBall(b, -dy / moved, dx / moved, th);
+      b.rx = b.x; b.ry = b.y; b.resting = false;
+    } else if (!b.resting) settleBall(b, frameDt);
+    const m = b.m, s = b.s, o = b._o || (b._o = { d: 9 });
+    const delta = Math.abs(m[0] - (o.mx || 0)) + Math.abs(m[1] - (o.my || 0)) + Math.abs(m[2] - (o.mz == null ? 9 : o.mz)) + Math.abs(s[0] - (o.sx || 0)) + Math.abs(s[1] - (o.sy == null ? 9 : o.sy)) + Math.abs(s[2] - (o.sz || 0));
+    if (!b._spr || delta > 0.002) { paintBallSprite(b); o.mx = m[0]; o.my = m[1]; o.mz = m[2]; o.sx = s[0]; o.sy = s[1]; o.sz = s[2]; }
+    c.save(); c.globalAlpha = alpha == null ? 1 : alpha;
+    c.fillStyle = 'rgba(0,0,0,.32)'; c.beginPath(); c.ellipse(b.x + 1.8, b.y + 2.6, R * 1.02, R * 0.9, 0, 0, 6.283); c.fill();
+    c.imageSmoothingEnabled = true;
+    c.drawImage(b._spr.cv, b.x - R, b.y - R, R * 2, R * 2);
+    // the number rides on the white cap of the rolling sphere
+    if (b.num > 0) {
+      const vis = (m[2] - 0.05) / 0.24;
+      if (vis > 0) {
+        const cx = b.x + R * m[0], cy = b.y + R * m[1]; const tilt = Math.atan2(m[1], m[0]); const fore = Math.max(0.3, Math.min(1, m[2] + 0.06));
+        c.save(); c.globalAlpha = (alpha == null ? 1 : alpha) * Math.min(1, vis);
+        if (Math.hypot(m[0], m[1]) > 0.02) { c.translate(cx, cy); c.rotate(tilt); c.scale(fore, 1); c.rotate(-tilt); } else c.translate(cx, cy);
+        c.fillStyle = '#1c1812'; c.font = '800 ' + Math.max(5.5, R * 0.86).toFixed(1) + 'px "Segoe UI", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(b.num), 0, 0.5);
+        c.restore();
+      }
+    }
+    c.restore();
+  }
+  function drawTargetHints2D(c) {
+    if (!game || game.winner || game.turn !== 0 || game.phase !== 'aim') return;
+    const info = humanTargets(); if (!info.group) return;
+    const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 240);
+    for (const b of game.balls) {
+      if (b.potted || !isLegalFirstHit(b.num, info)) continue;
+      c.save();
+      c.strokeStyle = 'rgba(255,224,138,' + (0.62 + 0.3 * pulse).toFixed(2) + ')'; c.lineWidth = 2.3;
+      c.beginPath(); c.arc(b.x, b.y, R + 4.2, 0, 6.283); c.stroke();
+      c.restore();
+    }
+  }
+  function drawCueStick2D(c, x, y, dx, dy, back, st, alpha) {
+    const len = 250; const tx = x - dx * back, ty = y - dy * back; const bx = x - dx * (back + len), by = y - dy * (back + len);
+    c.save(); if (alpha != null) c.globalAlpha *= alpha; c.lineCap = 'round';
+    // soft shadow under the stick
+    c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 5; c.beginPath(); c.moveTo(tx + 2, ty + 3); c.lineTo(bx + 2, by + 3); c.stroke();
+    const ax = bx - tx, ay = by - ty; const al = Math.hypot(ax, ay) || 1; const nx = -ay / al, ny = ax / al;
+    const w0 = 1.7, w1 = 4.7; // half-widths: tip -> butt
+    const g = c.createLinearGradient(tx, ty, bx, by); for (const [p, col] of stickStops(st)) g.addColorStop(p, col);
+    c.fillStyle = g;
+    c.beginPath(); c.moveTo(tx + nx * w0, ty + ny * w0); c.lineTo(bx + nx * w1, by + ny * w1); c.lineTo(bx - nx * w1, by - ny * w1); c.lineTo(tx - nx * w0, ty - ny * w0); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(tx + nx * w0 * 0.45, ty + ny * w0 * 0.45); c.lineTo(bx + nx * w1 * 0.45, by + ny * w1 * 0.45); c.stroke();
+    c.restore();
+  }
+  function drawAimFelt2D(c) {
+    if (!game || game.winner) return;
+    if (game.aiAim) {
+      const a = game.aiAim;
+      c.save(); c.strokeStyle = 'rgba(255,255,255,.28)'; c.setLineDash([6, 8]); c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(a.x + a.dx * R, a.y + a.dy * R); c.lineTo(a.x + a.dx * 120, a.y + a.dy * 120); c.stroke(); c.restore();
+    }
+    if (game.turn === 0 && game.phase === 'aim' && game.ballInHand) {
+      const pos = aim.hover; const ok = validCuePos(pos.x, pos.y);
+      c.save(); c.globalAlpha = ok ? 0.78 : 0.35;
+      drawBall2D(c, { num: 0, x: pos.x, y: pos.y, color: '#f4efe2', stripe: false, potted: false }, 1, true);
+      c.globalAlpha = 1; c.strokeStyle = ok ? 'rgba(255,255,255,.85)' : 'rgba(255,120,120,.9)'; c.lineWidth = 2; c.setLineDash([4, 4]);
+      c.beginPath(); c.arc(pos.x, pos.y, R + 3.5, 0, 6.283); c.stroke(); c.restore(); return;
+    }
+    if (!(aim.dragging || aim.assist) || !canHumanAim() || !game.guide) return;
+    const { x, y } = game.cue; const dx = aim.dir.x, dy = aim.dir.y;
+    const hit = rayCast(x, y, dx, dy);
+    const info = humanTargets();
+    const bad = hit.type === 'ball' && hit.ball && !isLegalFirstHit(hit.ball.num, info);
+    // dashed cue path up to first contact (red when the first ball touched would be a foul)
+    c.save();
+    c.strokeStyle = bad ? 'rgba(255,118,118,.95)' : 'rgba(255,255,255,.78)'; c.lineWidth = bad ? 2.4 : 2; c.setLineDash([8, 8]);
+    c.beginPath(); c.moveTo(x + dx * R, y + dy * R); c.lineTo(hit.x, hit.y); c.stroke();
+    if (hit.type === 'ball' && hit.ball) {
+      // ghost ball at contact + object ball direction arrow (only for a legal first hit)
+      c.setLineDash([3, 4]); c.strokeStyle = bad ? 'rgba(255,118,118,.95)' : 'rgba(255,255,255,.75)'; c.lineWidth = bad ? 2.2 : 1.8;
+      c.beginPath(); c.arc(hit.x, hit.y, R, 0, 6.283); c.stroke();
+      if (!bad) {
+        const ox = hit.ball.x - hit.x, oy = hit.ball.y - hit.y; const ol = Math.hypot(ox, oy) || 1; const ux = ox / ol, uy = oy / ol;
+        const e0 = { x: hit.ball.x + ux * R, y: hit.ball.y + uy * R }, e1 = { x: hit.ball.x + ux * (R + 86), y: hit.ball.y + uy * (R + 86) };
+        c.setLineDash([]); c.strokeStyle = 'rgba(255,224,138,.92)'; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(e0.x, e0.y); c.lineTo(e1.x, e1.y); c.stroke();
+        const ax = e1.x - e0.x, ay = e1.y - e0.y; const al = Math.hypot(ax, ay) || 1; const vx = ax / al, vy = ay / al;
+        c.fillStyle = 'rgba(255,224,138,.92)'; c.beginPath(); c.moveTo(e1.x + vx * 9, e1.y + vy * 9); c.lineTo(e1.x - vy * 5, e1.y + vx * 5); c.lineTo(e1.x + vy * 5, e1.y - vx * 5); c.closePath(); c.fill();
+      }
+    }
+    c.restore();
+  }
+  function drawAimTop2D(c) {
+    if (!game || game.winner) return;
+    if (game.aiAim) drawCueStick2D(c, game.aiAim.x, game.aiAim.y, game.aiAim.dx, game.aiAim.dy, 26, stickForOwner(game.players[1].profile.id), 0.94);
+    if (!(aim.dragging || aim.assist) || !canHumanAim()) return;
+    const { x, y } = game.cue; const dx = aim.dir.x, dy = aim.dir.y;
+    // your cue stick behind the ball (pulled back proportional to power), in your chosen stick's colours
+    const back = 22 + aim.power * 95;
+    drawCueStick2D(c, x, y, dx, dy, back, stickById(selectedStick));
+    if (game.guide) {
+      const hit = rayCast(x, y, dx, dy);
+      const info = humanTargets();
+      const bad = hit.type === 'ball' && hit.ball && !isLegalFirstHit(hit.ball.num, info);
+      if (bad) {
+        // red circle only on the wrong ball the aim is actually on
+        const tb = hit.ball; const rp = 0.5 + 0.5 * Math.sin(performance.now() / 130);
+        c.save();
+        c.strokeStyle = 'rgba(255,92,92,' + (0.82 + 0.18 * rp).toFixed(2) + ')'; c.lineWidth = 3.4;
+        c.beginPath(); c.arc(tb.x, tb.y, R + 6.2, 0, 6.283); c.stroke();
+        c.strokeStyle = 'rgba(255,120,120,' + (0.22 + 0.2 * rp).toFixed(2) + ')'; c.lineWidth = 6.5;
+        c.beginPath(); c.arc(tb.x, tb.y, R + 6.2, 0, 6.283); c.stroke();
+        c.restore();
+        const n = tb.num; const grpName = info.group === 'solid' ? 'solids' : 'stripes';
+        let warn;
+        if (n === 8) warn = info.group && !info.need8 ? 'Foul - clear your ' + grpName + ' before the 8-ball' : "Foul - don't hit the 8-ball first";
+        else if (info.need8) warn = 'Foul - only the 8-ball is legal now';
+        else warn = 'Foul - #' + n + ' is ' + (groupOf(n) === 'solid' ? 'solids' : 'stripes') + ', not yours';
+        drawWarnPill(c, tb.x, tb.y - R, warn);
+      }
+    }
+    // power arc around the cue ball, centred on the aim direction
+    const rad = R + 8; const a0 = Math.atan2(dy, dx);
+    c.save(); c.lineWidth = 4; c.lineCap = 'round';
+    c.strokeStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.arc(x, y, rad, a0 - Math.PI / 2, a0 + Math.PI / 2); c.stroke();
+    c.strokeStyle = aim.power > 0.75 ? '#ff7a5a' : aim.power > 0.45 ? '#f6c453' : '#7de0bd'; c.beginPath();
+    c.arc(x, y, rad, a0 - Math.PI / 2, a0 - Math.PI / 2 + Math.PI * clamp(aim.power, 0, 1)); c.stroke();
+    c.restore();
+  }
+  // First-person cue for the standing 3D POV view: a tapered, banded stick in the
+  // shooter's colours reaching in from the player's side of the screen to the cue
+  // ball, pulling back as you charge / drag. Drawn in screen space (not projected
+  // into the room) so it reads like the stick in your own hand.
+  function drawPovCue(c, x, y, dx, dy, back, st, alpha) {
+    const p = project(x - CX, R, y - CY); if (!(p.z > 8)) return;
+    const ahead = project(x - CX + dx * 80, R * 0.6, y - CY + dy * 80);
+    let sx = ahead.x - p.x, sy = ahead.y - p.y; const sl = Math.hypot(sx, sy) || 1; sx /= sl; sy /= sl;
+    // foreshortened cue: tip -> wrap -> butt all inside the frame, like a stick held in your hand
+    const tipD = R * p.s + 10 + back; const buttD = tipD + 178;
+    const tx = p.x - sx * tipD, ty = p.y - sy * tipD, bx = p.x - sx * buttD, by = p.y - sy * buttD;
+    const nx = -sy, ny = sx; const w0 = 2.8, w1 = 12.5;
+    c.save(); if (alpha != null) c.globalAlpha *= alpha; c.lineCap = 'round';
+    c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 10; c.beginPath(); c.moveTo(tx + 4, ty + 6); c.lineTo(bx + 4, by + 6); c.stroke();
+    const g = c.createLinearGradient(tx, ty, bx, by); for (const [pr, col] of stickStops(st)) g.addColorStop(pr, col);
+    c.fillStyle = g; c.beginPath(); c.moveTo(tx + nx * w0, ty + ny * w0); c.lineTo(bx + nx * w1, by + ny * w1); c.lineTo(bx - nx * w1, by - ny * w1); c.lineTo(tx - nx * w0, ty - ny * w0); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.20)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(tx + nx * w0 * 0.45, ty + ny * w0 * 0.45); c.lineTo(bx + nx * w1 * 0.45, by + ny * w1 * 0.45); c.stroke();
+    c.restore();
+  }
+  function draw() {
+    if (!ctx || !game) return;
+    ctx.setTransform(canvas.width ? canvas.width / W : 1, 0, 0, canvas.height ? canvas.height / H : 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    if (viewMode === '3d' || viewMode === 'pov') {
+      // 3D views: one fixed camera for the whole shot (no cut-away / bird's-eye switches) so
+      // nothing gives away where the balls went - you watch them roll. The camera only moves for
+      // ball-in-hand: it leans toward the ghost / placed ball and walks to its new stand.
+      // '3d'  = elevated perspective from behind the near rail.
+      // 'pov' = standing at the table: camera behind the cue ball on the shot line.
+      if (viewMode === 'pov') { updatePovPivot(); setPovCamera(); } else { updateOrbitFollow(); setOrbitCamera(); }
+      refreshHoverFromPointer();   // keep the ghost cue ball exactly under the pointer as the view leans
+      drawTable3D(ctx);
+      drawAimFelt(ctx);
+      // draw the balls far-to-near so nearer balls correctly overlap farther ones
+      const list = [];
+      for (const b of game.balls) if (!b.potted) list.push(b);
+      if (!game.cue.potted) list.push(game.cue);
+      list.sort((a, b) => depthOf(b) - depthOf(a));
+      for (const b of list) drawBall(ctx, b);
+      drawTargetHints(ctx);
+      drawAimTop(ctx);
+      if (viewMode === 'pov' && canHumanAim()) {
+        // your stick is always in your hand while you are at the table, ready behind the ball
+        drawPovCue(ctx, game.cue.x, game.cue.y, aim.dir.x, aim.dir.y, 26 + aim.power * 96, stickById(selectedStick));
+      }
+    } else {
+      // 2D view (default): classic top-down table
+      drawTable2D(ctx);
+      drawAimFelt2D(ctx);
+      for (const b of game.balls) if (!b.potted) drawBall2D(ctx, b);
+      if (!game.cue.potted) drawBall2D(ctx, game.cue);
+      drawTargetHints2D(ctx);
+      drawAimTop2D(ctx);
+    }
+    // overlay text states
+    if (game.winner) {
+      ctx.save(); ctx.fillStyle = 'rgba(4,8,14,.32)'; ctx.fillRect(0, 0, W, H); ctx.restore();
+    }
+  }
+
+  // ======================================================================
+  // Main loop
+  // ======================================================================
+  function frame(ts) {
+    if (game) {
+      if (!lastFrameTs) lastFrameTs = ts; let dt = (ts - lastFrameTs) / 1000; lastFrameTs = ts;
+      if (!(dt > 0)) dt = 0; if (dt > 0.06) dt = 0.06; frameDt = dt;
+      if (game.phase === 'rolling') {
+        accum += dt; const step = 1 / 120; let guard = 0;
+        while (accum >= step && guard < 16) { accum -= step; guard++; const moving = physicsStep(step); if (!moving) { accum = 0; resolveShot(); break; } }
+        if (accum > step * 16) accum = 0;
+      }
+      // test-only autopilot: play the human's shots with the same planner so full games can be verified
+      // precision-aim Shoot button: holding it fills the power meter over CHARGE_MS, releasing strikes
+      if (aim.charging) {
+        if (!canHumanAim()) { aim.charging = false; aim.power = 0; const sb = $('btn-shoot'); if (sb) sb.classList.remove('charging'); updateShootUi(); }
+        else { aim.power = clamp((performance.now() - aim.chargeT0) / CHARGE_MS, 0, 1); updateShootUi(); }
+      }
+      if (autoPilot && game.phase === 'aim' && game.turn === 0 && !game.winner && !autoScheduled) {
+        autoScheduled = true; const tok = game.tok;
+        setTimeout(() => { if (!game || game.tok !== tok || game.phase !== 'aim' || game.turn !== 0 || game.winner) { autoScheduled = false; return; } if (game.ballInHand) { aiPlaceCue(game.players[0]); game.cue.potted = false; game.ballInHand = false; } const sh = aiChooseShot(game.players[0]); autoScheduled = false; executeShot(sh.dirx, sh.diry, sh.power); }, 30);
+      }
+      draw();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ======================================================================
+  // Setup UI
+  // ======================================================================
+  function updateSetupUi() {
+    $('opp-current').textContent = (CAST.find((c) => c.id === opponentId) || {}).name || '';
+    for (const btn of document.querySelectorAll('.cast-btn')) btn.classList.toggle('on', btn.dataset.cast === opponentId);
+    for (const btn of document.querySelectorAll('.opt-btn')) btn.classList.toggle('active', (btn.dataset.guide === 'on') === aimGuideOn);
+    updateGuideUi();
+    updateStickUi();
+  }
+  // cue stick picker on the setup screen (saved in localStorage `poolstick`; the rival always plays with their own flower stick)
+  function stickOwnerLabel(st) { return st.owner === 'You' ? 'Yours' : (st.owner === 'House cue' ? 'House cue' : st.owner + '’s stick'); }
+  function buildStickPicker() {
+    const box = $('stick-picker'); if (!box) return; box.textContent = '';
+    for (const st of STICKS) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'stick-btn'; b.dataset.stick = st.id; b.title = st.note;
+      const sw = document.createElement('span'); sw.className = 'stick-swatch'; sw.style.background = stickSwatchCss(st); b.appendChild(sw);
+      const txt = document.createElement('span'); txt.className = 'stick-txt';
+      const nm = document.createElement('b'); nm.textContent = st.name;
+      const ow = document.createElement('small'); ow.textContent = stickOwnerLabel(st);
+      txt.appendChild(nm); txt.appendChild(ow); b.appendChild(txt);
+      b.addEventListener('click', () => {
+        selectedStick = st.id; try { localStorage.setItem('poolstick', selectedStick); } catch (e) {}
+        ensureAudio(); soundTone({ freq: 620, to: 820, dur: 0.07, type: 'triangle', vol: 0.07 }); updateStickUi();
+      });
+      box.appendChild(b);
+    }
+  }
+  function updateStickUi() {
+    const st = stickById(selectedStick);
+    const cur = $('stick-current'); if (cur) cur.textContent = st.name + ' · ' + stickOwnerLabel(st);
+    const box = $('stick-picker'); if (box) for (const b of box.querySelectorAll('.stick-btn')) { const on = b.dataset.stick === selectedStick; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    const chip = $('stick-chip');
+    if (chip) {
+      chip.textContent = ''; const dot = document.createElement('i'); dot.className = 'stick-chip-swatch'; dot.style.background = stickSwatchCss(st);
+      const tx = document.createElement('span'); tx.textContent = 'Cue: ' + st.name;
+      chip.appendChild(dot); chip.appendChild(tx); chip.title = 'Your cue stick: ' + st.name + ' (' + st.note + ') — change it on the setup screen';
+    }
+  }
+  function buildCastPicker() {
+    const box = $('cast-picker'); box.textContent = '';
+    for (const c of CAST) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'cast-btn'; b.dataset.cast = c.id;
+      const av = document.createElement('span'); av.className = 'avatar'; av.appendChild(makeFlower(c.flower, 22, c.color)); b.appendChild(av);
+      const txt = document.createElement('span'); const nm = document.createElement('span'); nm.className = 'cname'; nm.textContent = c.name + ' '; const rec = getRec(c.id); if (rec.streak > 0) { const fl = document.createElement('span'); fl.className = 'cast-streak'; fl.textContent = '🔥 ' + rec.streak; nm.appendChild(fl); }
+      const ds = document.createElement('span'); ds.className = 'cdesc'; ds.style.display = 'block'; ds.textContent = c.desc + ' · accuracy ' + Math.round(c.accuracy * 100) + '%';
+      txt.appendChild(nm); txt.appendChild(ds); b.appendChild(txt);
+      b.addEventListener('click', () => { opponentId = c.id; try { localStorage.setItem('poolopp', opponentId); } catch (e) {} ensureAudio(); soundTone({ freq: 620, to: 820, dur: 0.07, type: 'triangle', vol: 0.07 }); updateSetupUi(); });
+      box.appendChild(b);
+    }
+  }
+  function showSetup() {
+    if (game) { game.tok++; game.phase = 'over'; game = null; }
+    stopAimHold(); aim = freshAim(); const sbS = $('btn-shoot'); if (sbS) sbS.classList.remove('charging'); updateAimControls();
+    $('win-modal').classList.add('hidden'); $('help-modal').classList.add('hidden'); $('gamefield').classList.add('hidden'); $('setup-screen').classList.remove('hidden'); $('speech').classList.add('hidden');
+    updateSetupUi(); renderRecords(); buildCastPicker(); updateSetupUi();
+  }
+
+  // ======================================================================
+  // Wire up
+  // ======================================================================
+  canvas = $('pool-canvas'); ctx = canvas.getContext('2d');
+  $('brand-badge').appendChild(makeFlower('eight', 26));
+  $('setup-flower').appendChild(makeFlower('bouquet', 58));
+  buildBgPicker(); applyBackground(selectedBackground); loadRecords(); renderRecords(); buildCastPicker(); buildStickPicker(); updateSetupUi(); updateSoundButtons();
+  $('btn-bg').addEventListener('click', () => { const i = BACKGROUNDS.findIndex((b) => b.id === selectedBackground); applyBackground(BACKGROUNDS[(i + 1) % BACKGROUNDS.length].id); });
+  $('btn-music').addEventListener('click', () => { musicEnabled = !musicEnabled; try { localStorage.setItem('bouquet.music', musicEnabled ? '1' : '0'); } catch (e) {} updateSoundButtons(); if (musicEnabled) { ensureAudio(); startJazz(); } else stopJazz(); });
+  $('btn-sound').addEventListener('click', () => { soundMuted = !soundMuted; try { localStorage.setItem('bouquet.muted', soundMuted ? '1' : '0'); } catch (e) {} updateSoundButtons(); if (!soundMuted) { ensureAudio(); soundTone({ freq: 660, dur: 0.1, type: 'triangle', vol: 0.08 }); } });
+  $('btn-help').addEventListener('click', () => $('help-modal').classList.remove('hidden'));
+  $('btn-setup-help').addEventListener('click', () => $('help-modal').classList.remove('hidden'));
+  $('btn-help-close').addEventListener('click', () => $('help-modal').classList.add('hidden'));
+  $('help-modal').addEventListener('click', (e) => { if (e.target === $('help-modal')) $('help-modal').classList.add('hidden'); });
+  $('btn-new').addEventListener('click', () => { ensureAudio(); if (musicEnabled) startJazz(); showSetup(); });
+  $('btn-start').addEventListener('click', () => { ensureAudio(); if (musicEnabled) startJazz(); newGame(opponentId, aimGuideOn); });
+  $('btn-again').addEventListener('click', () => { ensureAudio(); if (musicEnabled) startJazz(); newGame(opponentId, aimGuideOn); });
+  $('btn-change').addEventListener('click', showSetup);
+  $('btn-guide').addEventListener('click', toggleGuide);
+  const VIEW_LABELS = { '2d': '2D', '3d': '3D', 'pov': '3D POV' };
+  const VIEW_ORDER = ['2d', '3d', 'pov'];
+  const VIEW_STATUS = {
+    '2d': '2D table view - classic top-down.',
+    '3d': '3D table view - elevated view; drag straight back from the cue ball to aim.',
+    'pov': '3D standing view - you are at the table with your cue; slide left/right to turn on the spot, pull down to load power, release to shoot.',
+  };
+  function updateViewButton() {
+    const b = $('btn-view-mode');
+    if (!b) return;
+    b.textContent = 'Table view: ' + (VIEW_LABELS[viewMode] || '2D');
+    b.setAttribute('aria-pressed', viewMode === '2d' ? 'false' : 'true');
+  }
+  function setViewMode(m) {
+    viewMode = (m === '3d' || m === 'pov') ? m : '2d';
+    try { localStorage.setItem('poolview', viewMode); } catch (e) {}
+    povPivot.key = null;                       // standing view re-bases behind the cue ball for the current shot
+    resetCamFollow();                          // and both 3D views start from their home position again
+    aim.power = 0; aim.dragging = false; aim.charging = false; stopAimHold();
+    updateViewButton();
+    if (game) setStatus(VIEW_STATUS[viewMode]);
+  }
+  $('btn-view-mode').addEventListener('click', () => {
+    setViewMode(VIEW_ORDER[(VIEW_ORDER.indexOf(viewMode) + 1) % VIEW_ORDER.length]);
+  });
+  updateViewButton();
+  bindAimButtons();
+  document.querySelectorAll('.opt-btn').forEach((btn) => btn.addEventListener('click', () => { aimGuideOn = btn.dataset.guide === 'on'; try { localStorage.setItem('poolguide', aimGuideOn ? '1' : '0'); } catch (e) {} updateSetupUi(); ensureAudio(); soundTone({ freq: 620, to: 800, dur: 0.06, type: 'triangle', vol: 0.06 }); }));
+  canvas.addEventListener('pointerdown', onPointerDown); canvas.addEventListener('pointermove', onPointerMove); canvas.addEventListener('pointerup', onPointerUp); canvas.addEventListener('pointercancel', onPointerCancel); canvas.addEventListener('pointerleave', () => { aim.dragging = false; aim.dragAnchor = null; aim.power = 0; });
+  window.addEventListener('keydown', onKey);
+  window.addEventListener('keyup', onKeyUp);
+  // if the window loses focus mid-charge or mid-hold, cancel cleanly instead of firing a stray shot
+  window.addEventListener('blur', () => { stopAimHold(); if (aim.charging) releaseCharge(false); });
+  window.addEventListener('resize', fitCanvas);
+  // Mouse/touch clicks leave keyboard focus on the button they hit, so a later Space press (hold to
+  // charge a shot) would re-activate that button - e.g. flipping the table view mid-turn. Drop focus
+  // after pointer clicks only; keyboard users who Tab to a button keep their focus.
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (b && e.detail > 0) b.blur();
+  });
+  document.addEventListener('pointerdown', () => { ensureAudio(); if (musicEnabled && !game) startJazz(); }, { once: true });
+
+  // ======================================================================
+  // Debug / test surface
+  // ======================================================================
+  function snapBall(b) { return { num: b.num, x: Math.round(b.x * 10) / 10, y: Math.round(b.y * 10) / 10, vx: Math.round(b.vx), vy: Math.round(b.vy), potted: !!b.potted, resting: b.resting !== false, roll: b.m ? b.m.map((v) => Math.round(v * 100) / 100) : null, stripe: b.s ? b.s.map((v) => Math.round(v * 100) / 100) : null }; }
+  window.PetalPool = {
+    getState() {
+      return {
+        screen: game ? 'game' : 'setup', opponentId, aimGuideOn, autoPilot, selectedStick, viewMode, stickName: stickById(selectedStick).name, rivalStick: game ? stickForOwner(game.players[1].profile.id).id : null,
+        game: game ? {
+          phase: game.phase, turn: game.turn, turnName: game.players[game.turn].profile.name, ballInHand: game.ballInHand, isBreak: game.isBreak, winner: game.winner, tok: game.tok,
+          players: game.players.map((p) => ({ id: p.profile.id, name: p.profile.name, human: !!p.human, group: p.group })),
+          groups: { you: remainingGroup(game.players[0].group), opp: remainingGroup(game.players[1].group) },
+          cue: snapBall(game.cue), balls: game.balls.map(snapBall), pocketed: game.pocketed.slice(), status: game.status, turns: game.turns,
+          aiAim: game.aiAim ? { x: game.aiAim.x, y: game.aiAim.y, dx: game.aiAim.dx, dy: game.aiAim.dy } : null,
+          records: JSON.parse(JSON.stringify(records.players)), modal: !$('win-modal').classList.contains('hidden'), title: $('win-title').textContent, line: $('win-line').textContent,
+          guide: game.guide,
+        } : null, records: JSON.parse(JSON.stringify(records.players)),
+      };
+    },
+    startWith(opp, guide, auto) { if (opp && CAST.some((c) => c.id === opp)) opponentId = opp; if (typeof guide === 'boolean') aimGuideOn = guide; autoPilot = !!auto; updateSetupUi(); newGame(opponentId, aimGuideOn); },
+    placeCue(x, y) { return humanPlaceCueAt(x, y); },
+    shoot(dx, dy, power) { return executeShot(dx, dy, power); },
+    // target markers / crosshair warning: which first-contact balls are legal for the human, and what the current aim would hit
+    hints() { const info = humanTargets(); const objs = game ? game.balls.filter((b) => !b.potted) : []; return { group: info.group, need8: info.need8, legal: objs.filter((b) => isLegalFirstHit(b.num, info)).map((b) => b.num), illegal: objs.filter((b) => !isLegalFirstHit(b.num, info)).map((b) => b.num) }; },
+    aimInfo() {
+      if (!game || !canHumanAim()) return null;
+      const info = humanTargets(); const dx = aim.dir.x, dy = aim.dir.y; const hit = rayCast(game.cue.x, game.cue.y, dx, dy);
+      const bad = hit.type === 'ball' && !!hit.ball && !isLegalFirstHit(hit.ball.num, info);
+      return { dragging: aim.dragging, assist: !!aim.assist, charging: !!aim.charging, holdDir: aim.holdDir || 0, power: Math.round(aim.power * 100) / 100, dir: { x: Math.round(dx * 1000) / 1000, y: Math.round(dy * 1000) / 1000 }, angleDeg: Math.round(Math.atan2(dy, dx) * 1800 / Math.PI) / 10, hitType: hit.type, hitNum: hit.ball ? hit.ball.num : null, bad, group: info.group, need8: info.need8 };
+    },
+    // test helpers: move a ball (0 = cue) and put it back in play, or hand a player ball-in-hand
+    placeBall(num, x, y) {
+      if (!game) return false; const b = num === 0 ? game.cue : game.balls.find((o) => o.num === num); if (!b) return false;
+      b.x = x; b.y = y; b.rx = x; b.ry = y; b.vx = 0; b.vy = 0; b.potted = false; if (num === 0) { game.ballInHand = false; if (game.phase !== 'rolling') game.phase = game.turn === 0 ? 'aim' : 'ai'; }
+      draw(); return true;
+    },
+    forceBallInHand(turn) {
+      if (!game || game.winner || game.phase === 'rolling') return false;
+      game.turn = turn === 1 ? 1 : 0; game.ballInHand = true; game.cue.potted = true; game.cue.vx = 0; game.cue.vy = 0; game.phase = game.turn === 0 ? 'aim' : 'ai'; game.aiAim = null;
+      renderUi(); if (game.turn === 1) scheduleAi(); return true;
+    },
+    toggleGuide, showSetup, setAuto(v) { autoPilot = !!v; },
+    setView(m) { setViewMode(m); return viewMode; },
+    pov() {
+      const hl = Math.hypot(FX, FZ) || 1;
+      return { key: povPivot.key, place: !!povPivot.place, ax: povPivot.ax, ay: povPivot.ay, dx: FX / hl, dy: FZ / hl, cam: { x: CAM.x, y: CAM.y, z: CAM.z }, f: { x: FX, y: FY, z: FZ },
+        focal: CAM_F, cx: CAM_CX, cy: CAM_CY, walk: !!povWalk.active, lean: { x: follow.leanPov.x, z: follow.leanPov.z },
+        orbit: { key: follow.orbit.key, stage: follow.orbit.stage, x: follow.orbit.x, z: follow.orbit.z }, follow: follow.enabled, hover: { x: aim.hover.x, y: aim.hover.y }, pointerSeen: !!aim.pointerSeen,
+        pointerScreen: { x: aim.pointerScreen.x, y: aim.pointerScreen.y }, unproj: aim.pointerSeen ? unproject(aim.pointerScreen.x, aim.pointerScreen.y) : null };
+    },
+    setCamFollow(v) { follow.enabled = !!v; if (!follow.enabled) { resetCamFollow(); povPivot.key = null; } return follow.enabled; },
+    sticks() { return STICKS.map((s) => ({ id: s.id, owner: s.owner, name: s.name, base: s.base, stops: stickStops(s).map((x) => x[1]) })); },
+    selectStick(id) { if (STICKS.some((s) => s.id === id)) { selectedStick = id; try { localStorage.setItem('poolstick', id); } catch (e) {} } updateSetupUi(); return selectedStick; },
+    settle(ms) { return new Promise((res) => { const t0 = Date.now(); const check = () => { if (!game || game.phase !== 'rolling' || Date.now() - t0 > (ms || 8000)) res(true); else setTimeout(check, 30); }; check(); }); },
+  };
+  requestAnimationFrame(frame);
+  showSetup();
+})();
+</script>
+</body>
+</html>

@@ -2030,7 +2030,89 @@ USB tethering off — tap to turn it on" hint, and tapping it opened Tethering &
 Hotspot directly via the AOSP fallback. KEYone left paired, Docked off, tethering off,
 Wi-Fi on (yellow LAN).
 
-*Last updated: 2026-12-27 night (8.17 Docked mode — single rebuilt release **v0.3.0**
+### 8.18 Local-only pass: Hangout v1 (D25) + chat extras (D26) + optional Chatterbox Nano test engine - suite 96/96
+
+**Scope & status (2026-12-28, LOCAL build only - nothing committed or pushed):** desktop
+`E:\Projects\lily-desktop` working tree. No pocket-app code changed in this pass, so D1-D24 and
+the pocket APK/release state are unchanged.
+
+- **D25 - Hangout (360-degree room viewer, loopback-only v1):** static routes `/hangout`,
+  `/hangout/lib` (vendored Three.js) and `/hangout/rooms` (5 WebP panoramas) sit behind the
+  existing auth wall plus a strict loopback gate (non-loopback 404 even with a valid token,
+  GET/HEAD only, dotfiles denied, no listing, traversal/fallthrough refused) and a strict CSP
+  (`default-src 'none'; script-src 'self'; ...; frame-ancestors 'none'`), Referrer-Policy
+  no-referrer and CORP same-origin. No CDN / remote fonts / inline scripts / telemetry. New
+  same-night addition: per-room procedural ambience synthesized in the phone browser with
+  WebAudio (off by default, user tap required, pauses when hidden; no files, no network). Phone
+  reaches it through `adb reverse tcp:3001 tcp:3001` only. Limits: no browser auth tier yet;
+  avatar/voice/controller are later milestones.
+- **D26 - Chat extras panel (sparkle button under the gear; Notes, Rain, Desk, Study, Doodles,
+  Keepsakes):** four new local JSON stores (`data/notes.json`, `sketchbook.json`,
+  `keepsakes.json`, `reading.json`; env-overridable for tests) and ten new routes (`GET/POST
+  /api/notes`, `POST /api/routines/claim`, `GET/POST /api/sketchbook`, `GET /api/keepsakes`,
+  `POST /api/keepsakes/jar`, `POST /api/keepsakes/diary-reply`, `GET/POST /api/reading`) - all
+  behind the existing 401 wall, CSRF origin guard and JSON content-type gate (415), with strict
+  caps on every field, JSON error shapes and content-blind logs (counts/lengths only; canaries
+  prove note text, jar answers, diary replies and reading name/body never reach the log).
+  Model-output markers: `[LOOP: ...]` -> bounded/deduped open loops (plain text, only on
+  clipboard/agenda turns in the system field); `[DOODLE: id]` -> allowlisted `[doodle:id]` token,
+  everything else stripped; renderer draws the 13 allowlisted doodles as inline SVG via
+  `createElementNS` (backend and renderer allowlists asserted equal). Diary replies are injected
+  only on diary-flavoured turns in the system field. `extras.js`/`doodles.js`/`ambience.js` use no
+  `innerHTML`/`eval`/remote URLs; chat CSP unchanged (`script-src 'self'`); no new Electron
+  windows and nothing added to the right-click menu. "Our Year with Lily" (`src/year-keepsake.js`)
+  HTML-escapes every stored value, ships with CSP `default-src 'none'`, zero scripts and zero
+  external URLs. Desk prefs are whitelisted in `settings.extras` and reach the avatar window via a
+  narrow `desk` command; new preload calls are three thin wrappers.
+- **Optional Chatterbox Nano test engine (desktop-only, local env):** second engine id
+  `chatterbox-nano` shares `tts_chatterbox.py` with `LILY_CHATTERBOX_NANO=1`;
+  `workerEnv(extraEnv)` strips inherited flags before applying per-engine env so Turbo and Nano
+  workers cannot poison each other; the Nano probe reads the installed `tts_turbo.py` for
+  `NANO_REPO_ID` without importing torch. No new network ports or endpoints. The local venv's
+  `chatterbox` package was updated from upstream master (PyPI 0.1.7 lacks `nano`); backup kept in
+  temp; `setup-chatterbox.ps1`/requirements still install PyPI 0.1.7, so fresh installs report
+  Nano as "(not installed)" and must not be re-run on this PC until the installer is updated.
+- **Verification:** `npm test` in `lily-desktop`: **96 passed, 0 failed, 0 skipped, 96 checks**
+  (83 -> +13: 10 new endpoints added to the 401 wall -> 27 total; D26 bounds/validation/CSRF/415/
+  content-blind logs/marker allowlists/escaping/static DOM checks; D25 unchanged and still green).
+  End-to-end live test in Electron with a disposable backend on port 3001 using temp data files
+  (real chat history + settings backed up and restored afterwards; Electron, temp backend and
+  listeners cleaned up): extras panel + all six tabs populated, gentle/clipboard note add +
+  complete, ambience preset toggle, desk prefs -> `desk` command -> Mochi loaded in the avatar
+  window (`desk pet loaded: mochi`, ~132 FPS, no page exceptions), lamp click -> Lighting 1.3,
+  sketchbook doodle + 13-button picker, Question Jar + diary reply saved, Read with me loaded a
+  4-chunk text document, booked mark, played through PocketTTS and paused, doodle sticker sent
+  and answered by the local model with a rendered reply doodle, restored-history timestamps
+  visible. No screenshots or image analysis were used.
+- **Late-night follow-up (same local build, still uncommitted):** (1) fresh-PC setup fixes -
+  `setup-stt.ps1` and `setup-chatterbox.ps1` no longer abort when Windows PowerShell 5.1 turns a
+  native exe's stderr into a terminating error (all exe calls go through an `Invoke-Native` helper
+  that relaxes `$ErrorActionPreference` for the call and streams pip output; the `py -3.x --version`
+  probes were removed - `New-LilyVenv` tries `py -3.12`, `py -3.11`, then `python`; a venv pins
+  Lily's interpreter so newer system Pythons never change what she runs). `stt-whisper.txt` was
+  re-frozen from a fresh Python 3.12 venv to 27 STT-only pins (the old 56-package capture included
+  `luxtts-onnx` / `piper_phonemize` / `librosa` extras that are never imported by `stt_worker.py`
+  and that no longer install on 3.12). Same stderr hardening applied to `add-firewall-rule.ps1`
+  and `wireguard-install.ps1`. Proven in throwaway empty-folder sandboxes (no venv/models/pip
+  cache): STT exit 0 in ~35 s and a real test WAV transcribed; Chatterbox exit 0 in ~3.5 min;
+  reruns report already installed; sandboxes removed. (2) Desktop-only **Voice engine: Off** reuses
+  the existing `/api/tts/warm` POST with `engine: "off"` (same 401/403/415 guards; no new
+  endpoint): the backend stops every TTS worker (`tts.unload('')`) and cancels giggle warm-up
+  timers (`sfx.cancelWarmups()`); chat/pet skip speech and giggle fetches while Off; live-tested
+  (worker process gone, preview spawns nothing, back-on works). (3) Launcher layout - project root
+  holds only the `.bat` launchers; the four PowerShell scripts moved to `scripts\\` (root =
+  parent of `$PSScriptRoot`; `.bat` wrappers call `%~dp0scripts\\...`; `stop-lily.ps1` now also
+  closes the backend's `cmd /k node server.js` parent window). The D26 static check asserts the
+  root layout, wrapper targets, root resolution and fresh-PC setup invariants; suite stays 96/96.
+- **Limits / parked:** extras are desktop-only in this pass (phone timestamps parity + any phone
+  surfacing of the new stores are TODO); Mochi/Lumi pick-up animation and Hangout M2 (Lily's VRM
+  in the room) remain future work; the Modelfile honesty-rule example needs
+  `ollama create lily-g4b -f Modelfile.lily-g4b` on existing installs (the live persona prompt
+  already carries the rule). Nothing in this pass is committed or pushed.
+
+---
+
+*Last updated: 2026-12-28 late night (local/uncommitted: 8.18 extras/Hangout/Nano + fresh-PC setup fixes (PowerShell 5.1 native-stderr helper, 27-pkg STT freeze, sandbox-verified), Voice engine Off (unload via /api/tts/warm), root .bat-only launcher layout; suite 96/96) ; earlier 2026-12-27 night (8.17 Docked mode — single rebuilt release **v0.3.0**
 (versionCode 6, versionName 0.3.0, `LilyPocket-0.3.0.apk` 20,935,883 B sha256
 `7ba96273189e3dac…`), folding the truthfulness fix (internal v0.3.1) and the KEYone /
 Android 8.1 pass (internal v0.3.2) into one release; interim v0.3.1/v0.3.2 releases

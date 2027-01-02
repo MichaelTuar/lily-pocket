@@ -3,6 +3,46 @@
 A running record of the Android thin client. Newest at the top. The desktop half (the
 brain) has its own changelog in `lily-desktop`.
 
+## 2027-01-01 (final) - Game Night 100% offline in the APK + phone polish + Petal Fleet joystick (local WIP, not pushed)
+
+- **Game Night is now always offline, bundled in the APK:** all ten games, 4,112 referenced voice clips converted WAV -> Opus OGG (32 kbps mono 24 kHz, 35.89 MB, 0 failures), the ten phone HTML copies (`.wav` -> `.ogg`) and four Bouquet backgrounds make a **40.31 MB / 4,126-file pack** in `app/src/main/assets/games/`. It opens immediately from the controller icon - no PC, no tether, no Wi-Fi, no internet, no token, no download step - and plays in airplane mode.
+- **`GameNight.kt` is local-only:** hardcoded `LOCAL_GAMES` (ten games), no `/api/games` fetch, no network/loading/refresh state. `GamePlayer` serves bundled `assets/games/...` through a fake local origin (`https://appassets.androidplatform.net/game/...`) intercepted in `shouldInterceptRequest` with Range support, `Cache-Control: no-store` and `LOAD_NO_CACHE`.
+- **Phone UX:** portrait locked in the manifest; WebView zoom disabled and overscroll never; page-level horizontal page swipe locked on every game (Bouquet hand-card horizontal scroll stays inside the hand); 2D table view forced for phone Bouquet (toggle hidden; persisted 3D/POV no longer blanks the mobile board); all ten games checked at 374x779 with `scrollWidth <= 374` and 0 console errors.
+- **Petal Drop compact phone layout:** six rival mini-boards in one row at the top, own board 188x451 + compact 66 px HUD, status line and seven touch buttons visible without scrolling.
+- **Petal Fleet mobile controls:** horizontal **steering joystick** (drag left/right holds A/D, springs back to centre on release) with gas/brake, items, reset, camera and pause buttons; the touch pad now renders only when a race is active.
+- **Mini Golf on phone:** compact HUD and scorecard CSS (`#lily-minigolf-phone`), smaller top chrome, touch drag/tap instructions; synthetic touch drag verified (aim -> moving, stroke counted).
+- **Performance:** `AvatarPanel(active = !gameNightOpen)` pauses/hides the 3D avatar WebView during Game Night (Bouquet PSS ~475-560 MB vs ~926 MB, idle CPU low); phone CSS disables the full-screen rain animation and modal blur in Game Night.
+- **Checkers optional captures in the offline pack:** both jumps and simple steps are legal for you and the AI; multi-jump continuation kept once a chain starts.
+- **USB tethering PC-network safety (desktop side, paired):** `Start Lily Phone.bat` now runs the hardened `docked-network.ps1` (tether adapter metric 9000, leftover route/DNS cleanup) and a hidden `docked-watch.ps1`; `Fix PC Network.bat` rescues a PC stuck after tethering. The phone app itself only reads its own tether subnet - it never changes PC networking.
+- **Verified:** ten phone games headless start with 0 console errors; airplane-mode on-device grid/Bouquet/Cheat/Petal Fleet/Petal Drop checks; APK build 23 59.75 MB built (last installed on device: build 21; 22/23 pending phone reconnect); security suite 97/97. `versionCode 6` / `versionName "0.3.0"` unchanged.
+- **Final on-device pass (later 2027-01-01):** APK **build 27** (60.05 MB) installed on the phone; all ten games opened and rendered (Bouquet, Petal Drop, Mini Golf, Pool, Bingo, Chess, Checkers, Petal Four, Cheat, Petal Fleet) with start screens screenshot-checked. Mini Golf now renders the course/HUD/scorecard after Tee off (fixed real-WebView `100vh = 0` collapse with `#lily-minigolf-size` explicit pixel-height script). Petal Fleet phone layout fits 384x748 with zero overflow (2x3 panes 367x350, hotbar below board, compact HUD, keyboard hint/HTML arrow controls hidden, topbar hidden during race, scroll/drag lock, toast 10.5 px) and Kotlin joystick + smaller action buttons. Petal Drop controls are big two-row targets with **Hold swapped into the top row** and rotate buttons moved to the bottom row next to Drop; holding left/right/down repeats smoothly via pointer `heldActs`; topbar hides while playing and the board shifts up (374x779 fits with no scroll). Header subtitle updated to "A Lily's Game Night falling block battle hosted by the Assistant, plant flowers, clear lines bury your friends". Bouquet subtitle trimmed to "A Lily's Game Night card game". Cheat's human challenge window verified on-device over CDP (Cheat! enabled after a friend's play while another friend is next; challenge accepted). Assistant mobile VRM framed by bounding-box centre with 1.85x extent so the chibi no longer fills the screen. Temporary WebView debugging line removed before build 26/27; network/debug forward cleaned. `versionCode 6` / `versionName "0.3.0"` unchanged.
+- **Per-character Prompt/add-on on mobile fixed (2027-01-01 final):** the phone used to cache `personaPrompt` / sync / style / chip / pending flags under single global SharedPreferences keys, so switching friends carried the previous friend's custom prompt over. `LilyStore` now stores all persona/add-on keys **per character** (`personaPrompt:<id>`, `personaTemp:<id>`, `personaCtx:<id>`, `personaChip:<id>`, `personaSyncedPrompt:<id>`, `personaSynced:<id>`, `personaStylePending:<id>`, `freeActions:<id>`, with legacy un-suffixed keys read as Lily's cache so existing installs keep her add-on). `pickCharacter` resets all persona state to the new friend's cached sheet (blank if none) before `refreshPersona(ck)`; refresh/save/style calls use the explicit character key and ignore stale in-flight responses if the user switched again. Each friend now behaves like desktop: baked sheet + clean add-on sheet.
+- **"Let character use *actions* on their own" toggle on mobile (2027-01-01 final):** added under the Prompt box in mobile Settings (desktop label renamed from "Let Lily..." to "Let character..."). Stored per character via `LilyStore.loadFreeActions/saveFreeActions`; passed to `LilyApi.chat(freeActions=...)` (new `freeActions` body flag) and `LilyApi.chatWarm(..., freeActions=...)`; `MainActivity` resets it on friend switch. Off by default, matching desktop.
+- **Assistant floating in sit/seiza fixed (2027-01-01 final):** the chibi Assistant uses a center-based camera (`avatarCenterY`, extent 1.85) that previously followed the pose head-drop at full 1.85x (`poseY * avatarExtentMul`), pushing the camera target too low so he floated/clipped in sitting poses. Camera target now follows `poseY * 0.35`, keeping him grounded through stand/sit/seiza (verified Electron pose renders at 374x779: antenna/head no longer clipped, sitting/seiza body framed in lower half like the cast). APK **build 29** installed (60.05 MB).
+- **Phone voice/brain hand-off parity (confirmed, no code change needed):** the phone uses the same voice-engine hand-off as desktop — replies request the active voice engine, and when voice playback finishes the app lets the PC prepare the brain again in the background (implementation details stay private). `Start Lily Phone.bat` launches the same backend as `Start Lily.bat` (phone mode only adds `LILY_REMOTE_TOKEN`).
+
+- **Fresh-install offline Game Night access fixed (build 30):** a clean install opens on the pairing screen, which previously had no way into Game Night before pairing. `PairingScreen` now has **"Play Lily's Game Night offline (no PC needed)"** wired through `LilyRoot` to open the bundled `GameNightOverlay` directly (back returns to pairing). Verified by clean uninstall/install of the clean-source APK: first launch pairing screen -> offline button -> all ten games grid -> airplane mode on -> Mini Golf Tee off rendered, no PC/network/token. Final APK **build 30** (60.05 MB) installed over restored owner data.
+- **Norton quarantine handling for STT setup:** setup-lily.bat + README/INSTALL now explain how to restore `setup-stt.ps1` from Norton Quarantine and skip STT safely (text + CPU voice still work); missing-script branch verified in clean-room setup.
+
+## 2027-01-01 - Cast picker on the phone + < back arrow (local WIP, not pushed)
+
+- **< button in the header** (left of the friend's name) opens **"Who are you talking to?"**:
+  the cast roster fetched from the PC (`GET /api/characters`) - colour dot, tagline and a check
+  on the active friend, including custom friends added on the desktop.
+- **Picking a friend switches everything:** that friend's saved chat thread on the phone
+  (`lines:<id>`), their default voice, their avatar (downloaded from the PC) and their persona.
+  Each friend keeps their own thread on the phone, so switching back restores it.
+- **Follows the desktop automatically:** on first connect - or whenever the phone's chosen
+  friend disappears from the PC roster (e.g. a friend hidden until their model exists) - the
+  phone adopts whichever friend is active on the PC.
+- **Roster cache:** the last roster is stored in app preferences so the picker still lists
+  your friends while the phone is reconnecting.
+- **Requests carry the character:** chat, persona load/save and soul polls send the active
+  `character` id, so replies, add-ons and musings always belong to the chosen friend.
+- **Reply flow parity:** chat requests include the active voice engine, and once a reply's
+  audio finishes the app asks the PC to reload the brain in the background (same hand-off as
+  the desktop; details private).
+
 ## 2026-12-27 - Docked mode (USB cable) v0.3.0: third encrypted door, blue · Docked light, truthfulness fix, airplane-mode confirmed, KEYone/Android 8.1 pass
 
 - **Docked mode (decision D24, SECURITY-REVIEW §8.17):** plug the phone into the PC/laptop
@@ -135,7 +175,7 @@ brain) has its own changelog in `lily-desktop`.
   block after "What she can do": animated photo/GIF backgrounds called out as a **Lily
   Pocket exclusive** (built into the app, not a paid pack), any face/voice/model/persona,
   and the "Nothing locked, nothing rented" no-paywall/no-tiers statement.
-- **Optional tip jar (owner):** added `.github/FUNDING.yml` (`buy_me_a_coffee: michael.t`)
+- **Optional tip jar (owner):** added `.github/FUNDING.yml` (handle now redacted for privacy)
   for the GitHub Sponsor button + one optional **"Support Lily"** line at the bottom of
   README (free stays free; no tiers/rewards).
 - **README wording cleanup (post-publish):** removed third-party franchise terms from this
